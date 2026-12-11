@@ -111,15 +111,17 @@
         - Reload Systemd
         - Set Reboot
 
-    - name: Start the shutdown splash after ovos-shell frees the display
+    # ovos-shell is a user service and holds the display until the user
+    # session stops, at the end of shutdown; stop it first, so plymouthd can draw.
+    - name: Stop ovos-shell before the shutdown splash starts
       ansible.builtin.copy:
         dest: "{{ ovos_hardware_mark2_systemd_system_dir }}/{{ item }}.service.d/{{ ovos_hardware_mark2_splash_shutdown_dropin_name }}"
         owner: root
         group: root
         mode: "0644"
         content: |
-          [Unit]
-          After=user.slice
+          [Service]
+          ExecStartPre=-/bin/sh -c "pkill -x ovos-shell; for i in $$(seq 30); do pgrep -x ovos-shell >/dev/null || exit 0; sleep 0.1; done"
       loop: "{{ ovos_hardware_mark2_splash_shutdown_units }}"
       notify:
         - Reload Systemd
