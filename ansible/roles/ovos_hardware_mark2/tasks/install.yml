@@ -19,3 +19,6 @@
 
 - name: Include gui-watchdog.yml
   ansible.builtin.import_tasks: gui-watchdog.yml
+
+- name: Include splash.yml
+  ansible.builtin.import_tasks: splash.yml

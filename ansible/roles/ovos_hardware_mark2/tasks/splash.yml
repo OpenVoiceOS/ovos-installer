@@ -1,0 +1,130 @@
+---
+# The splash needs the GUI: ovos-shell ends it. With the GUI or the toggle off, nothing
+# of it stays behind.
+- name: Install the Plymouth boot and shutdown splash
+  when:
+    - ovos_hardware_mark2_splash_enabled | bool
+    - ovos_hardware_mark2_splash_gui | bool
+  block:
+    - name: Install Plymouth
+      ansible.builtin.apt:
+        name: "{{ ovos_hardware_mark2_splash_package }}"
+        state: present
+        update_cache: true
+        cache_valid_time: "{{ ovos_hardware_mark2_apt_cache_valid_time }}"
+
+    - name: Create the Plymouth theme directory
+      ansible.builtin.file:
+        path: "{{ ovos_hardware_mark2_splash_theme_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy the OVOS Plymouth theme
+      ansible.builtin.copy:
+        src: "plymouth/{{ ovos_hardware_mark2_splash_theme }}/{{ item }}"
+        dest: "{{ ovos_hardware_mark2_splash_theme_dir }}/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ ovos_hardware_mark2_splash_theme_files }}"
+      register: ovos_hardware_mark2_splash_theme_result
+
+    - name: Read the default Plymouth theme
+      ansible.builtin.command: plymouth-set-default-theme
+      register: ovos_hardware_mark2_splash_current_theme
+      changed_when: false
+
+    - name: Set the OVOS Plymouth theme as default
+      ansible.builtin.command: "plymouth-set-default-theme {{ ovos_hardware_mark2_splash_theme }}"
+      register: ovos_hardware_mark2_splash_set_theme_result
+      changed_when: ovos_hardware_mark2_splash_current_theme.stdout | trim != ovos_hardware_mark2_splash_theme
+      when: ovos_hardware_mark2_splash_current_theme.stdout | trim != ovos_hardware_mark2_splash_theme
+
+    - name: Rebuild the initramfs with the splash
+      ansible.builtin.command: update-initramfs -u
+      changed_when: true
+      when: >-
+        ovos_hardware_mark2_splash_theme_result is changed
+        or ovos_hardware_mark2_splash_set_theme_result is changed
+      notify: Set Reboot
+
+    # The console goes to tty3 and the kernel stays quiet. cmdline.txt is one line.
+    - name: Move the kernel console off the splash screen
+      ansible.builtin.replace:
+        path: "{{ ovos_hardware_mark2_splash_cmdline_path }}"
+        regexp: 'console=tty1(?=[ \t]|$)'
+        replace: console=tty3
+      notify: Set Reboot
+
+    - name: Add the quiet boot options to the kernel command line
+      ansible.builtin.replace:
+        path: "{{ ovos_hardware_mark2_splash_cmdline_path }}"
+        regexp: '^(?!.*(?:^|[ \t]){{ item | regex_escape() }}(?:[ \t]|$))(\S.*?)[ \t]*$'
+        replace: '\1 {{ item }}'
+      loop: "{{ ovos_hardware_mark2_splash_cmdline_options }}"
+      notify: Set Reboot
+
+    - name: Turn off the firmware rainbow splash
+      ansible.builtin.lineinfile:
+        path: "{{ ovos_hardware_mark2_boot_config_path }}"
+        regexp: '^disable_splash='
+        line: "{{ ovos_hardware_mark2_splash_firmware_line }}"
+      notify: Set Reboot
+
+    # ssh and the serial console still work.
+    - name: Disable the login prompt on the screen
+      ansible.builtin.systemd_service:
+        name: "{{ ovos_hardware_mark2_splash_getty_unit }}"
+        enabled: false
+      notify: Set Reboot
+
+    - name: Create the Plymouth drop-in directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop: >-
+        {{
+          [ovos_hardware_mark2_splash_quit_dropin | dirname]
+          + (ovos_hardware_mark2_splash_shutdown_units
+             | map('regex_replace', '^(.*)$', ovos_hardware_mark2_systemd_system_dir ~ '/\1.service.d')
+             | list)
+        }}
+
+    - name: Keep the splash until ovos-shell runs
+      ansible.builtin.copy:
+        dest: "{{ ovos_hardware_mark2_splash_quit_dropin }}"
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Service]
+          TimeoutStartSec={{ ovos_hardware_mark2_splash_wait_seconds + 30 }}
+          ExecStartPre=/bin/sh -c 'for i in $(seq {{ ovos_hardware_mark2_splash_wait_seconds }}); do pgrep -x ovos-shell >/dev/null && exit 0; sleep 1; done'
+          ExecStart=
+          ExecStart=-/usr/bin/plymouth quit --retain-splash
+      notify:
+        - Reload Systemd
+        - Set Reboot
+
+    - name: Start the shutdown splash after ovos-shell frees the display
+      ansible.builtin.copy:
+        dest: "{{ ovos_hardware_mark2_systemd_system_dir }}/{{ item }}.service.d/{{ ovos_hardware_mark2_splash_shutdown_dropin_name }}"
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          After=user.slice
+      loop: "{{ ovos_hardware_mark2_splash_shutdown_units }}"
+      notify:
+        - Reload Systemd
+        - Set Reboot
+
+- name: Remove the Plymouth boot and shutdown splash
+  ansible.builtin.include_tasks: splash-remove.yml
+  when: not (ovos_hardware_mark2_splash_enabled | bool and ovos_hardware_mark2_splash_gui | bool)

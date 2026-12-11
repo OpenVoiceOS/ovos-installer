@@ -1,0 +1,22 @@
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
+logo.sprite.SetY(Window.GetY() + Window.GetHeight() / 2 - logo.image.GetHeight() / 2);
+
+# Plymouth calls the refresh function 50 times a second; one pulse takes 3 s,
+# the same as the boot pattern of the LED ring.
+frame = 0;
+fun refresh_callback() {
+    frame++;
+    phase = (frame % 150) / 150;
+    if (phase > 0.5) phase = 1 - phase;
+    logo.sprite.SetOpacity(0.25 + 1.5 * phase);
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# no password prompts and no messages are shown on the splash
+fun message_callback(text) {}
+Plymouth.SetMessageFunction(message_callback);

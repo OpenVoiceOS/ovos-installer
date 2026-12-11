@@ -1,0 +1,83 @@
+---
+- name: Remove the Plymouth drop-ins
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: >-
+    {{
+      [ovos_hardware_mark2_splash_quit_dropin]
+      + (ovos_hardware_mark2_splash_shutdown_units
+         | map('regex_replace', '^(.*)$', ovos_hardware_mark2_systemd_system_dir ~ '/\1.service.d/' ~ ovos_hardware_mark2_splash_shutdown_dropin_name)
+         | list)
+    }}
+  notify:
+    - Reload Systemd
+    - Set Reboot
+
+- name: Enable the login prompt on the screen
+  ansible.builtin.systemd_service:
+    name: "{{ ovos_hardware_mark2_splash_getty_unit }}"
+    enabled: true
+  failed_when: false
+  notify: Set Reboot
+
+- name: Check the boot files that hold the splash options
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ ovos_hardware_mark2_splash_cmdline_path }}"
+    - "{{ ovos_hardware_mark2_boot_config_path }}"
+  register: ovos_hardware_mark2_splash_boot_files
+
+- name: Remove the quiet boot options from the kernel command line
+  ansible.builtin.replace:
+    path: "{{ ovos_hardware_mark2_splash_cmdline_path }}"
+    regexp: '[ \t]+{{ item | regex_escape() }}(?=[ \t]|$)'
+    replace: ''
+  loop: "{{ ovos_hardware_mark2_splash_cmdline_options }}"
+  when: ovos_hardware_mark2_splash_boot_files.results[0].stat.exists
+  notify: Set Reboot
+
+- name: Return the kernel console to the screen
+  ansible.builtin.replace:
+    path: "{{ ovos_hardware_mark2_splash_cmdline_path }}"
+    regexp: 'console=tty3(?=[ \t]|$)'
+    replace: console=tty1
+  when: ovos_hardware_mark2_splash_boot_files.results[0].stat.exists
+  notify: Set Reboot
+
+- name: Turn the firmware rainbow splash back on
+  ansible.builtin.lineinfile:
+    path: "{{ ovos_hardware_mark2_boot_config_path }}"
+    regexp: '^disable_splash='
+    state: absent
+  when: ovos_hardware_mark2_splash_boot_files.results[1].stat.exists
+  notify: Set Reboot
+
+- name: Remove the OVOS Plymouth theme
+  ansible.builtin.file:
+    path: "{{ ovos_hardware_mark2_splash_theme_dir }}"
+    state: absent
+  register: ovos_hardware_mark2_splash_theme_removed
+
+- name: Find the Plymouth tool
+  ansible.builtin.command: which plymouth-set-default-theme
+  register: ovos_hardware_mark2_splash_tool
+  changed_when: false
+  failed_when: false
+
+- name: Read the default Plymouth theme
+  ansible.builtin.command: plymouth-set-default-theme
+  register: ovos_hardware_mark2_splash_current_theme
+  changed_when: false
+  failed_when: false
+  when: ovos_hardware_mark2_splash_tool.rc == 0
+
+# --rebuild-initrd runs update-initramfs.
+- name: Restore the default Plymouth theme and rebuild the initramfs
+  ansible.builtin.command: plymouth-set-default-theme --reset --rebuild-initrd
+  changed_when: true
+  when:
+    - ovos_hardware_mark2_splash_tool.rc == 0
+    - ovos_hardware_mark2_splash_current_theme.stdout | trim == ovos_hardware_mark2_splash_theme
+  notify: Set Reboot

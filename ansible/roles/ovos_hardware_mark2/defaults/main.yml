@@ -163,3 +163,34 @@ ovos_hardware_mark2_uninstall_paths:
   - "{{ ovos_hardware_mark2_vocalfusion_module_path }}"
 ovos_hardware_mark2_wireplumber_profile_conf_src: 90-sj201-profile.conf
 ovos_hardware_mark2_wireplumber_profile_conf_mode: "0644"
+# Boot and shutdown splash: the OVOS wave logo pulses on black from the initramfs until
+# ovos-shell starts, with no kernel or systemd text and no login prompt. Only with the GUI on.
+ovos_hardware_mark2_splash_enabled: true
+ovos_hardware_mark2_splash_gui: "{{ ovos_installer_feature_gui | default(false) | bool }}"
+ovos_hardware_mark2_splash_package: plymouth
+ovos_hardware_mark2_splash_theme: ovos
+ovos_hardware_mark2_splash_theme_dir: "/usr/share/plymouth/themes/{{ ovos_hardware_mark2_splash_theme }}"
+ovos_hardware_mark2_splash_theme_files:
+  - logo.png
+  - ovos.plymouth
+  - ovos.script
+ovos_hardware_mark2_splash_cmdline_path: "{{ ovos_hardware_mark2_boot_config_path | dirname }}/cmdline.txt"
+ovos_hardware_mark2_splash_cmdline_options:
+  - quiet
+  - splash
+  - loglevel=3
+  - logo.nologo
+  - vt.global_cursor_default=0
+  - plymouth.ignore-serial-consoles
+ovos_hardware_mark2_splash_firmware_line: disable_splash=1
+ovos_hardware_mark2_splash_getty_unit: getty@tty1.service
+# The splash stays until ovos-shell runs, at most this many seconds.
+ovos_hardware_mark2_splash_wait_seconds: 120
+ovos_hardware_mark2_splash_quit_dropin: "{{ ovos_hardware_mark2_systemd_system_dir }}/plymouth-quit.service.d/ovos-shell.conf"
+# The shutdown splash needs the display, which ovos-shell (a user service) holds.
+ovos_hardware_mark2_splash_shutdown_units:
+  - plymouth-reboot
+  - plymouth-poweroff
+  - plymouth-halt
+  - plymouth-kexec
+ovos_hardware_mark2_splash_shutdown_dropin_name: after-ovos-shell.conf
