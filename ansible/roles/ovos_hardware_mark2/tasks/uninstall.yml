@@ -62,6 +62,9 @@
   environment: "{{ ovos_hardware_mark2_user_bus_environment }}"
   failed_when: false
 
+- name: Remove the Plymouth boot and shutdown splash
+  ansible.builtin.include_tasks: splash-remove.yml
+
 - name: Remove Mark 2 boot config lines
   ansible.builtin.lineinfile:
     path: "{{ ovos_hardware_mark2_boot_config_path }}"
