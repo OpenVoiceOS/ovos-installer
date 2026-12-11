@@ -93,7 +93,9 @@ ovos-PHAL[mk1]
 
 {% if _ovos_is_devkit %}
 ovos-PHAL[mk2dev]
-git+https://github.com/OVOSHatchery/ovos-PHAL-plugin-sj201-leds.git
+{% endif %}
+{% if _ovos_is_mark2_family and not _ovos_is_devkit %}
+ovos-phal-plugin-sj201-leds>=0.1.0a2
 {% endif %}
 
 # A terminal to talk to OVOS through, for when there is no microphone yet or

@@ -75,6 +75,39 @@ ovos_hardware_mark2_sj201_downloads:
     dest: "{{ ovos_hardware_mark2_sj201_firmware_image }}"
   - url: https://raw.githubusercontent.com/MycroftAI/mark-ii-hardware-testing/main/utils/init_tas5806.py
     dest: "{{ ovos_hardware_mark2_sj201_post_init_script }}"
+ovos_hardware_mark2_leds_repo_url: https://github.com/OpenVoiceOS/leds-sj201-dkms
+ovos_hardware_mark2_leds_branch: dev
+ovos_hardware_mark2_leds_src_path: "{{ ovos_hardware_mark2_working_dir }}/leds-sj201-dkms"
+ovos_hardware_mark2_leds_driver_dir: "{{ ovos_hardware_mark2_leds_src_path }}/driver"
+ovos_hardware_mark2_leds_packages:
+  - dkms
+  - device-tree-compiler
+ovos_hardware_mark2_leds_dtbo: sj201-leds.dtbo
+ovos_hardware_mark2_leds_overlay_line: "dtoverlay=sj201-leds"
+ovos_hardware_mark2_leds_audio_off_line: "dtparam=audio=off"
+ovos_hardware_mark2_leds_group: gpio
+ovos_hardware_mark2_leds_dkms_module: leds-sj201/1.0
+ovos_hardware_mark2_leds_dkms_src_path: /usr/src/leds-sj201-1.0
+ovos_hardware_mark2_leds_stage_targets:
+  - local-fs
+  - sysinit
+  - basic
+  - network-online
+  - multi-user
+ovos_hardware_mark2_leds_units:
+  - sj201-leds-boot.service
+  - sj201-leds-shutdown.service
+ovos_hardware_mark2_leds_stage_units: >-
+  {{ ovos_hardware_mark2_leds_stage_targets
+     | map('regex_replace', '^', 'sj201-leds-stage@')
+     | map('regex_replace', '$', '.service')
+     | list }}
+ovos_hardware_mark2_leds_stage_link_paths: >-
+  {{ ovos_hardware_mark2_leds_stage_targets
+     | zip(ovos_hardware_mark2_leds_stage_units)
+     | map('join', '.target.wants/')
+     | map('regex_replace', '^', ovos_hardware_mark2_systemd_system_dir ~ '/')
+     | list }}
 ovos_hardware_mark2_sj201_unit_name: sj201.service
 ovos_hardware_mark2_systemd_system_dir: >-
   {{ ovos_installer_systemd_system_path | default('/etc/systemd/system') }}
@@ -107,7 +140,11 @@ ovos_hardware_mark2_touchscreen_present_overlays:
   - "dtoverlay=vc4-fkms-v3d"
 ovos_hardware_mark2_boot_config_cleanup_lines: >-
   {{
-    [ovos_hardware_mark2_enable_uart_line, ovos_hardware_mark2_backlight_overlay]
+    [
+      ovos_hardware_mark2_enable_uart_line,
+      ovos_hardware_mark2_backlight_overlay,
+      ovos_hardware_mark2_leds_overlay_line,
+    ]
     + ovos_hardware_mark2_touchscreen_present_overlays
     + (ovos_hardware_mark2_vocalfusion_dtbo_overlays | map('regex_replace', '^', 'dtoverlay=') | list)
     + (
@@ -119,7 +156,8 @@ ovos_hardware_mark2_boot_config_cleanup_lines: >-
   }}
 ovos_hardware_mark2_overlay_cleanup_paths: >-
   {{
-    (
+    [ovos_hardware_mark2_boot_overlays_dir ~ '/' ~ ovos_hardware_mark2_leds_dtbo]
+    + (
       ovos_hardware_mark2_vocalfusion_dtbo_overlays
       | map('regex_replace', '$', '.dtbo')
       | list
@@ -161,5 +199,12 @@ ovos_hardware_mark2_uninstall_paths:
   - "{{ ovos_hardware_mark2_gui_dropin_paths.system }}"
   - "{{ ovos_hardware_mark2_gui_dropin_paths.user }}"
   - "{{ ovos_hardware_mark2_vocalfusion_module_path }}"
+  - "{{ ovos_hardware_mark2_leds_dkms_src_path }}"
+  - /etc/udev/rules.d/99-sj201-leds.rules
+  - /usr/local/sbin/sj201-leds-pattern
+  - /etc/modprobe.d/sj201-leds.conf
+  - "{{ ovos_hardware_mark2_systemd_system_dir }}/sj201-leds-boot.service"
+  - "{{ ovos_hardware_mark2_systemd_system_dir }}/sj201-leds-shutdown.service"
+  - "{{ ovos_hardware_mark2_systemd_system_dir }}/sj201-leds-stage@.service"
 ovos_hardware_mark2_wireplumber_profile_conf_src: 90-sj201-profile.conf
 ovos_hardware_mark2_wireplumber_profile_conf_mode: "0644"
