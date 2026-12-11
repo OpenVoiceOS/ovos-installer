@@ -1,0 +1,53 @@
+---
+- name: Install LED ring driver build packages
+  ansible.builtin.apt:
+    name: "{{ ovos_hardware_mark2_leds_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: "{{ ovos_hardware_mark2_apt_cache_valid_time }}"
+
+- name: Clone leds-sj201-dkms Git repository
+  ansible.builtin.git:
+    repo: "{{ ovos_hardware_mark2_leds_repo_url }}"
+    dest: "{{ ovos_hardware_mark2_leds_src_path }}"
+    version: "{{ ovos_hardware_mark2_leds_branch }}"
+  register: ovos_hardware_mark2_leds_repo
+
+- name: Check for an installed LED ring driver
+  ansible.builtin.stat:
+    path: "{{ ovos_hardware_mark2_leds_dkms_src_path }}"
+  register: ovos_hardware_mark2_leds_installed
+
+- name: Build and install the LED ring driver
+  when: >-
+    ovos_hardware_mark2_leds_repo is changed
+    or not (ovos_hardware_mark2_leds_installed.stat.exists | default(false))
+  block:
+    - name: Build the LED ring device tree overlay
+      ansible.builtin.command:
+        cmd: make {{ ovos_hardware_mark2_leds_dtbo }}
+        chdir: "{{ ovos_hardware_mark2_leds_driver_dir }}"
+      changed_when: true
+
+    # Installs the DKMS module, the overlay, the config.txt line, the udev rule,
+    # the pattern tool, the modprobe config and the systemd units.
+    - name: Install the LED ring driver
+      ansible.builtin.command:
+        cmd: sh install.sh
+        chdir: "{{ ovos_hardware_mark2_leds_driver_dir }}"
+      changed_when: true
+      notify: Set Reboot
+
+# The ring is driven through the GPIO lines the on-board audio would otherwise use.
+- name: Turn off the on-board audio
+  ansible.builtin.lineinfile:
+    path: "{{ ovos_hardware_mark2_boot_config_path }}"
+    regexp: "^dtparam=audio="
+    line: "{{ ovos_hardware_mark2_leds_audio_off_line }}"
+  notify: Set Reboot
+
+- name: Add the OVOS user to the gpio group
+  ansible.builtin.user:
+    name: "{{ ovos_installer_user }}"
+    groups: "{{ ovos_hardware_mark2_leds_group }}"
+    append: true
