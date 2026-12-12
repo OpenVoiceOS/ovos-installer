@@ -1,0 +1,49 @@
+---
+- name: Find the stage-ready units of the hardware drivers  # noqa: command-instead-of-module
+  ansible.builtin.command:
+    cmd: "systemctl cat {{ item }}"
+  loop: "{{ ovos_stage_ready_units }}"
+  register: ovos_stage_ready_cat
+  changed_when: false
+  failed_when: false
+
+- name: Install the ready drop-ins
+  when: not (ovos_stage_ready_is_cleaning | bool)
+  block:
+    - name: Copy the ready helper
+      ansible.builtin.copy:
+        src: ovos-wait-ready
+        dest: "{{ ovos_stage_ready_helper_path }}"
+        mode: "0755"
+      when: ovos_stage_ready_cat.results | selectattr('rc', 'equalto', 0) | list | length > 0
+
+    - name: Create the drop-in directories
+      ansible.builtin.file:
+        path: "{{ ovos_stage_ready_systemd_dir }}/{{ item.item }}.d"
+        state: directory
+        mode: "0755"
+      loop: "{{ ovos_stage_ready_cat.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.rc == 0
+
+    - name: Delay the ready stage until OVOS is ready
+      ansible.builtin.template:
+        src: ovos.conf.j2
+        dest: "{{ ovos_stage_ready_systemd_dir }}/{{ item.item }}.d/{{ ovos_stage_ready_dropin_name }}"
+        mode: "0644"
+      loop: "{{ ovos_stage_ready_cat.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.rc == 0
+      notify: Reload Systemd
+
+- name: Remove the ready drop-ins
+  when: ovos_stage_ready_is_cleaning | bool
+  block:
+    - name: Remove the drop-ins and the ready helper
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: "{{ ovos_stage_ready_units | map('regex_replace', '^(.*)$', ovos_stage_ready_systemd_dir ~ '/\\1.d/' ~ ovos_stage_ready_dropin_name) | list + [ovos_stage_ready_helper_path] }}"
+      notify: Reload Systemd

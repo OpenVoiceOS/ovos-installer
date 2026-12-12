@@ -1,0 +1,24 @@
+---
+galaxy_info:
+  author: Open Voice OS
+  description: Delay the ready stage of a hardware driver until OVOS is ready
+  standalone: true
+
+  issue_tracker_url: https://github.com/openvoiceos/ovos-installer/issues
+
+  license: Apache-2.0
+
+  min_ansible_version: "2.12"
+
+  platforms:
+    - name: Debian
+      versions:
+        - bullseye
+        - bookworm
+        - trixie
+  galaxy_tags:
+    - openvoiceos
+    - ovos
+    - hivemind
+
+dependencies: []

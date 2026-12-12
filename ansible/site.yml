@@ -81,6 +81,12 @@
       tags:
         - ovos_installer
 
+    - role: ovos_stage_ready
+      tags:
+        - ovos_stage_ready
+        - hardware
+      when: ansible_facts.system == "Linux"
+
   tasks:
     - name: Flush handlers before reboot check
       ansible.builtin.meta: flush_handlers

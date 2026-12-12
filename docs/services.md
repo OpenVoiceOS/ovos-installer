@@ -70,6 +70,27 @@ runs in: `--user`, or `--system` on an install with Raspberry Pi tuning. The
 watchdog refuses any other limit and stops, rather than restarting the screen
 in a loop: `systemctl status` then says why.
 
+### The hardware ready signal
+
+A hardware driver for a voice device shows the boot progress on its LEDs or
+screen, and ends with the stage `ready`. Each driver ships one unit for that
+stage: `sj201-stage-ready.service`, `mark1-stage-ready.service`,
+`aiy-stage-ready.service` or `respeaker-stage-ready.service`. Without OVOS, the
+unit runs after `multi-user.target`.
+
+For each of these units that is on the device, the installer adds the drop-in
+`/etc/systemd/system/<unit>.d/ovos.conf`. The drop-in delays the stage until OVOS
+is ready, for at most 120 s. The helper `/usr/local/sbin/ovos-wait-ready` decides:
+
+- On a HiveMind satellite, `hivemind-satellite.service` is active.
+- Otherwise, `ovos-core.service` is active and the skills service answers
+  `mycroft.skills.is_ready` with status true.
+
+The drop-in ignores a failure of the helper. When OVOS is missing or broken, the
+stage `ready` follows after the 120 s at the latest. To remove the delay, delete
+the drop-in and run `sudo systemctl daemon-reload`. An uninstall removes the
+drop-ins and the helper.
+
 ## macOS
 
 macOS uses `launchd`. The installer deploys an `ovos` wrapper command and
