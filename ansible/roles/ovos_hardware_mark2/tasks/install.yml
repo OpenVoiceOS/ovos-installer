@@ -11,6 +11,14 @@
 - name: Include vocalfusion.yml
   ansible.builtin.import_tasks: vocalfusion.yml
 
+# The driver is for the retail Mark II (SJ201 rev 10) on a BCM2711. The DevKit has
+# the ATtiny1614 and an SJ201 rev 6 whose LEDs are on I2C.
+- name: Include leds.yml
+  ansible.builtin.import_tasks: leds.yml
+  when:
+    - (ovos_hardware_mark2_pi5_model_match | default('')) not in (ovos_installer_raspberrypi | default(''))
+    - "'attiny1614' not in (ovos_installer_i2c_devices | default([]))"
+
 - name: Include touchscreen.yml
   ansible.builtin.import_tasks: touchscreen.yml
 

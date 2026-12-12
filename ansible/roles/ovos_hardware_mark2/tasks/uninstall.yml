@@ -62,6 +62,19 @@
   environment: "{{ ovos_hardware_mark2_user_bus_environment }}"
   failed_when: false
 
+- name: Remove the LED ring DKMS module
+  ansible.builtin.command:
+    cmd: dkms remove {{ ovos_hardware_mark2_leds_dkms_module }} --all
+  changed_when: true
+  failed_when: false
+
+- name: Disable the LED ring systemd units
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: false
+  loop: "{{ ovos_hardware_mark2_leds_units + ovos_hardware_mark2_leds_stage_units }}"
+  failed_when: false
+
 - name: Remove Mark 2 boot config lines
   ansible.builtin.lineinfile:
     path: "{{ ovos_hardware_mark2_boot_config_path }}"
@@ -81,7 +94,8 @@
   ansible.builtin.file:
     path: "{{ item }}"
     state: absent
-  loop: "{{ ovos_hardware_mark2_uninstall_paths }}"
+  loop: "{{ ovos_hardware_mark2_uninstall_paths + ovos_hardware_mark2_leds_stage_link_paths }}"
   notify:
+    - Reload Systemd
     - Run Depmod
     - Set Reboot
