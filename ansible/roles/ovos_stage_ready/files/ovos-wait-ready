@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Waits until OVOS or the HiveMind satellite is ready, then exits 0.
+# The caller bounds the wait with timeout(1). Exit 1: not ready yet.
+#
+# usage: ovos-wait-ready --scope user|system --user NAME --unit-dir DIR --python VENV_PYTHON
+#
+# The layout comes from the unit files in DIR, which exist from the start of the
+# boot. The state comes from systemd, and a user manager that is not up yet counts
+# as not ready.
+# Satellite: hivemind-satellite.service is active.
+# Core: ovos-core.service is active and the skills service answers
+# mycroft.skills.is_ready on the messagebus with status true.
+# Neither unit file present: nothing to wait for.
+set -u
+
+scope=user
+user=""
+unit_dir=""
+python=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+    --scope) scope="$2" ;;
+    --user) user="$2" ;;
+    --unit-dir) unit_dir="$2" ;;
+    --python) python="$2" ;;
+    *) printf 'ovos-wait-ready: unknown option %s\n' "$1" >&2; exit 2 ;;
+    esac
+    shift 2
+done
+
+unit_active() {
+    if [ "$scope" = system ]; then
+        systemctl is-active --quiet "$1"
+    else
+        runuser -u "$user" -- env "XDG_RUNTIME_DIR=/run/user/$(id -u "$user")" \
+            systemctl --user is-active --quiet "$1"
+    fi
+}
+
+# Runs as the user of the services: that user's mycroft.conf names the bus.
+skills_ready() {
+    [ -x "$python" ] || return 0
+    runuser -u "$user" -- "$python" - <<'PY' 2>/dev/null
+from ovos_bus_client import Message, MessageBusClient
+
+bus = MessageBusClient()
+bus.run_in_thread()
+reply = bus.wait_for_response(
+    Message("mycroft.skills.is_ready"), "mycroft.skills.is_ready.response", timeout=3
+)
+raise SystemExit(0 if reply and reply.data.get("status") else 1)
+PY
+}
+
+if [ -e "$unit_dir/hivemind-satellite.service" ]; then
+    unit=hivemind-satellite.service
+    check=true
+elif [ -e "$unit_dir/ovos-core.service" ]; then
+    unit=ovos-core.service
+    check=skills_ready
+else
+    exit 0
+fi
+
+while true; do
+    if unit_active "$unit" && $check; then
+        exit 0
+    fi
+    sleep "${OVOS_WAIT_READY_INTERVAL:-2}"
+done

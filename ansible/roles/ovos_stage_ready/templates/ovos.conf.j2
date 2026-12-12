@@ -1,0 +1,5 @@
+# Delays ready until OVOS or the HiveMind satellite is up, for at most {{ ovos_stage_ready_timeout }} s.
+# The leading "-" lets a missing or broken OVOS pass: ready never waits longer.
+[Service]
+ExecStartPre=-/usr/bin/timeout {{ ovos_stage_ready_timeout }} {{ ovos_stage_ready_helper_path }} --scope {{ ovos_stage_ready_scope }} --user {{ ovos_installer_user }} --unit-dir {{ ovos_stage_ready_unit_dir }} --python {{ ovos_stage_ready_python }}
+TimeoutStartSec={{ ovos_stage_ready_timeout + 30 }}
