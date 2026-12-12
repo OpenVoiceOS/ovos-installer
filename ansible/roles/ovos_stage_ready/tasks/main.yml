@@ -47,3 +47,11 @@
         state: absent
       loop: "{{ ovos_stage_ready_units | map('regex_replace', '^(.*)$', ovos_stage_ready_systemd_dir ~ '/\\1.d/' ~ ovos_stage_ready_dropin_name) | list + [ovos_stage_ready_helper_path] }}"
       notify: Reload Systemd
+
+    - name: Remove the drop-in directories when they are empty  # noqa: command-instead-of-shell
+      ansible.builtin.command:
+        cmd: "rmdir {{ ovos_stage_ready_systemd_dir }}/{{ item }}.d"
+      loop: "{{ ovos_stage_ready_units }}"
+      register: ovos_stage_ready_rmdir
+      changed_when: ovos_stage_ready_rmdir.rc == 0
+      failed_when: false

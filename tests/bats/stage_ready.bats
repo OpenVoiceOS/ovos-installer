@@ -9,21 +9,29 @@ function setup() {
 
     HELPER="$BATS_TEST_DIRNAME/../../ansible/roles/ovos_stage_ready/files/ovos-wait-ready"
     FAKE="$(mktemp -d)"
-    mkdir -p "$FAKE/bin"
-    # FAKE_INSTALLED and FAKE_ACTIVE are lists of unit names; the first
-    # argument that is not an option is the verb.
+    ME="$(id -un)"
+    mkdir -p "$FAKE/bin" "$FAKE/units"
+    # FAKE_ACTIVE lists the active units. FAKE_DOWN_CALLS is the number of
+    # is-active calls that fail first, as with a user manager that is not up yet.
     cat >"$FAKE/bin/systemctl" <<'EOF2'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$FAKE/systemctl.calls"
-while [[ "$1" == --* ]]; do shift; done
-verb="$1"
+[ "$1" = --user ] && shift
 unit="${*: -1}"
-case "$verb" in
-cat) [[ " $FAKE_INSTALLED " == *" $unit "* ]] ;;
-is-active) [[ " $FAKE_ACTIVE " == *" $unit "* ]] ;;
-esac
+if [ "$1" = is-active ]; then
+    n=$(wc -l <"$FAKE/systemctl.calls")
+    [ "$n" -le "${FAKE_DOWN_CALLS:-0}" ] && exit 1
+    [[ " $FAKE_ACTIVE " == *" $unit "* ]]
+fi
 EOF2
-    chmod +x "$FAKE/bin/systemctl"
+    # runuser: record the user, drop it, run the command.
+    cat >"$FAKE/bin/runuser" <<'EOF2'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$FAKE/runuser.calls"
+shift 3
+exec "$@"
+EOF2
+    chmod +x "$FAKE/bin/systemctl" "$FAKE/bin/runuser"
     # The venv python: exit status is the answer of the skills service.
     # shellcheck disable=SC2016
     printf '%s\n' '#!/usr/bin/env bash' 'cat >/dev/null' 'exit "${FAKE_SKILLS_STATUS:-0}"' >"$FAKE/python"
@@ -36,51 +44,83 @@ function teardown() {
 }
 
 function wait_ready() {
-    run env PATH="$FAKE/bin:$PATH" timeout 3 bash "$HELPER" "$@"
+    run env PATH="$FAKE/bin:$PATH" timeout 3 bash "$HELPER" --unit-dir "$FAKE/units" --user "$ME" --python "$FAKE/python" "$@"
 }
 
-@test "stage ready: no OVOS unit installed means nothing to wait for" {
-    FAKE_INSTALLED="" wait_ready --scope system --user ovos --python "$FAKE/python"
+@test "stage ready: no OVOS unit file means nothing to wait for" {
+    wait_ready --scope system
     assert_success
 }
 
 @test "stage ready: core is ready once the unit is active and the skills answer" {
-    FAKE_INSTALLED="ovos-core.service" FAKE_ACTIVE="ovos-core.service" wait_ready --scope system --user ovos --python "$FAKE/python"
+    touch "$FAKE/units/ovos-core.service"
+    FAKE_ACTIVE="ovos-core.service" wait_ready --scope system
     assert_success
 }
 
 @test "stage ready: core waits while the skills are not ready" {
-    FAKE_INSTALLED="ovos-core.service" FAKE_ACTIVE="ovos-core.service" FAKE_SKILLS_STATUS=1 wait_ready --scope system --user ovos --python "$FAKE/python"
+    touch "$FAKE/units/ovos-core.service"
+    FAKE_ACTIVE="ovos-core.service" FAKE_SKILLS_STATUS=1 wait_ready --scope system
     assert_failure 124
 }
 
 @test "stage ready: core waits while the unit is not active" {
-    FAKE_INSTALLED="ovos-core.service" FAKE_ACTIVE="" wait_ready --scope system --user ovos --python "$FAKE/python"
+    touch "$FAKE/units/ovos-core.service"
+    FAKE_ACTIVE="" wait_ready --scope system
     assert_failure 124
 }
 
 @test "stage ready: a missing venv python falls back to the unit state" {
-    FAKE_INSTALLED="ovos-core.service" FAKE_ACTIVE="ovos-core.service" wait_ready --scope system --user ovos --python "$FAKE/missing"
+    touch "$FAKE/units/ovos-core.service"
+    FAKE_ACTIVE="ovos-core.service" run env PATH="$FAKE/bin:$PATH" timeout 3 bash "$HELPER" \
+        --unit-dir "$FAKE/units" --user "$ME" --python "$FAKE/missing" --scope system
     assert_success
 }
 
 @test "stage ready: the satellite is ready when its unit is active, whatever the bus says" {
-    FAKE_INSTALLED="hivemind-satellite.service ovos-core.service" FAKE_ACTIVE="hivemind-satellite.service" FAKE_SKILLS_STATUS=1 \
-        wait_ready --scope system --user ovos --python "$FAKE/python"
+    touch "$FAKE/units/hivemind-satellite.service" "$FAKE/units/ovos-core.service"
+    FAKE_ACTIVE="hivemind-satellite.service" FAKE_SKILLS_STATUS=1 wait_ready --scope system
     assert_success
 }
 
 @test "stage ready: the satellite waits while its unit is not active" {
-    FAKE_INSTALLED="hivemind-satellite.service" FAKE_ACTIVE="" wait_ready --scope system --user ovos --python "$FAKE/python"
+    touch "$FAKE/units/hivemind-satellite.service"
+    FAKE_ACTIVE="" wait_ready --scope system
     assert_failure 124
 }
 
-@test "stage ready: the user scope asks the user manager of the installer user" {
-    FAKE_INSTALLED="ovos-core.service" FAKE_ACTIVE="ovos-core.service" wait_ready --scope user --user mark --python "$FAKE/python"
+@test "stage ready: the user scope asks the user manager through runuser, with no --machine" {
+    touch "$FAKE/units/ovos-core.service"
+    FAKE_ACTIVE="ovos-core.service" wait_ready --scope user
     assert_success
     run cat "$FAKE/systemctl.calls"
-    assert_line "--user --machine=mark@.host cat ovos-core.service"
-    assert_line "--user --machine=mark@.host is-active --quiet ovos-core.service"
+    assert_line "--user is-active --quiet ovos-core.service"
+    run grep -c -- "--machine" "$FAKE/systemctl.calls"
+    assert_output 0
+    run cat "$FAKE/runuser.calls"
+    assert_line --partial "-u $ME -- env XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user is-active"
+}
+
+@test "stage ready: the skills check runs as the user, not as root" {
+    touch "$FAKE/units/ovos-core.service"
+    FAKE_ACTIVE="ovos-core.service" wait_ready --scope system
+    assert_success
+    run cat "$FAKE/runuser.calls"
+    assert_line "-u $ME -- $FAKE/python -"
+}
+
+@test "stage ready: a user manager that is not up yet delays ready until it is" {
+    touch "$FAKE/units/ovos-core.service"
+    FAKE_DOWN_CALLS=3 FAKE_ACTIVE="ovos-core.service" wait_ready --scope user
+    assert_success
+    run wc -l <"$FAKE/systemctl.calls"
+    assert_output 4
+}
+
+@test "stage ready: a user manager that never comes up holds until the caller's timeout" {
+    touch "$FAKE/units/ovos-core.service"
+    FAKE_DOWN_CALLS=1000 FAKE_ACTIVE="ovos-core.service" wait_ready --scope user
+    assert_failure 124
 }
 
 @test "stage ready: an unknown option is refused" {

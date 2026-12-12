@@ -14,3 +14,7 @@ ovos_stage_ready_python: >-
   {{ (ovos_virtualenv_path
       | default(ovos_installer_ovos_venv_path
       | default(ovos_installer_user_home + '/.venvs/ovos'))) }}/bin/python
+ovos_stage_ready_unit_dir: >-
+  {{ ovos_installer_systemd_path_system | default(ovos_stage_ready_systemd_dir)
+     if ovos_stage_ready_scope == 'system'
+     else (ovos_installer_systemd_user_path | default(ovos_installer_user_home + '/.config/systemd/user')) }}
