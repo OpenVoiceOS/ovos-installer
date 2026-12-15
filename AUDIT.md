@@ -1,6 +1,16 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Skip the sound-server handlers when the user systemd bus is missing.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Fail early when a virtualenv install has no user systemd bus.
 
 # Audit
+
+## 2026-12-15 — Missing user bus no longer ignored for virtualenv installs
+
+- **Fixed:** a virtualenv install whose user systemd bus never came up finished
+  without any service able to start. [`systemd.yml`](ansible/roles/ovos_services/tasks/systemd.yml)
+  now fails it, gated by `ovos_services_user_systemd_required` in
+  [`defaults/main.yml`](ansible/roles/ovos_services/defaults/main.yml).
+- **Open:** the cause of a failed `enable-linger` is still only visible in the
+  warning. Containers and LXC without user systemd keep installing, with a warning.
+- Validation: `services_*` BATS tests and `ansible-lint` pass.
 
 ## 2026-12-15 — Silent loss of the user systemd bus
 

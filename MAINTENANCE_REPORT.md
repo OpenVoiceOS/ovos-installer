@@ -1,6 +1,29 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Skip the sound-server handlers when the user systemd bus is missing.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Fail early when a virtualenv install has no user systemd bus.
 
 # Maintenance report
+
+## 2026-12-15 — Require the user systemd bus for virtualenv installs
+
+- [`systemd-user-runtime.yml`](ansible/roles/ovos_services/tasks/systemd-user-runtime.yml)
+  waits up to `ovos_services_user_bus_wait_timeout` seconds for `/run/user/<uid>/bus`
+  after starting `user@<uid>`.
+- [`systemd.yml`](ansible/roles/ovos_services/tasks/systemd.yml) fails the install
+  when the bus is still missing and `ovos_services_user_systemd_required` is true
+  (virtualenv method and user scope). The container method and system scope only
+  get the warning. `ovos_services_user_systemd_strict: false` downgrades the
+  failure to the warning. Uninstall imports the runtime file but not the check.
+- Includes the sound-handler guard and warning from the earlier 2026-12-15 entry.
+- Verification: `services_*` BATS tests (10) and `ansible-lint` pass; the
+  `required` expression was evaluated with `ansible-playbook` for virtualenv,
+  containers, system scope and unset method. No install was run.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.5.
+- **Actions Taken:** added the wait, the failure task, two defaults and a BATS test.
+- **Oversight:** the maintainer chose the separate PR and noted the reporting
+  user plans the container method, which set the scope of the failure. The change
+  is untested on a real host.
 
 ## 2026-12-15 — Sound handler without a user systemd bus
 

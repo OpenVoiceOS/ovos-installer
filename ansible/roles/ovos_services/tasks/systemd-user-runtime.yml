@@ -33,6 +33,13 @@
   failed_when: false
   changed_when: false
 
+- name: Wait for the user bus socket
+  ansible.builtin.wait_for:
+    path: "{{ ovos_services_user_runtime_dir }}/bus"
+    timeout: "{{ ovos_services_user_bus_wait_timeout }}"
+  failed_when: false
+  when: ovos_services_user_systemd_required | default(false) | bool
+
 - name: Probe user systemd availability  # noqa command-instead-of-module
   become: true
   become_user: "{{ ovos_installer_user }}"

@@ -4415,6 +4415,32 @@ function anchors_of() {
     assert_success
 }
 
+@test "services_user_systemd_is_required_only_for_user_scope_virtualenv" {
+    local defaults_file="ansible/roles/ovos_services/defaults/main.yml"
+    local systemd_file="ansible/roles/ovos_services/tasks/systemd.yml"
+    local runtime_file="ansible/roles/ovos_services/tasks/systemd-user-runtime.yml"
+    local uninstall_file="ansible/roles/ovos_services/tasks/uninstall.yml"
+
+    run bash -c 'awk "/^ovos_services_user_systemd_required:/,/^# Set to false/" "$1" | grep -q "ovos_installer_method == .virtualenv."' _ "$defaults_file"
+    assert_success
+
+    run grep -q "^ovos_services_user_systemd_strict: true" "$defaults_file"
+    assert_success
+
+    run bash -c 'awk "/^    - name: Require user systemd for user-scope virtualenv services$/,/^$/" "$1" | grep -q "ovos_services_user_systemd_required"' _ "$systemd_file"
+    assert_success
+
+    run bash -c 'awk "/^    - name: Require user systemd for user-scope virtualenv services$/,/^$/" "$1" | grep -q "ovos_services_user_systemd_strict"' _ "$systemd_file"
+    assert_success
+
+    run grep -q "Wait for the user bus socket" "$runtime_file"
+    assert_success
+
+    # Uninstall imports the runtime file and must never fail on a missing bus.
+    run grep -q "Require user systemd" "$uninstall_file"
+    assert_failure
+}
+
 @test "services_user_runtime_setup_precedes_user_scope_cleanup_and_uninstall_skips_linger_changes" {
     local systemd_file="ansible/roles/ovos_services/tasks/systemd.yml"
     local uninstall_file="ansible/roles/ovos_services/tasks/uninstall.yml"
