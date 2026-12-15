@@ -43,8 +43,31 @@ function teardown() {
     rm -rf "$FAKE"
 }
 
+# Portable stand-in for timeout(1), which macOS does not ship: run the command,
+# kill it after $1 seconds and return 124, as timeout does.
+function bounded() {
+    local secs="$1" flag="$FAKE/timed-out" pid watcher rc=0
+    shift
+    "$@" &
+    pid=$!
+    (
+        sleep "$secs"
+        : >"$flag"
+        kill -TERM "$pid" 2>/dev/null
+    ) >/dev/null 2>&1 &
+    watcher=$!
+    wait "$pid" || rc=$?
+    kill "$watcher" 2>/dev/null || true
+    wait "$watcher" 2>/dev/null || true
+    if [ -e "$flag" ]; then
+        rm -f "$flag"
+        return 124
+    fi
+    return "$rc"
+}
+
 function wait_ready() {
-    run env PATH="$FAKE/bin:$PATH" timeout 3 bash "$HELPER" --unit-dir "$FAKE/units" --user "$ME" --python "$FAKE/python" "$@"
+    run bounded 3 env PATH="$FAKE/bin:$PATH" bash "$HELPER" --unit-dir "$FAKE/units" --user "$ME" --python "$FAKE/python" "$@"
 }
 
 @test "stage ready: no OVOS unit file means nothing to wait for" {
@@ -72,7 +95,7 @@ function wait_ready() {
 
 @test "stage ready: a missing venv python falls back to the unit state" {
     touch "$FAKE/units/ovos-core.service"
-    FAKE_ACTIVE="ovos-core.service" run env PATH="$FAKE/bin:$PATH" timeout 3 bash "$HELPER" \
+    FAKE_ACTIVE="ovos-core.service" run bounded 3 env PATH="$FAKE/bin:$PATH" bash "$HELPER" \
         --unit-dir "$FAKE/units" --user "$ME" --python "$FAKE/missing" --scope system
     assert_success
 }
