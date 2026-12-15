@@ -1,6 +1,16 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Fail early when a virtualenv install has no user systemd bus.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Accept elementary OS as a Debian-family distribution (issue 682).
 
 # Audit
+
+## 2026-12-15 — Distro allowlist (issue #682)
+
+- **Fixed:** `elementary` is accepted by [`required_packages()`](utils/common.sh).
+- **Open:** support is a hand-kept list of `os-release` `ID` values in two places in
+  `required_packages()`. Every Ubuntu or Debian derivative needs its own entry;
+  falling back to `ID_LIKE` would cover them but also feeds telemetry and the
+  Ansible vars, so it needs its own change and tests.
+- **Open:** how Ansible reports `os_family` on elementary OS is unconfirmed, so
+  later roles that match `Debian` or `Zorin OS` are untested there.
 
 ## 2026-12-15 — Missing user bus no longer ignored for virtualenv installs
 

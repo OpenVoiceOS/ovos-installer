@@ -12,6 +12,7 @@ Versions the installer has been tested against.
 | CachyOS | `rolling` |
 | CentOS | `>= 8` |
 | Debian GNU/Linux | `>= 10` |
+| elementary OS | `>= 7` |
 | EndeavourOS | `rolling` |
 | Fedora | `>= 37` |
 | KDE Neon | `>= 20.04` |

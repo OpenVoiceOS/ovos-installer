@@ -1,6 +1,26 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Fail early when a virtualenv install has no user systemd bus.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Accept elementary OS as a Debian-family distribution (issue 682).
 
 # Maintenance report
+
+## 2026-12-15 — elementary OS (issue #682)
+
+- [`required_packages()`](utils/common.sh) matched `/etc/os-release` `ID` against a
+  fixed list, so `elementary` hit "Operating system not supported." Added it to
+  both Debian-family lists, to `OS_DISPLAY_NAMES` in
+  [`render_telemetry_charts.py`](scripts/render_telemetry_charts.py) and to
+  [`docs/supported-systems.md`](docs/supported-systems.md) (`>= 7`).
+- Verification: two new cases in [`packages.bats`](tests/bats/packages.bats); the
+  success case fails without the `common.sh` change, and all 37 cases pass.
+  ShellCheck is clean. No install was run on elementary OS, and the `ID=elementary`
+  value is assumed from the issue's error, not read from an `os-release`.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.5.
+- **Actions Taken:** traced the unsupported-OS path, added the distro to the lists,
+  the telemetry map and the docs, and wrote the BATS cases.
+- **Oversight:** the maintainer asked for this PR; nothing was tested on a real
+  elementary OS machine.
 
 ## 2026-12-15 — Require the user systemd bus for virtualenv installs
 
