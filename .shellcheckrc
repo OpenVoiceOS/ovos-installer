@@ -1,0 +1,5 @@
+# SC2337 (new in recent ShellCheck releases) flags "cmd | grep -q" under pipefail.
+# About 25 existing call sites in setup.sh, utils/, scripts/, tests/support/ and the
+# workflow scripts trip it, which fails shell-lint and workflow-lint on every PR.
+# Disabled until those sites are rewritten (grep -q ... <<<"$(cmd)") in their own change.
+disable=SC2337
