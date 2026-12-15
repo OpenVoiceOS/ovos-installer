@@ -65,6 +65,7 @@ BOTTOM_PAD = 30
 OS_DISPLAY_NAMES = {
     "archlinux": "Arch Linux",
     "cachyos": "CachyOS",
+    "elementary": "elementary OS",
     "endeavouros": "EndeavourOS",
     "kde neon": "KDE neon",
     "linuxmint": "Linux Mint",

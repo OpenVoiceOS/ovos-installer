@@ -1113,7 +1113,7 @@ function required_packages() {
         # and, in the libgpiod3 flavour, against libusb-0.1. Neither ships by
         # default, and the two are named differently on every family.
         case "${DISTRO_NAME}" in
-        debian | ubuntu | raspbian | linuxmint | zorin | neon | pop)
+        debian | ubuntu | raspbian | linuxmint | zorin | neon | pop | elementary)
             extra_packages+=("libhidapi-libusb0")
             extra_packages+=("libusb-0.1-4")
             ;;
@@ -1138,7 +1138,7 @@ function required_packages() {
         run_with_errexit_guard install_macos_packages
         install_status=$?
         ;;
-    debian | ubuntu | raspbian | linuxmint | zorin | neon | pop)
+    debian | ubuntu | raspbian | linuxmint | zorin | neon | pop | elementary)
         run_with_errexit_guard install_debian_packages "${extra_packages[@]}"
         install_status=$?
         ;;

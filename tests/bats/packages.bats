@@ -116,6 +116,12 @@ EOF
     assert_success
 }
 
+@test "function_required_packages_elementary" {
+    DISTRO_NAME="elementary"
+    run required_packages
+    assert_success
+}
+
 @test "function_required_packages_macos" {
     DISTRO_NAME="macos"
     function install_macos_packages() {
@@ -278,6 +284,16 @@ EOF
 
 @test "function_required_packages_zorinos_fail" {
     DISTRO_NAME="zorin"
+    function apt_ensure() {
+        return 1
+    }
+    export -f apt_ensure
+    run required_packages
+    assert_failure
+}
+
+@test "function_required_packages_elementary_fail" {
+    DISTRO_NAME="elementary"
     function apt_ensure() {
         return 1
     }
