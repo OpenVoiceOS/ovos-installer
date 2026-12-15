@@ -3,6 +3,7 @@
   when:
     - ovos_sound_pipewire_install is defined
     - "'skipped' not in ovos_sound_pipewire_install.keys()"
+    - ovos_services_user_systemd_available | default(false) | bool
   block:
     - name: Start PipeWire systemd service
       become: true
@@ -27,6 +28,7 @@
   when:
     - ovos_sound_pulseaudio_install is defined
     - "'skipped' not in ovos_sound_pulseaudio_install.keys()"
+    - ovos_services_user_systemd_available | default(false) | bool
   block:
     - name: Start PulseAudio systemd service
       become: true

@@ -1,6 +1,18 @@
-Last Edit: Codex (GPT-6) - 2026-10-09 - Motive: Address PR 666 reporting review and retain upstream terminal fixes.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Skip the sound-server handlers when the user systemd bus is missing.
 
 # Audit
+
+## 2026-12-15 — Silent loss of the user systemd bus
+
+- **Fixed:** [`block-sound.yml`](ansible/roles/ovos_services/handlers/block-sound.yml)
+  ran `systemctl --user` even when the probe in
+  [`systemd-user-runtime.yml`](ansible/roles/ovos_services/tasks/systemd-user-runtime.yml)
+  had found no user bus, which failed the whole run.
+- **Open:** the linger, `/run/user` and `user@<uid>` steps are all
+  `failed_when: false`, so the cause of a missing bus is only visible in the new
+  warning. Why `enable-linger` did not stick on the reporting host is unknown.
+- Validation: `services_*` BATS tests and `ansible-lint` pass; `yamllint` line-length
+  warnings in `systemd-user-runtime.yml` predate this change.
 
 ## 2026-10-09 — PR 666 review fixes
 

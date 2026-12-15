@@ -4393,6 +4393,18 @@ function anchors_of() {
     run bash -c 'awk "/^- name: Restart PipeWire$/,/^$/" "$1" | grep -q "ovos_services_user_systemd_available"' _ "$handlers_file"
     assert_success
 
+    run bash -c 'awk "/^- name: Block Start Sound Server \\(PipeWire\\)$/,/^  block:$/" "$1" | grep -q "ovos_services_user_systemd_available"' _ "ansible/roles/ovos_services/handlers/block-sound.yml"
+    assert_success
+
+    run bash -c 'awk "/^- name: Block Start Sound Server \\(PulseAudio\\)$/,/^  block:$/" "$1" | grep -q "ovos_services_user_systemd_available"' _ "ansible/roles/ovos_services/handlers/block-sound.yml"
+    assert_success
+
+    run grep -q "Warn that user systemd is unavailable" "$runtime_file"
+    assert_success
+
+    run grep -q "register: ovos_services_enable_linger_result" "$runtime_file"
+    assert_success
+
     run grep -q "Probe user systemd availability" "$runtime_file"
     assert_success
 
