@@ -10,6 +10,7 @@ concurrency:
 on:
   pull_request:
     paths:
+      - .shellcheckrc
       - .github/workflows/linting.yml
       - .github/actionlint.yaml
       - .github/workflows/*.yml
@@ -26,6 +27,7 @@ on:
     branches:
       - main
     paths:
+      - .shellcheckrc
       - .github/workflows/linting.yml
       - .github/actionlint.yaml
       - .github/workflows/*.yml
@@ -151,6 +153,10 @@ jobs:
 
       - name: Run actionlint
         uses: rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca # v1.7.12
+        env:
+          # actionlint pipes each run: script to ShellCheck on stdin, so it never
+          # reads .shellcheckrc. Keep in step with the disable there.
+          SHELLCHECK_OPTS: -e SC2337
 
   ansible-syntax-matrix:
     runs-on: ubuntu-latest
