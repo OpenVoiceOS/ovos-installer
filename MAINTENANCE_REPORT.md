@@ -13,6 +13,14 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Fail early when a virtuale
   get the warning. `ovos_services_user_systemd_strict: false` downgrades the
   failure to the warning. Uninstall imports the runtime file but not the check.
 - Includes the sound-handler guard and warning from the earlier 2026-12-15 entry.
+- Review fixes: the probe, fact and warning moved to
+  [`systemd-user-probe.yml`](ansible/roles/ovos_services/tasks/systemd-user-probe.yml),
+  which [`install.yml`](ansible/roles/ovos_services/tasks/install.yml) also runs for
+  the container method (probe only, no linger). Without it the sound handlers
+  never saw the fact on container installs and always skipped. With
+  `ovos_services_user_systemd_strict: false`, user-scope unit starts in
+  [`systemd.yml`](ansible/roles/ovos_services/tasks/systemd.yml) are skipped when
+  the bus is missing. The BATS assertion for the `required` default was corrected.
 - Verification: `services_*` BATS tests (10) and `ansible-lint` pass; the
   `required` expression was evaluated with `ansible-playbook` for virtualenv,
   containers, system scope and unset method. No install was run.

@@ -35,6 +35,15 @@
     - ovos_services_manager == 'systemd'
     - ovos_installer_method == "virtualenv"
 
+# The container method does not manage user units, but the sound server handlers
+# still need to know whether a user bus exists. Probe only: no linger, no start.
+- name: Probe user systemd availability for container installs
+  ansible.builtin.import_tasks: systemd-user-probe.yml
+  when:
+    - ansible_facts.system == 'Linux'
+    - ovos_services_manager == 'systemd'
+    - ovos_installer_method == "containers"
+
 - name: Include launchd backend tasks
   ansible.builtin.import_tasks: launchd.yml
   when:

@@ -121,4 +121,11 @@
       loop: "{{ ovos_services_unit_definitions }}"
       loop_control:
         label: "{{ item.unit }} ({{ item.scope }})"
-      when: item.state | bool and not ansible_check_mode
+      when:
+        - item.state | bool
+        - not ansible_check_mode
+        # Warning-only mode: skip user-scope starts that cannot reach a bus.
+        - >-
+          item.scope == 'system'
+          or ovos_services_user_systemd_strict | bool
+          or ovos_services_user_systemd_available | default(false) | bool

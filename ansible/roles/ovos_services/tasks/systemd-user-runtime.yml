@@ -40,28 +40,5 @@
   failed_when: false
   when: ovos_services_user_systemd_required | default(false) | bool
 
-- name: Probe user systemd availability  # noqa command-instead-of-module
-  become: true
-  become_user: "{{ ovos_installer_user }}"
-  environment: "{{ ovos_services_user_bus_environment }}"
-  ansible.builtin.command: systemctl --user show-environment
-  register: ovos_services_user_systemd_probe
-  changed_when: false
-  failed_when: false
-
-- name: Set user systemd availability fact
-  ansible.builtin.set_fact:
-    ovos_services_user_systemd_available: "{{ ovos_services_user_systemd_probe.rc | default(1) == 0 }}"
-
-- name: Warn that user systemd is unavailable
-  ansible.builtin.debug:
-    msg: >-
-      User systemd is not running for {{ ovos_installer_user }}
-      (systemctl --user: {{ ovos_services_user_systemd_probe.stderr | default('no output') | trim }}).
-      Steps that need the user bus, such as starting the sound server, are skipped.
-      Lingering command "{{ ovos_services_enable_linger_cmd }}" returned
-      rc={{ ovos_services_enable_linger_result.rc | default('not run') }}
-      {{ ovos_services_enable_linger_result.stderr | default('') | trim }}.
-      Fix it by hand with "loginctl enable-linger {{ ovos_installer_user }}" and
-      "systemctl start user@{{ ovos_installer_uid }}.service", then re-run the installer.
-  when: not (ovos_services_user_systemd_available | bool)
+- name: Probe user systemd availability and report it
+  ansible.builtin.import_tasks: systemd-user-probe.yml
