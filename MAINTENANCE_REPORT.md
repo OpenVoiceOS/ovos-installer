@@ -1,6 +1,23 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Accept elementary OS as a Debian-family distribution (issue 682).
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Create the docker group before adding the installer user to it.
 
 # Maintenance report
+
+## 2026-12-16 — Create the docker group in the containers role
+
+- [`common.yml`](ansible/roles/ovos_containers/tasks/common.yml) now ensures the
+  `ovos_containers_docker_group` group exists before adding the installer user. On
+  a host where `docker` was already present, [`install.yml`](ansible/roles/ovos_containers/tasks/install.yml)
+  skips the Docker setup and the run stopped with `Group docker does not exist`.
+- Verification: new case in [`code_quality.bats`](tests/bats/code_quality.bats)
+  (it fails without the change), `ansible-lint` on the role. No install was run
+  on the reporting host.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.5.
+- **Actions Taken:** read the containers role, added the group task and a BATS case.
+- **Oversight:** the maintainer asked for this PR from a user's error output; the
+  cause on that host is not confirmed.
 
 ## 2026-12-15 — elementary OS (issue #682)
 

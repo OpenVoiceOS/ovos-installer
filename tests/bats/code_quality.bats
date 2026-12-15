@@ -1677,6 +1677,19 @@ print('constraint=' + cfg['global']['constraint'])
     assert_failure
 }
 
+@test "containers_docker_group_is_created_before_the_user_is_added" {
+    local common_file="ansible/roles/ovos_containers/tasks/common.yml"
+
+    run grep -q "^- name: Ensure the docker group exists$" "$common_file"
+    assert_success
+
+    run bash -c 'awk "/^- name: Ensure the docker group exists$/,/^$/" "$1" | grep -q "ansible.builtin.group:"' _ "$common_file"
+    assert_success
+
+    run bash -c 'g=$(grep -n "^- name: Ensure the docker group exists$" "$1" | cut -d: -f1); u=$(grep -n "^- name: Add installer user to docker group$" "$1" | cut -d: -f1); [ -n "$g" ] && [ -n "$u" ] && [ "$g" -lt "$u" ]' _ "$common_file"
+    assert_success
+}
+
 @test "containers_git_refresh_and_compose_retry_budget_are_configurable" {
     local defaults_file="ansible/roles/ovos_containers/defaults/main.yml"
     local common_file="ansible/roles/ovos_containers/tasks/common.yml"
