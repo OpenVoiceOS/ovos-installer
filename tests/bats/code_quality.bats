@@ -4393,14 +4393,65 @@ function anchors_of() {
     run bash -c 'awk "/^- name: Restart PipeWire$/,/^$/" "$1" | grep -q "ovos_services_user_systemd_available"' _ "$handlers_file"
     assert_success
 
-    run grep -q "Probe user systemd availability" "$runtime_file"
+    run bash -c 'awk "/^- name: Block Start Sound Server \\(PipeWire\\)$/,/^  block:$/" "$1" | grep -q "ovos_services_user_systemd_available"' _ "ansible/roles/ovos_services/handlers/block-sound.yml"
     assert_success
 
-    run grep -q "ovos_services_user_systemd_available" "$runtime_file"
+    run bash -c 'awk "/^- name: Block Start Sound Server \\(PulseAudio\\)$/,/^  block:$/" "$1" | grep -q "ovos_services_user_systemd_available"' _ "ansible/roles/ovos_services/handlers/block-sound.yml"
+    assert_success
+
+    run grep -q "Warn that user systemd is unavailable" "ansible/roles/ovos_services/tasks/systemd-user-probe.yml"
+    assert_success
+
+    run grep -q "register: ovos_services_enable_linger_result" "$runtime_file"
+    assert_success
+
+    run grep -q "systemd-user-probe.yml" "$runtime_file"
+    assert_success
+
+    run grep -q "ovos_services_user_systemd_available" "ansible/roles/ovos_services/tasks/systemd-user-probe.yml"
     assert_success
 
     run bash -c 'awk "/^- name: Ensure user systemd instance is running$/,/^$/" "$1" | grep -q "failed_when: false"' _ "$runtime_file"
     assert_success
+}
+
+@test "services_user_systemd_is_required_only_for_user_scope_virtualenv" {
+    local defaults_file="ansible/roles/ovos_services/defaults/main.yml"
+    local systemd_file="ansible/roles/ovos_services/tasks/systemd.yml"
+    local runtime_file="ansible/roles/ovos_services/tasks/systemd-user-runtime.yml"
+    local uninstall_file="ansible/roles/ovos_services/tasks/uninstall.yml"
+
+    run bash -c 'awk "/^ovos_services_user_systemd_required:/,/^# Set to false/" "$1" | grep -q "ovos_installer_method | default(..)) == .virtualenv."' _ "$defaults_file"
+    assert_success
+
+    run grep -q "^ovos_services_user_systemd_strict: true" "$defaults_file"
+    assert_success
+
+    run bash -c 'awk "/^    - name: Require user systemd for user-scope virtualenv services$/,/^$/" "$1" | grep -q "ovos_services_user_systemd_required"' _ "$systemd_file"
+    assert_success
+
+    run bash -c 'awk "/^    - name: Require user systemd for user-scope virtualenv services$/,/^$/" "$1" | grep -q "ovos_services_user_systemd_strict"' _ "$systemd_file"
+    assert_success
+
+    run grep -q "Wait for the user bus socket" "$runtime_file"
+    assert_success
+
+    run grep -q "systemd-user-probe.yml" "$runtime_file"
+    assert_success
+
+    run grep -q "register: ovos_services_user_systemd_probe" "ansible/roles/ovos_services/tasks/systemd-user-probe.yml"
+    assert_success
+
+    # Container installs never import systemd.yml, so they must probe on their own.
+    run bash -c 'awk "/^- name: Probe user systemd availability for container installs$/,/^$/" "$1" | grep -q "containers"' _ "ansible/roles/ovos_services/tasks/install.yml"
+    assert_success
+
+    run bash -c 'awk "/^    - name: Enable and start OVOS and\/or HiveMind systemd units$/,0" "$1" | grep -q "ovos_services_user_systemd_strict"' _ "$systemd_file"
+    assert_success
+
+    # Uninstall imports the runtime file and must never fail on a missing bus.
+    run grep -q "Require user systemd" "$uninstall_file"
+    assert_failure
 }
 
 @test "services_user_runtime_setup_precedes_user_scope_cleanup_and_uninstall_skips_linger_changes" {

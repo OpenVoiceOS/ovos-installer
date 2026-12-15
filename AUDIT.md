@@ -1,6 +1,28 @@
-Last Edit: Codex (GPT-6) - 2026-10-09 - Motive: Address PR 666 reporting review and retain upstream terminal fixes.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Fail early when a virtualenv install has no user systemd bus.
 
 # Audit
+
+## 2026-12-15 — Missing user bus no longer ignored for virtualenv installs
+
+- **Fixed:** a virtualenv install whose user systemd bus never came up finished
+  without any service able to start. [`systemd.yml`](ansible/roles/ovos_services/tasks/systemd.yml)
+  now fails it, gated by `ovos_services_user_systemd_required` in
+  [`defaults/main.yml`](ansible/roles/ovos_services/defaults/main.yml).
+- **Open:** the cause of a failed `enable-linger` is still only visible in the
+  warning. Containers and LXC without user systemd keep installing, with a warning.
+- Validation: `services_*` BATS tests and `ansible-lint` pass.
+
+## 2026-12-15 — Silent loss of the user systemd bus
+
+- **Fixed:** [`block-sound.yml`](ansible/roles/ovos_services/handlers/block-sound.yml)
+  ran `systemctl --user` even when the probe in
+  [`systemd-user-runtime.yml`](ansible/roles/ovos_services/tasks/systemd-user-runtime.yml)
+  had found no user bus, which failed the whole run.
+- **Open:** the linger, `/run/user` and `user@<uid>` steps are all
+  `failed_when: false`, so the cause of a missing bus is only visible in the new
+  warning. Why `enable-linger` did not stick on the reporting host is unknown.
+- Validation: `services_*` BATS tests and `ansible-lint` pass; `yamllint` line-length
+  warnings in `systemd-user-runtime.yml` predate this change.
 
 ## 2026-10-09 — PR 666 review fixes
 

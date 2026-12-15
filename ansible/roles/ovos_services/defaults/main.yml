@@ -37,6 +37,15 @@ ovos_services_user_runtime_dir: "/run/user/{{ ovos_installer_uid }}"
 ovos_services_user_runtime_mode: "0700"
 ovos_services_user_systemd_unit: "user@{{ ovos_installer_uid }}"
 ovos_services_enable_linger_cmd: "loginctl enable-linger {{ ovos_installer_user }}"
+# Seconds to wait for /run/user/<uid>/bus after starting user@<uid>.
+ovos_services_user_bus_wait_timeout: 15
+# The user bus is only a hard requirement when the OVOS services themselves run in
+# user scope from a virtualenv. The container method does not need it.
+ovos_services_user_systemd_required: >-
+  {{ (ovos_installer_method | default('')) == 'virtualenv'
+     and (ovos_installer_systemd_scope | default('user')) == 'user' }}
+# Set to false to downgrade the failure to the warning (containers, LXC).
+ovos_services_user_systemd_strict: true
 ovos_services_disable_linger_cmd: "{{ ovos_installer_linger_disable_cmd | default('loginctl disable-linger ' + ovos_installer_user) }}"
 # Same file the claim writes, and the same path the claim inspects - both resolved
 # from the single ovos_installer definition so they cannot drift apart.

@@ -13,6 +13,19 @@
     - name: Ensure systemd user runtime is available
       ansible.builtin.import_tasks: systemd-user-runtime.yml
 
+    - name: Require user systemd for user-scope virtualenv services
+      ansible.builtin.fail:
+        msg: >-
+          OVOS runs as user services for {{ ovos_installer_user }} but the user
+          systemd bus ({{ ovos_services_user_runtime_dir }}/bus) is not available,
+          so the services would not start. See the warning above, fix lingering
+          and user@{{ ovos_installer_uid }}.service, then re-run the installer. Set
+          ovos_services_user_systemd_strict=false to continue anyway.
+      when:
+        - ovos_services_user_systemd_required | bool
+        - ovos_services_user_systemd_strict | bool
+        - not (ovos_services_user_systemd_available | bool)
+
     - name: Remove user scope units when using system scope
       when: (ovos_installer_systemd_scope | default('user')) == 'system'
       block:
@@ -108,4 +121,11 @@
       loop: "{{ ovos_services_unit_definitions }}"
       loop_control:
         label: "{{ item.unit }} ({{ item.scope }})"
-      when: item.state | bool and not ansible_check_mode
+      when:
+        - item.state | bool
+        - not ansible_check_mode
+        # Warning-only mode: skip user-scope starts that cannot reach a bus.
+        - >-
+          item.scope == 'system'
+          or ovos_services_user_systemd_strict | bool
+          or ovos_services_user_systemd_available | default(false) | bool
