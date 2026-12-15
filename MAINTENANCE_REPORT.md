@@ -1,6 +1,29 @@
-Last Edit: Codex (GPT-6) - 2026-10-09 - Motive: Address PR 666 reporting review and retain upstream terminal fixes.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Skip the sound-server handlers when the user systemd bus is missing.
 
 # Maintenance report
+
+## 2026-12-15 — Sound handler without a user systemd bus
+
+- Guard both blocks of [`block-sound.yml`](ansible/roles/ovos_services/handlers/block-sound.yml)
+  with `ovos_services_user_systemd_available`, as the restart handlers already are.
+  Reported failure: `Failed to connect to user scope bus` on a headless server
+  where `user@<uid>.service` was inactive and lingering was off.
+- [`systemd-user-runtime.yml`](ansible/roles/ovos_services/tasks/systemd-user-runtime.yml)
+  registers the `enable-linger` result and prints a warning with the probe error
+  and recovery commands when user systemd is unavailable. The steps stay
+  non-fatal.
+- Verification: `services_reload_systemd_user_handler_is_defensive_against_missing_user_systemd`
+  in [`code_quality.bats`](tests/bats/code_quality.bats) now covers the guards and
+  fails without the `block-sound.yml` change; the `services_*` BATS tests and
+  `ansible-lint` pass. No install was run on a host without a user bus.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.5.
+- **Actions Taken:** read the handlers and runtime tasks, added the guards and
+  the warning task, extended the BATS test.
+- **Oversight:** the maintainer reviewed the diagnosis from the user's
+  `loginctl`/`systemctl` output; the fix itself is untested on a real host.
 
 ## 2026-10-09 — PR 666 review fixes
 
