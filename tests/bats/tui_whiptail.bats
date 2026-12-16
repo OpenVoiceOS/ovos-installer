@@ -106,3 +106,21 @@ function drive() {
     # And going back reaches them again.
     assert_line --index 3 $'tab,enter\tOpen Voice OS Installation - Update'
 }
+
+# Enter on a radiolist returns the entry that is marked, not the one under the cursor, so
+# someone who moved to "containers" and pressed Enter got "virtualenv" and found out when
+# the install ran (a user chose it every time and never got it). The choices are menus now.
+@test "whiptail: Enter on the entry that is highlighted chooses that entry" {
+    run drive 45 110 enter enter up,enter enter enter enter enter enter enter
+
+    assert_success
+    assert_line --index 3 $'up,enter\tOpen Voice OS Installation - Channels'
+    assert_line $'end\tREACHED_END method=containers'
+}
+
+@test "whiptail: Enter without moving keeps the method the screen offered" {
+    run drive 45 110 enter enter enter enter enter enter enter enter enter
+
+    assert_success
+    assert_line $'end\tREACHED_END method=virtualenv'
+}

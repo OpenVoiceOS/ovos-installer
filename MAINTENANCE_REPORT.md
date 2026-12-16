@@ -2,6 +2,26 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
 
 # Maintenance report
 
+## 2026-12-16 — Single choices are menus: Enter takes the entry that is highlighted
+
+- A user chose "containers" every time and got a virtualenv install. The method screen
+  was a whiptail radiolist: the cursor starts on the first entry (containers) while the
+  mark sits on virtualenv, and Enter returns the marked entry, never the highlighted one.
+  Only Space moves the mark, and nothing on the screen says so. Measured with the real
+  whiptail in a pseudo terminal: highlighted containers + Enter returned `virtualenv`;
+  Space then Enter returned `containers`.
+- [`tui_whiptail_radiolist_as_menu`](tui/dialogs.sh) turns every `--radiolist` the screens
+  build into a `--menu` just before whiptail runs, with `--default-item` on the entry that
+  was ON, so the cursor starts there and Enter takes whatever is highlighted. Screens
+  (method, channel, profile, speech, tuning, language, the yes/no style ones) are unchanged
+  and still answer with the same tag. Measured: Enter keeps the default, Up+Enter returns
+  containers, Up Down Up Enter returns containers.
+- Tests: two walks through the real whiptail
+  ([`tui_whiptail.bats`](tests/bats/tui_whiptail.bats)): Up+Enter on the methods screen ends
+  with `method=containers`, Enter alone with `virtualenv`; the first fails with the
+  conversion switched off. The stub whiptail of the other TUI tests turns a menu call back
+  into the radiolist those tests describe ([`whiptail_menu.bash`](tests/bats/whiptail_menu.bash)).
+
 ## 2026-12-16 — bitstring 5 breaks hivemind installs
 
 - A virtualenv install of a HiveMind profile failed at "Read the HiveMind clients from the
