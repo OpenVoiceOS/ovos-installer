@@ -1,6 +1,16 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method on rootless podman when that is what the host has.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for the HiveMind virtualenv install.
 
 # Audit
+
+## 2026-12-16 — bitstring 5 breaks hivemind installs
+
+- **Fixed here, open upstream:** `hivemind-bus-client` (0.4.4) has no upper bound on
+  `bitstring` and imports `BitStream`, removed in `bitstring` 5.0.0, so a fresh HiveMind
+  virtualenv install failed. The installer pins `bitstring<5`
+  ([`constraints-pins.yml`](ansible/roles/ovos_virtualenv/tasks/constraints-pins.yml));
+  the package should cap it or stop importing `BitStream`, then the pin can go.
+- **Open:** hivemind-docker images are built outside this repo and a rebuild would pick up
+  `bitstring` 5.0.0 the same way; not checked.
 
 ## 2026-12-16 — Podman runtime (untested end to end)
 

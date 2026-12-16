@@ -1,6 +1,26 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method on rootless podman when that is what the host has.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for the HiveMind virtualenv install.
 
 # Maintenance report
+
+## 2026-12-16 — bitstring 5 breaks hivemind installs
+
+- A virtualenv install of a HiveMind profile failed at "Read the HiveMind clients from the
+  hub database" (`hivemind-core export-clients`) with
+  `ImportError: cannot import name 'BitStream' from 'bitstring'`. `hivemind-bus-client`
+  0.4.4, the latest release, asks for `bitstring>=4.1.1` with no upper bound and imports
+  `BitStream`, which `bitstring` 5.0.0 removed (measured: every 4.x has it, 5.0.0 does not).
+- [`constraints-pins.yml`](ansible/roles/ovos_virtualenv/tasks/constraints-pins.yml) adds
+  `bitstring<5` (list `ovos_virtualenv_extra_constraints`) to the cached channel constraints
+  file, which feeds the install, the copy kept in the virtualenv, `pip.conf` and
+  `PIP_CONSTRAINT`. ovos-releases constraints only name OVOS packages, so the pin lives
+  here until `hivemind-bus-client` is fixed upstream.
+- Verification: `uv pip compile hivemind-bus-client==0.4.4` with the testing channel
+  constraints resolves `bitstring==5.0.0` without the pin and `4.4.0` with it.
+  [`virtualenv_pins.bats`](tests/bats/virtualenv_pins.bats) runs the real task on a
+  constraints file (pin added, a second run and a refreshed download end with one block, no
+  file is created, no pins leaves the file alone); changing the pin to `<6` fails it.
+  **Not run:** a full HiveMind install. The containers method is not covered: the images
+  are built from their own Dockerfiles.
 
 ## 2026-12-16 — Rootless podman for the containers method
 

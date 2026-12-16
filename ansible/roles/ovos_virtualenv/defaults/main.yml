@@ -69,6 +69,10 @@ ovos_virtualenv_uv_environment: >-
 # behaviour (build fann2) so a skipped or unreadable constraints file never
 # silently drops the intent engine.
 ovos_virtualenv_needs_fann2: true
+# Third-party pins the channel constraints do not carry (constraints-pins.yml).
+ovos_virtualenv_extra_constraints:
+  - requirement: "bitstring<5"
+    reason: "hivemind-bus-client imports BitStream, which bitstring 5.0.0 removed (ImportError in hivemind-core)"
 ovos_virtualenv_constraints_url: "https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-{{ ovos_installer_channel }}.txt"
 ovos_virtualenv_constraints_path: "{{ ovos_virtualenv_tmp_dir }}/constraints-{{ ovos_installer_channel }}.txt"
 ovos_virtualenv_constraints_refresh_interval: "{{ ovos_installer_constraints_refresh_interval | default(21600) }}"
