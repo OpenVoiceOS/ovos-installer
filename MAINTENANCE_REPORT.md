@@ -1,6 +1,24 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user the directories rootless podman looks in.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Keep the user's own PATH lines on install and uninstall.
 
 # Maintenance report
+
+## 2026-12-16 — The user's PATH lines in the shell init file
+
+- The virtualenv role matched its two lines in `~/.bashrc` (`~/.zshrc` on macOS) as `^PATH`
+  and `^VIRTUAL_ENV`. An install overwrote the user's last `PATH=` line and an uninstall
+  deleted every one. [`venv.yml`](ansible/roles/ovos_virtualenv/tasks/venv.yml) and
+  [`uninstall.yml`](ansible/roles/ovos_virtualenv/tasks/uninstall.yml) now match only the
+  lines the installer writes.
+- `VIRTUAL_ENV` was set to the `bin` directory. It is the virtualenv now, and the old line
+  is corrected on the next install and removed on uninstall. Raised in review on #405.
+- Verification: `bats tests/bats/virtualenv_shell_rc.bats` (6 tests, running the real tasks),
+  `virtualenv_uninstall.bats`, `uninstall_footprint.bats`, `ansible-lint`.
+
+### Transparency Report
+
+- **AI Model**: Claude Sonnet 5.5
+- **Actions Taken**: Reproduced the bug, narrowed the two regexps, wrote the tests.
+- **Oversight**: Opened as a pull request for maintainer review.
 
 ## 2026-12-16 — Review findings left open on the podman pull request (#696)
 
