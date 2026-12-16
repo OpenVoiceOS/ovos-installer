@@ -2,6 +2,20 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
 
 # Maintenance report
 
+## 2026-12-16 — hivemind-docker pinned to the commit with the bitstring cap
+
+- `ovos_installer_hivemind_docker_repo_branch` moves from `v2.1.2` to
+  `9fe58d3c595be4f027561ee301ab921d9f9c07be` (JarbasHiveMind/hivemind-docker#91,
+  `bitstring<5` in the image requirements). No hivemind-docker release contains it yet.
+- The installer pulls prebuilt images by channel tag, so the pin only selects the compose
+  files; between the two refs those differ in comments only. Measured on the published
+  `hivemind-cli` and `hivemind-listener` images (alpha, testing, stable): all have
+  `bitstring` 4.4.0 and import `hivemind_bus_client`, so they already carry the fix.
+- Verification: `hivemind_docker_tracks_the_maintained_branch_and_passes_the_site_id` now
+  refuses a release tag at or below v2.1.2 (checked: fails on the old pin), and
+  `scripts/check_contracts.py` passes offline. **Not run:** a full satellite install.
+- AI: Claude Sonnet 5.5 made the change and ran the checks; a maintainer reviews the PR.
+
 ## 2026-12-16 — Podman refuses a ~/.config that is not the user's
 
 - A first run on rootless podman failed on bestouff's host (uid 1005) with
