@@ -5819,9 +5819,12 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
 
 @test "containers_podman_checks_its_temporary_directory_before_it_starts" {
     local file="ansible/roles/ovos_containers/tasks/runtime.yml"
-    local check start
+    local check give start
 
+    # podman cannot answer for its temporary directory until ~/.config is the user's.
+    give="$(grep -n "podman-home-ownership.yml" "$file" | head -1 | cut -d: -f1)"
     check="$(grep -n "podman-tmp-check.yml" "$file" | head -1 | cut -d: -f1)"
+    [ "$give" -lt "$check" ]
     start="$(grep -n "name: Start the podman API socket" "$file" | head -1 | cut -d: -f1)"
     [ -n "$check" ]
     [ -n "$start" ]

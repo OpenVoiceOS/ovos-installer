@@ -1,15 +1,19 @@
 ---
 # Rootless podman keeps temporary files in a directory of its own choosing, as the user:
 # the image content it copies and the temporary authentication file it writes for a
-# registry. That directory is /var/tmp unless containers.conf sets image_copy_tmp_dir or
-# the user's TMPDIR says otherwise, so it is asked of podman itself, as the installer
-# user, never assumed. A directory the user cannot write to makes every pull fail, long
+# registry. That directory is /var/tmp unless containers.conf sets image_copy_tmp_dir, so
+# it is asked of podman itself, as the installer user, never assumed. TMPDIR is left out
+# of the question: images are pulled by the socket-activated podman.service, which does
+# not inherit it, while the podman command would answer with it. A directory the user cannot write to makes every pull fail, long
 # after the installer has changed things: check it now, and say what to do.
 - name: Ask podman which temporary directory it uses
   become: true
   become_user: "{{ ovos_installer_user }}"
   ansible.builtin.command:
     argv:
+      - env
+      - -u
+      - TMPDIR
       - "{{ ovos_containers_podman_binary }}"
       - info
       - --format
@@ -54,5 +58,5 @@
       so no image could be pulled. Make it a directory that user can write to and enter
       (for /var/tmp, "chmod 1777 /var/tmp" is the usual mode), or point podman at one the
       user owns: set image_copy_tmp_dir under [engine] in ~/.config/containers/containers.conf,
-      or TMPDIR in the user's environment, then run the installer again.
+      run "systemctl --user restart podman.service", then run the installer again.
   when: ovos_containers_podman_tmp_check.rc != 0

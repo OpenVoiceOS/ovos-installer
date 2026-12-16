@@ -465,12 +465,13 @@ YAML
 }
 
 # Rootless podman pulls through a temporary directory as the user (/var/tmp by default, or
-# what containers.conf image_copy_tmp_dir / TMPDIR says): one that is not usable makes every
+# what containers.conf image_copy_tmp_dir says): one that is not usable makes every
 # pull fail. Found on a hardened host that needed "chmod 1777 /var/tmp". The directory is the
 # one "podman info" reports; TMPFAKE is the stand-in's answer.
 function tmp_check() {
     cat >"$STUBS/podman-tmp" <<'STUB'
 #!/bin/sh
+[ "$1" = "info" ] && [ -n "$TMPDIR" ] && printf '%s\n' "$TMPDIR" && exit 0
 [ "$1" = "info" ] && [ -n "$TMPFAKE" ] && printf '%s\n' "$TMPFAKE" && exit 0
 exit "${TMPFAKE_RC:-1}"
 STUB
@@ -508,6 +509,19 @@ STUB
     if [ "$(id -u)" = "0" ]; then skip "root can write anywhere"; fi
     assert_failure
     assert_output --partial "$STUBS/mine"
+}
+
+# Images are pulled by podman.service, which does not inherit the TMPDIR of the shell that
+# runs the installer; the podman command does, and would name a directory nothing pulls into.
+@test "containers runtime: a TMPDIR in the environment does not change the directory checked" {
+    mkdir -p "$STUBS/shelltmp" "$STUBS/service"
+    chmod 0555 "$STUBS/service"
+    TMPDIR="$STUBS/shelltmp" TMPFAKE="$STUBS/service" tmp_check
+    chmod 0755 "$STUBS/service"
+    if [ "$(id -u)" = "0" ]; then skip "root can write anywhere"; fi
+    assert_failure
+    assert_output --partial "$STUBS/service"
+    refute_output --partial "TMPDIR"
 }
 
 @test "containers runtime: without an answer from podman the default directory is checked" {

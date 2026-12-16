@@ -19,8 +19,10 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
   checks, as the installer user, that it can write to `/var/tmp`
   ([`podman-tmp-check.yml`](ansible/roles/ovos_containers/tasks/podman-tmp-check.yml)) and
   stops before anything changes. Review round: the directory checked is the one
-  `podman info` reports (`image_copy_tmp_dir` of `containers.conf`, or `TMPDIR`), `/var/tmp`
-  only when podman gives no answer, and it must be a directory the user can write to and
+  `podman info` reports (`image_copy_tmp_dir` of `containers.conf`), asked without `TMPDIR`
+  because the socket-activated service that pulls does not inherit it (measured), and after
+  the home directories are fixed because podman answers nothing before; `/var/tmp` only
+  when podman gives no answer, and it must be a directory the user can write to and
   enter (a writable file or a directory without search permission fails). The message names
   that directory and a setting that really moves it. The home directories keep their modes
   (a private `~/.local` stays `0700`); only owners change.
