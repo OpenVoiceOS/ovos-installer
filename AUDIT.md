@@ -2,6 +2,13 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
 
 # Audit
 
+## 2026-12-16 — Podman follow-ups from review
+
+- **Fixed:** forced checkout discarding operator edits, compose teardown without compose,
+  lingering check for escaped user names.
+- **Open:** with operator edits in a compose file, a refresh stops on git's "local
+  modifications" message, as it does with Docker; the operator has to resolve it.
+
 ## 2026-12-16 — community.general held back
 
 - **Open:** the installer ships Ansible 10.7 (ansible-core 2.17), which keeps
