@@ -18,6 +18,17 @@ ovos_containers_project_name: >-
      else 'ovos-docker') }}
 ovos_containers_debian_docker_gpg: >-
   {{ ovos_installer_debian_docker_gpg | default('/usr/share/keyrings/docker') }}
+# Container runtime: auto, docker or podman. auto picks podman when "docker" is only
+# a podman shim, or when there is no docker and podman is installed.
+ovos_containers_runtime: "{{ ovos_installer_container_runtime | default('auto') }}"
+ovos_containers_podman_binary: podman
+ovos_containers_podman_socket: "{{ ovos_containers_xdg_runtime_dir }}/podman/podman.sock"
+ovos_containers_podman_socket_timeout: 20
+ovos_containers_user_bus_environment:
+  XDG_RUNTIME_DIR: "{{ ovos_containers_xdg_runtime_dir }}"
+  DBUS_SESSION_BUS_ADDRESS: "unix:path={{ ovos_containers_xdg_runtime_dir }}/bus"
+# Set by runtime.yml to the podman socket; empty means the Docker default.
+ovos_containers_docker_host: ""
 ovos_containers_docker_group: docker
 ovos_containers_docker_binary: docker
 ovos_containers_docker_service_name: docker

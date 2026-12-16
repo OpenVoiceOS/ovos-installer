@@ -6,18 +6,21 @@
   ansible.builtin.group:
     name: "{{ ovos_containers_docker_group }}"
     state: present
+  when: ovos_containers_runtime_selected != 'podman'
 
 - name: Add installer user to docker group
   ansible.builtin.user:
     name: "{{ ovos_installer_user }}"
     groups: "{{ ovos_containers_docker_group }}"
     append: true
+  when: ovos_containers_runtime_selected != 'podman'
 
 - name: Start docker service
   ansible.builtin.systemd_service:
     name: "{{ ovos_containers_docker_service_name }}"
     enabled: true
     state: started
+  when: ovos_containers_runtime_selected != 'podman'
 
 - name: Record current epoch for containers repository refresh decisions
   ansible.builtin.set_fact:

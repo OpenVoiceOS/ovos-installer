@@ -1,0 +1,154 @@
+---
+# Pick the container runtime before anything touches it, for installs and for
+# uninstalls. "docker" keeps the Docker Engine flow. "podman" drives rootless podman
+# through its Docker-compatible API socket: the community.docker modules and
+# "docker compose" are the same, only DOCKER_HOST differs.
+- name: Detect Docker CLI
+  ansible.builtin.command:
+    argv:
+      - "{{ ovos_containers_docker_binary }}"
+      - --version
+  register: ovos_containers_docker_cli
+  changed_when: false
+  failed_when: false
+
+- name: Detect Docker Compose v2 plugin
+  ansible.builtin.command:
+    argv:
+      - "{{ ovos_containers_docker_binary }}"
+      - compose
+      - version
+  register: ovos_containers_docker_compose_cli
+  changed_when: false
+  failed_when: false
+  when: ovos_containers_docker_cli.rc == 0
+
+- name: Detect podman
+  ansible.builtin.command:
+    argv:
+      - "{{ ovos_containers_podman_binary }}"
+      - --version
+  register: ovos_containers_podman_cli
+  changed_when: false
+  failed_when: false
+
+# podman-docker (and a podman symlinked as docker) answers "docker --version" and
+# "docker compose version", but there is no Docker Engine behind it: no docker
+# group and no docker.service.
+- name: Detect a podman-backed docker command
+  ansible.builtin.set_fact:
+    ovos_containers_docker_is_podman: >-
+      {{
+        (ovos_containers_docker_cli.rc | default(1)) == 0
+        and 'podman' in (
+          (ovos_containers_docker_cli.stdout | default(''))
+          ~ ' '
+          ~ (ovos_containers_docker_cli.stderr | default(''))
+        ) | lower
+      }}
+  changed_when: false
+
+# auto: podman when "docker" is only a podman shim, or when there is no docker at
+# all and podman is installed. A real Docker Engine keeps being used.
+- name: Select the container runtime
+  ansible.builtin.set_fact:
+    ovos_containers_runtime_selected: >-
+      {{
+        'podman'
+        if ovos_containers_runtime == 'podman'
+           or (
+             ovos_containers_runtime == 'auto'
+             and (
+               ovos_containers_docker_is_podman | bool
+               or (
+                 (ovos_containers_docker_cli.rc | default(1)) != 0
+                 and (ovos_containers_podman_cli.rc | default(1)) == 0
+               )
+             )
+           )
+        else 'docker'
+      }}
+  changed_when: false
+
+- name: Determine whether Docker setup is required
+  ansible.builtin.set_fact:
+    ovos_containers_docker_setup_required: >-
+      {{
+        ovos_containers_runtime_selected == 'docker'
+        and (
+          ovos_containers_docker_cli.rc != 0
+          or (ovos_containers_docker_compose_cli.rc | default(1)) != 0
+        )
+      }}
+  changed_when: false
+
+- name: Prepare rootless podman
+  when:
+    - ovos_containers_runtime_selected == 'podman'
+    - not ansible_check_mode
+  block:
+    - name: Require podman and the docker compose front end
+      ansible.builtin.fail:
+        msg: >-
+          Podman is the container runtime, but it cannot be driven here.
+          podman: {{ 'found' if (ovos_containers_podman_cli.rc | default(1)) == 0 else 'not found' }},
+          "{{ ovos_containers_docker_binary }} compose version":
+          {{ 'works' if (ovos_containers_docker_compose_cli.rc | default(1)) == 0 else 'does not work' }}.
+          The community.docker modules reach podman through the docker CLI, so install
+          podman, the podman-docker package and a compose provider (docker-compose),
+          then run the installer again.
+      when: >-
+        (ovos_containers_podman_cli.rc | default(1)) != 0
+        or (ovos_containers_docker_cli.rc | default(1)) != 0
+        or (ovos_containers_docker_compose_cli.rc | default(1)) != 0
+
+    # The rootless API socket is socket-activated by the installer user's systemd
+    # instance, which needs lingering and /run/user/<uid>.
+    - name: Ensure the user systemd instance for the installer user
+      ansible.builtin.include_role:
+        name: ovos_services
+        tasks_from: systemd-user-runtime.yml
+      vars:
+        ovos_services_manage_linger: "{{ not (ovos_containers_is_cleaning | bool) }}"
+
+    - name: Require the user systemd bus for the podman socket
+      ansible.builtin.fail:
+        msg: >-
+          Rootless podman needs the systemd user instance of {{ ovos_installer_user }}
+          ({{ ovos_containers_xdg_runtime_dir }}/bus is missing). Run
+          "loginctl enable-linger {{ ovos_installer_user }}" and
+          "systemctl start user@{{ ovos_installer_uid }}.service", then run the
+          installer again.
+      when: not (ovos_services_user_systemd_available | default(false) | bool)
+
+    - name: Start the podman API socket
+      become: true
+      become_user: "{{ ovos_installer_user }}"
+      environment: "{{ ovos_containers_user_bus_environment }}"
+      ansible.builtin.systemd_service:
+        name: podman.socket
+        scope: user
+        enabled: true
+        state: started
+
+    # Containers with a restart policy come back after a reboot only with this unit.
+    - name: Enable podman restart for the installer user
+      become: true
+      become_user: "{{ ovos_installer_user }}"
+      environment: "{{ ovos_containers_user_bus_environment }}"
+      ansible.builtin.systemd_service:
+        name: podman-restart.service
+        scope: user
+        enabled: true
+      failed_when: false
+      when: not (ovos_containers_is_cleaning | bool)
+
+    - name: Wait for the podman API socket
+      ansible.builtin.wait_for:
+        path: "{{ ovos_containers_podman_socket }}"
+        timeout: "{{ ovos_containers_podman_socket_timeout }}"
+
+    - name: Point the Docker modules at the podman socket
+      ansible.builtin.set_fact:
+        ovos_containers_docker_host: "unix://{{ ovos_containers_podman_socket }}"
+      changed_when: false

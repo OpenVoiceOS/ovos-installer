@@ -12,6 +12,7 @@
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_container_exec:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     container: "{{ ovos_containers_container_hivemind_cli }}"
     command: hivemind-core export-clients
   register: ovos_containers_hivemind_clients
@@ -28,6 +29,7 @@
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_container_exec:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     container: "{{ ovos_containers_container_hivemind_cli }}"
     command: hivemind-core allow-msg recognizer_loop:utterance {{ item }}
   loop: "{{ ovos_containers_hivemind_client_ids }}"

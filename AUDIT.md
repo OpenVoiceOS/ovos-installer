@@ -1,6 +1,20 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Stop the containers role early when docker is backed by podman.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method on rootless podman when that is what the host has.
 
 # Audit
+
+## 2026-12-16 — Podman runtime (untested end to end)
+
+- **Fixed:** a host with `podman-docker` no longer stops at the Docker steps; the
+  role uses podman through the rootless API socket (supersedes the stop-early check
+  from #694 and the open note in the entries below).
+- **Open:** the full ovos-docker stack under podman has not been run by the
+  installer. Only the API calls were measured.
+- **Open:** rootful podman is not handled; the socket and containers are the
+  installer user's. The compose provider is not installed for the user.
+- **Open:** Docker and podman both present, with a real Docker Engine, selects
+  Docker; use `ovos_installer_container_runtime=podman` to force podman.
+- **Open:** uninstall runs `community.docker` tasks as root against the user's
+  podman socket; not exercised.
 
 ## 2026-12-16 — Podman-backed docker command
 

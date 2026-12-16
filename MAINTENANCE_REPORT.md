@@ -1,6 +1,37 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Stop the containers role early when docker is backed by podman.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method on rootless podman when that is what the host has.
 
 # Maintenance report
+
+## 2026-12-16 — Rootless podman for the containers method
+
+- New [`runtime.yml`](ansible/roles/ovos_containers/tasks/runtime.yml), imported from
+  [`main.yml`](ansible/roles/ovos_containers/tasks/main.yml) before install and
+  uninstall, selects `ovos_containers_runtime_selected`. `auto` (default) picks
+  podman when `docker` is only a podman shim (`podman-docker`), or when there is no
+  docker and podman is installed; a real Docker Engine keeps being used.
+  `ovos_installer_container_runtime=docker|podman` forces it.
+- For podman it checks `podman` and `docker compose version`, brings up the
+  installer user's systemd instance (reusing `ovos_services` `systemd-user-runtime.yml`,
+  lingering included), starts `podman.socket` and `podman-restart.service` as that
+  user and sets `ovos_containers_docker_host` to the rootless socket.
+- All 17 `community.docker` tasks take `docker_host`; the Docker group, user-add and
+  `docker.service` steps in [`common.yml`](ansible/roles/ovos_containers/tasks/common.yml)
+  are skipped for podman. This replaces the stop-early check from #694.
+- Verification: measured on this laptop (podman 5.8, compose 5.8) with a throwaway
+  rootless API socket: `docker compose ps`, `docker_host_info` (with the uninstall's
+  flags), `docker_compose_v2` up and down with the `x-podman` keys, and
+  `docker_container_exec` all worked. The selection logic was run for six cases with
+  stubbed command results. New BATS cases, `ansible-lint`, and `--syntax-check` for
+  containers/ovos and containers/server pass. **Not run:** the installer end to end
+  on a podman host, and the ovos-docker stack itself under podman.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.5.
+- **Actions Taken:** read the containers role, measured podman API compatibility,
+  wrote `runtime.yml`, the `docker_host` plumbing and the tests.
+- **Oversight:** the maintainer said the installer must use podman when the user has
+  it; nothing was run on the reporting host.
 
 ## 2026-12-16 — Detect a podman-backed docker command
 
