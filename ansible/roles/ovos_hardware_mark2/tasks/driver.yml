@@ -95,8 +95,8 @@
       notify: Set Reboot
 
 # Until the old driver is removed, config.txt loads two drivers for the XVF3510, and the
-# audio fails. So all that can fail comes before install.sh, which also removes the
-# installed version before it builds.
+# audio fails. So the downloads and the builds come before install.sh, which also removes
+# the installed version before it builds. A run after a failed install.sh repairs the rest.
 - name: Build and install the SJ201 driver
   when: not (ovos_hardware_mark2_driver_installed.results | map(attribute='stat.exists') is all)
   block:
@@ -133,11 +133,13 @@
 - name: Include old-drivers-remove.yml
   ansible.builtin.import_tasks: old-drivers-remove.yml
 
-- name: Install the SJ201 modules for the newer kernels
+# On each run, because DKMS can have built a module that it did not install.
+- name: Install the SJ201 modules for the running kernel and the newer ones
   ansible.builtin.command:
     cmd: dkms install {{ ovos_hardware_mark2_driver_dkms_module }} -k {{ item }}
-    creates: "{{ ovos_hardware_mark2_driver_dkms_tree }}/1.0/{{ item }}"
-  loop: "{{ ovos_hardware_mark2_newer_kernels }}"
+  loop: "{{ [ansible_facts.kernel] + ovos_hardware_mark2_newer_kernels }}"
+  register: ovos_hardware_mark2_dkms_install
+  changed_when: "'already installed' not in (ovos_hardware_mark2_dkms_install.stdout ~ ovos_hardware_mark2_dkms_install.stderr)"
   notify: Set Reboot
 
 - name: Include leds-audio.yml

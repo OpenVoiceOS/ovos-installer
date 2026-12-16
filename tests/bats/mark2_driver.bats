@@ -240,7 +240,7 @@ function run_driver() {
         git -C "$src" add .
         git -C "$src" -c user.name=t -c user.email=t@example.com commit -q -m x
     fi
-    printf '%s\n' '#!/bin/sh' "echo \"dkms \$*\" >>$DIR/calls" "exit ${DKMS_STATUS:-0}" >"$DIR/bin/dkms"
+    printf '%s\n' '#!/bin/sh' "echo \"dkms \$*\" >>$DIR/calls" "echo '${DKMS_SAYS:-}'" "exit ${DKMS_STATUS:-0}" >"$DIR/bin/dkms"
     chmod +x "$DIR/bin/dkms"
     touch "$DIR/broken" "$DIR/blob"
     : >"$DIR/calls"
@@ -272,7 +272,7 @@ YAML
     assert_output --partial "Kernel 6.18.70+rpt-rpi-v8 has no headers"
     run cat "$DIR/calls"
     assert_output "$(printf '%s\n' 'make 6.12.47+rpt-rpi-v8' 'make 6.18.65+rpt-rpi-v8' 'install.sh rev10' \
-        'dkms install leds-sj201/1.0 -k 6.18.65+rpt-rpi-v8')"
+        'dkms install leds-sj201/1.0 -k 6.12.47+rpt-rpi-v8' 'dkms install leds-sj201/1.0 -k 6.18.65+rpt-rpi-v8')"
     run grep -E '^dtoverlay=sj201(-buttons-overlay)?$' "$DIR/boot/config.txt"
     assert_failure
 }
@@ -301,6 +301,23 @@ YAML
     run grep -E '^dtoverlay=sj201(-buttons-overlay)?$' "$DIR/boot/config.txt"
     assert_failure
     assert [ ! -e "$DIR/units/sj201.service" ]
+}
+
+@test "mark2 driver: a module that DKMS built but did not install is installed by the next run" {
+    old_install
+    run_driver '["tas5806"]'
+    assert_success
+    # What DKMS leaves when the copy into /lib/modules fails.
+    mkdir -p "$DIR/dkms/1.0/6.18.65+rpt-rpi-v8"
+    run_driver '["tas5806"]'
+    assert_success
+    assert_output --partial "changed=1 "
+    run cat "$DIR/calls"
+    assert_output "$(printf 'dkms install leds-sj201/1.0 -k %s\n' 6.12.47+rpt-rpi-v8 6.18.65+rpt-rpi-v8)"
+
+    DKMS_SAYS='Module leds-sj201/1.0 already installed on this kernel' run_driver '["tas5806"]'
+    assert_success
+    assert_output --partial "changed=0 "
 }
 
 @test "mark2 driver: an installed driver is left alone, and installed again without its DKMS module" {
