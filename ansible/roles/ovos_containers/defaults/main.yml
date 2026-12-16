@@ -18,6 +18,34 @@ ovos_containers_project_name: >-
      else 'ovos-docker') }}
 ovos_containers_debian_docker_gpg: >-
   {{ ovos_installer_debian_docker_gpg | default('/usr/share/keyrings/docker') }}
+# Container runtime: auto, docker or podman. auto picks podman when "docker" is only
+# a podman shim, or when there is no docker and podman is installed.
+ovos_containers_runtime: "{{ ovos_installer_container_runtime | default('auto') }}"
+# The images run as this uid. Docker Engine has no user mapping, so the audio socket of
+# another user (/run/user/<uid>/pulse, mode 0700) is out of its reach: the services
+# install and run, but the profiles with audio hear nothing. That is a warning; set
+# ovos_installer_container_docker_uid_strict=true to stop before anything changes.
+ovos_containers_image_uid: 1000
+ovos_containers_docker_uid_strict: "{{ ovos_installer_container_docker_uid_strict | default(false) | bool }}"
+ovos_containers_podman_binary: podman
+ovos_containers_linger_path: "{{ ovos_installer_linger_path | default('/var/lib/systemd/linger/' ~ (ovos_installer_user | default(''))) }}"
+# The score the compose files give the message bus (OVOS_MESSAGEBUS_OOM_SCORE_ADJ).
+ovos_containers_messagebus_oom_score_adj: -500
+# Where the "podman start" of the boot-time unit looks for containers to bring back.
+ovos_containers_podman_restart_dropin_name: 10-ovos-unless-stopped.conf
+ovos_containers_podman_restart_dropin_dir: "{{ ovos_installer_user_home }}/.config/systemd/user/podman-restart.service.d"
+ovos_containers_podman_socket: "{{ ovos_containers_xdg_runtime_dir }}/podman/podman.sock"
+ovos_containers_podman_socket_timeout: 20
+ovos_containers_user_bus_environment:
+  XDG_RUNTIME_DIR: "{{ ovos_containers_xdg_runtime_dir }}"
+  DBUS_SESSION_BUS_ADDRESS: "unix:path={{ ovos_containers_xdg_runtime_dir }}/bus"
+# The socket the uninstall looks for before it lists what to remove.
+ovos_containers_docker_socket_path: >-
+  {{ ovos_containers_podman_socket
+     if (ovos_containers_runtime_selected | default('docker')) == 'podman'
+     else '/var/run/docker.sock' }}
+# Set by runtime.yml to the podman socket; empty means the Docker default.
+ovos_containers_docker_host: ""
 ovos_containers_docker_group: docker
 ovos_containers_docker_binary: docker
 ovos_containers_docker_service_name: docker

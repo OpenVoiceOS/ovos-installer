@@ -191,6 +191,19 @@ else
   unset PY_COLORS || true
 fi
 
+# Settings for people who run the installer by hand (see docs/automation.md). They are
+# passed on only when set, so the role defaults apply otherwise.
+settings_extra_vars=()
+if [[ -n "${OVOS_INSTALLER_CONTAINER_RUNTIME:-}" ]]; then
+  settings_extra_vars+=(-e "ovos_installer_container_runtime=${OVOS_INSTALLER_CONTAINER_RUNTIME}")
+fi
+if [[ -n "${OVOS_INSTALLER_MESSAGEBUS_HOST:-}" ]]; then
+  settings_extra_vars+=(-e "ovos_installer_messagebus_host=${OVOS_INSTALLER_MESSAGEBUS_HOST}")
+fi
+if [[ -n "${OVOS_INSTALLER_DOCKER_UID_STRICT:-}" ]]; then
+  settings_extra_vars+=(-e "ovos_installer_container_docker_uid_strict=${OVOS_INSTALLER_DOCKER_UID_STRICT}")
+fi
+
 # Pass Home Assistant/LLM credentials via an extra-vars file
 # (avoids exposing secrets in the process list).
 ha_extra_vars=()
@@ -295,6 +308,7 @@ ansible_command=(
   -e "ovos_installer_telemetry=${SHARE_TELEMETRY}" \
   -e "ovos_installer_usage_telemetry=${SHARE_USAGE_TELEMETRY}" \
   -e "ovos_installer_locale=${LOCALE:-en-us}" \
+  "${settings_extra_vars[@]}" \
   "${ha_extra_vars[@]}" \
   -e "$(jq -c -n '{ovos_installer_i2c_devices: $ARGS.positional}' --args "${DETECTED_DEVICES[@]}")" \
   -e "ovos_installer_reboot_file_path=${REBOOT_FILE_PATH}" \

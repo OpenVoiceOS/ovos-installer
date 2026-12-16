@@ -1,0 +1,138 @@
+---
+# Detect what the host has and pick the container runtime. It changes nothing, so
+# the tests run it for real against stand-in docker and podman commands.
+- name: Detect Docker CLI
+  ansible.builtin.command:
+    argv:
+      - "{{ ovos_containers_docker_binary }}"
+      - --version
+  register: ovos_containers_docker_cli
+  changed_when: false
+  failed_when: false
+  # Read-only: it must run under --check too, or a podman shim looks like Docker.
+  check_mode: false
+
+- name: Detect Docker Compose v2 plugin
+  ansible.builtin.command:
+    argv:
+      - "{{ ovos_containers_docker_binary }}"
+      - compose
+      - version
+  register: ovos_containers_docker_compose_cli
+  changed_when: false
+  failed_when: false
+  # Read-only: it must run under --check too, or a podman shim looks like Docker.
+  check_mode: false
+  when: ovos_containers_docker_cli.rc == 0
+
+- name: Detect podman
+  ansible.builtin.command:
+    argv:
+      - "{{ ovos_containers_podman_binary }}"
+      - --version
+  register: ovos_containers_podman_cli
+  changed_when: false
+  failed_when: false
+  # Read-only: it must run under --check too, or a podman shim looks like Docker.
+  check_mode: false
+
+# podman-docker (and a podman symlinked as docker) answers "docker --version" and
+# "docker compose version", but there is no Docker Engine behind it: no docker
+# group and no docker.service.
+- name: Detect a podman-backed docker command
+  ansible.builtin.set_fact:
+    ovos_containers_docker_is_podman: >-
+      {{
+        (ovos_containers_docker_cli.rc | default(1)) == 0
+        and 'podman' in (
+          (ovos_containers_docker_cli.stdout | default(''))
+          ~ ' '
+          ~ (ovos_containers_docker_cli.stderr | default(''))
+        ) | lower
+      }}
+  changed_when: false
+
+# auto: podman when "docker" is only a podman shim, or when there is no docker at
+# all and podman is installed. A real Docker Engine keeps being used.
+- name: Select the container runtime
+  ansible.builtin.set_fact:
+    ovos_containers_runtime_selected: >-
+      {{
+        'podman'
+        if ovos_containers_runtime == 'podman'
+           or (
+             ovos_containers_runtime == 'auto'
+             and (
+               ovos_containers_docker_is_podman | bool
+               or (
+                 (ovos_containers_docker_cli.rc | default(1)) != 0
+                 and (ovos_containers_podman_cli.rc | default(1)) == 0
+               )
+             )
+           )
+        else 'docker'
+      }}
+  changed_when: false
+
+- name: Check the host uid against the image user
+  ansible.builtin.set_fact:
+    ovos_containers_docker_uid_mismatch: >-
+      {{
+        ovos_containers_runtime_selected == 'docker'
+        and not (ovos_containers_is_cleaning | bool)
+        and ovos_containers_profile != 'server'
+        and ovos_installer_uid is defined
+        and (ovos_installer_uid | int) != (ovos_containers_image_uid | int)
+      }}
+    ovos_containers_docker_uid_message: >-
+      Docker Engine runs the OVOS images as uid {{ ovos_containers_image_uid }}, and the
+      audio socket of user "{{ ovos_installer_user | default('the installer user') }}"
+      (uid {{ ovos_installer_uid | default('?') }}) is only open to that user, so the
+      {{ ovos_containers_profile }} profile will run and hear nothing. Use rootless podman,
+      which maps your user onto the image user (OVOS_INSTALLER_CONTAINER_RUNTIME=podman, or
+      remove Docker), run the installer as uid {{ ovos_containers_image_uid }}, or use the
+      server profile.
+  changed_when: false
+
+# runtime=docker over a podman shim has no Docker Engine to use, and the shim answers
+# every probe, so the Docker setup would be skipped and docker.service started in vain.
+- name: Refuse Docker when the docker command is only a podman shim
+  ansible.builtin.fail:
+    msg: >-
+      ovos_installer_container_runtime is "docker", but "{{ ovos_containers_docker_binary }}" is
+      podman-docker (a podman shim) and there is no Docker Engine behind it. Use podman
+      (OVOS_INSTALLER_CONTAINER_RUNTIME=podman, or leave it on auto), or remove
+      podman-docker and install Docker Engine first.
+  when:
+    - ovos_containers_runtime == 'docker'
+    - ovos_containers_docker_is_podman | bool
+
+- name: Determine whether Docker setup is required
+  ansible.builtin.set_fact:
+    ovos_containers_docker_setup_required: >-
+      {{
+        ovos_containers_runtime_selected == 'docker'
+        and (
+          ovos_containers_docker_cli.rc != 0
+          or (ovos_containers_docker_compose_cli.rc | default(1)) != 0
+        )
+      }}
+  changed_when: false
+
+# Docker runs the image user (uid 1000) and cannot map another user onto it, as
+# rootless podman does. The server profile has no audio and does not care; the others
+# install and run, then hear nothing. Warn by default (the installer's own scenarios
+# run as uid 1001 on Docker); stop before anything changes when asked to.
+- name: Docker with a uid other than 1000 cannot reach the audio socket
+  ansible.builtin.fail:
+    msg: "{{ ovos_containers_docker_uid_message }}"
+  when:
+    - ovos_containers_docker_uid_mismatch | bool
+    - ovos_containers_docker_uid_strict | bool
+
+- name: Warn that Docker with a uid other than 1000 cannot reach the audio socket
+  ansible.builtin.debug:
+    msg: "WARNING: {{ ovos_containers_docker_uid_message }}"
+  when:
+    - ovos_containers_docker_uid_mismatch | bool
+    - not (ovos_containers_docker_uid_strict | bool)

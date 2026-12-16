@@ -1,6 +1,115 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Stop the containers role early when docker is backed by podman.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method on rootless podman when that is what the host has.
 
 # Maintenance report
+
+## 2026-12-16 — Rootless podman for the containers method
+
+- New [`runtime-select.yml`](ansible/roles/ovos_containers/tasks/runtime-select.yml)
+  (detect and choose, changes nothing on the host) and
+  [`runtime.yml`](ansible/roles/ovos_containers/tasks/runtime.yml) (prepares podman),
+  imported from [`main.yml`](ansible/roles/ovos_containers/tasks/main.yml) before install
+  and uninstall, select `ovos_containers_runtime_selected`. `auto` (default) picks
+  podman when `docker` is only a podman shim (`podman-docker`), or when there is no
+  docker and podman is installed; a real Docker Engine keeps being used.
+  `ovos_installer_container_runtime=docker|podman` forces it.
+- For podman it checks `podman` and `docker compose version`, brings up the
+  installer user's systemd instance (reusing `ovos_services` `systemd-user-runtime.yml`,
+  lingering included), starts `podman.socket` and `podman-restart.service` as that
+  user and sets `ovos_containers_docker_host` to the rootless socket.
+- All 17 `community.docker` tasks take `docker_host`; the Docker group, user-add and
+  `docker.service` steps in [`common.yml`](ansible/roles/ovos_containers/tasks/common.yml)
+  are skipped for podman. This replaces the stop-early check from #694.
+- Review feedback on #696: the uninstall looked for `/var/run/docker.sock` even under
+  podman (now `ovos_containers_docker_socket_path` follows the runtime), and the
+  container config was owned by uid 1000 whatever the user's uid. Under podman it now
+  belongs to the installer user (`ovos_config_container_runtime_uid/gid`), and the
+  runtime is selected before `ovos_config` runs
+  ([`ovos_installer/tasks/main.yml`](ansible/roles/ovos_installer/tasks/main.yml)). The
+  other half, mapping that user onto the image user (uid 1000), is the compose
+  `userns_mode` in ovos-docker (OpenVoiceOS/ovos-docker#215). Measured with podman:
+  plain `keep-id` cannot write a bind mount when the image user differs from the host
+  user, `keep-id:uid=<image uid>,gid=<image gid>` can. Until that merges, a host uid
+  other than 1000 still fails on podman.
+- Docker Engine with a uid other than 1000: it cannot map the installer user onto the
+  image user, and the audio socket (`/run/user/<uid>/pulse`, mode 0700) is out of reach
+  of uid 1000, so `runtime-select.yml` warns (every profile but `server`; never on an
+  uninstall). It first stopped the install, which broke the installer's own scenarios:
+  they run as uid 1001 on Docker and only check that the services start. Stopping is
+  `ovos_installer_container_docker_uid_strict=true`. Running the container as the host uid
+  is not an option: measured on a built image, `/home/ovos` is mode 0700. CI: cases in
+  `tests/bats/containers_runtime.bats`, and one on a real Docker Engine (skipped on a
+  podman shim or uid 1000) showing uid 1000 cannot open another user's 0700 directory.
+- bestouff's review of e01b38cac:
+  - **Endpoint in other roles:** `ovos_config/tasks/speech.yml` ran `docker_container_exec`
+    without `docker_host`, so local speech setup went to the default Docker socket and
+    its suppressed failure fell back to public speech. It passes the endpoint now, and
+    `containers_every_docker_module_task_uses_the_docker_host` scans every role.
+  - **Restart at boot:** `podman-restart.service` of podman 4.3 to 5.7 starts only
+    `restart-policy=always`; 5.8 uses `should-start-on-boot=true` (checked in upstream
+    tags v4.3.1 to v5.8.0). The compose files use `unless-stopped`, so most hosts
+    (Ubuntu 24.04 has 4.9, Debian 13 has 5.4) did not get the containers back. The unit
+    is read after enabling it, a missing unit stops the install, and an older one gets a
+    drop-in (`10-ovos-unless-stopped.conf`) with both filters. Measured on podman 5.8:
+    `restart-policy=always` selects only the `always` container,
+    `restart-policy=unless-stopped` the other. **Not run:** an actual reboot.
+  - **OOM score:** the compose files give the message bus `oom_score_adj: -500`
+    (`OVOS_MESSAGEBUS_OOM_SCORE_ADJ`, OpenVoiceOS/ovos-docker#215). The installer sets it
+    to the score of the user's systemd manager under podman. **Not reproduced here:** on
+    this laptop -500 works through the real `podman.socket` (manager score 100); the
+    kernel rule that a process cannot go below its parent's is why it fails on his host.
+  - **Bus binding:** `ovos_installer_messagebus_host` (env `OVOS_INSTALLER_MESSAGEBUS_HOST`)
+    sets where the bus listens; the default is unchanged. `setup.sh` passes this and
+    `OVOS_INSTALLER_CONTAINER_RUNTIME` only when set: before, there was no way to set the
+    runtime from the wizard at all.
+  - **Not done:** running the whole OVOS stack under a non-1000 uid with the companion
+    mapping, a reboot without login, and an uninstall with unrelated containers around.
+    That needs the real images and a host; the checks above are decisions and mechanisms.
+- CodeRabbit's second review of #696 (all valid):
+  - **Pinned ovos-docker has no mapping:** `v2.2.0` still has plain `keep-id`, and merging
+    #215 does not move the pin. `podman-userns.yml` writes the mapping into the cloned
+    compose files for podman (idempotent, any pin), and the clone may discard that edit
+    on an update (`force`). Bump the pin once #215 is released.
+  - **Uninstall without compose:** the compose front end is required on install only.
+  - **`--check`:** the three version probes run in check mode (`check_mode: false`); a
+    skipped probe reads as rc=0 with no output, which made a podman shim look like
+    Docker. The podman endpoint is also set outside the mutating block.
+  - **Forced Docker over a podman shim** stops with the reason instead of skipping the
+    Docker setup and starting a `docker.service` that does not exist.
+  - **Lingering** is checked on its own file (`/var/lib/systemd/linger/<user>`): a live
+    bus does not prove it.
+  - Tests in `containers_runtime.bats` for each, run against stand-in commands and
+    fixtures. The `--check` one first passed for the wrong reason (the Docker uid warning
+    contains the text `RUNTIME=podman`); removing the fix now fails it.
+- CodeRabbit, third round on #696:
+  - **Boot drop-in:** it started every `unless-stopped` container of the user's storage.
+    It is limited to the stack's compose project now (measured on podman 5.8: with the
+    label filter only the labelled container starts). It is removed when the vendor unit
+    covers `unless-stopped` (podman 5.8) and on uninstall, and the decision reads the
+    vendor text only (`systemctl --user cat` also prints our own drop-in). **Known
+    limit:** podman before 5.8 has no "stopped by the user" mark, so a container of the
+    stack stopped by hand starts again at boot there; 5.8 and later do not.
+  - **Bus address:** only `0.0.0.0` and `127.0.0.1` are accepted, because the server
+    composition probes `localhost:8181` and an address of its own would report a working
+    bus as unhealthy.
+  - The unset-settings test no longer inherits `OVOS_INSTALLER_*` from the environment.
+- Verification: measured on this laptop (podman 5.8, compose 5.8) with a throwaway
+  rootless API socket: `docker compose ps`, `docker_host_info` (with the uninstall's
+  flags), `docker_compose_v2` up and down with the `x-podman` keys, and
+  `docker_container_exec` all worked. The selection logic was run for six cases with
+  stubbed command results. CI now runs that selection for real:
+  [`tests/bats/containers_runtime.bats`](tests/bats/containers_runtime.bats) plays
+  `runtime-select.yml` (and the fail-first check of `runtime.yml`) with stub `docker` and
+  `podman` commands, 9 cases; breaking the shim detection makes two of them fail. New BATS cases, `ansible-lint`, and `--syntax-check` for
+  containers/ovos and containers/server pass. **Not run:** the installer end to end
+  on a podman host, and the ovos-docker stack itself under podman.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.5.
+- **Actions Taken:** read the containers role, measured podman API compatibility,
+  wrote `runtime.yml`, the `docker_host` plumbing and the tests.
+- **Oversight:** the maintainer said the installer must use podman when the user has
+  it; nothing was run on the reporting host.
 
 ## 2026-12-16 — Detect a podman-backed docker command
 

@@ -1,0 +1,20 @@
+---
+# The images run as uid/gid 1000. Plain "userns_mode: keep-id" keeps the host uid inside
+# the container, so for any other uid the image user cannot write the mounts. Map the host
+# user onto the image user instead, the way ovos-docker does from the release that has
+# OpenVoiceOS/ovos-docker#215; a pinned older release gets the same here. Idempotent: an
+# already mapped file does not match.
+- name: Find the compose files
+  ansible.builtin.find:
+    paths: "{{ ovos_containers_composition_directory }}"
+    patterns: "docker-compose*.yml"
+  register: ovos_containers_userns_files
+
+- name: Map the host user onto the image user
+  ansible.builtin.replace:
+    path: "{{ item.path }}"
+    regexp: '^([ \t]*)userns_mode:[ \t]*keep-id[ \t]*$'
+    replace: '\1userns_mode: "keep-id:uid=${OVOS_USER_UID:-1000},gid=${OVOS_USER_GID:-1000}"'
+  loop: "{{ ovos_containers_userns_files.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"

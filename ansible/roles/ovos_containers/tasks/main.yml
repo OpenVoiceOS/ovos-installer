@@ -4,6 +4,11 @@
   tags:
     - always
 
+- name: Include runtime selection
+  ansible.builtin.import_tasks: runtime.yml
+  tags:
+    - always
+
 - name: Include uninstall tasks
   ansible.builtin.import_tasks: uninstall.yml
   when: ovos_containers_is_cleaning | bool

@@ -6,6 +6,10 @@
   tags:
     - always
 
+- name: Map the host user onto the image user for podman
+  ansible.builtin.include_tasks: podman-userns.yml
+  when: ovos_containers_runtime_selected == 'podman'
+
 - name: Generate .env file for docker-compose
   ansible.builtin.template:
     src: docker/env.j2
@@ -29,6 +33,7 @@
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_compose_v2:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     project_src: "{{ ovos_containers_composition_directory }}"
     project_name: "{{ ovos_containers_compose_project_name }}"
     files: "{{ ovos_containers_composition_files }}"
@@ -48,6 +53,7 @@
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_container_exec:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     container: "{{ ovos_containers_container_hivemind_cli }}"
     command: >
       hivemind-client set-identity
@@ -79,6 +85,7 @@
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_container_exec:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     container: "{{ item.container }}"
     argv:
       - python3
@@ -142,6 +149,7 @@
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_container_exec:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     container: "{{ ovos_containers_container_ovos_cli }}"
     command: >-
       ovos-config autoconfigure --lang {{ ovos_installer_locale }} --online
@@ -177,6 +185,7 @@
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_compose_v2:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     project_src: "{{ ovos_containers_composition_directory }}"
     project_name: "{{ ovos_containers_compose_project_name }}"
     files: "{{ ovos_containers_composition_files }}"
@@ -268,6 +277,7 @@
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_compose_v2:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     project_src: "{{ ovos_containers_composition_directory }}"
     project_name: "{{ ovos_containers_compose_project_name }}"
     files: "{{ ovos_containers_composition_files + [ovos_containers_compose_file_skills_extra] }}"
@@ -291,6 +301,7 @@
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_compose_v2:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     project_src: "{{ ovos_containers_composition_directory }}"
     project_name: "{{ ovos_containers_compose_project_name }}"
     files: "{{ ovos_containers_composition_files + [ovos_containers_compose_file_skills_extra] }}"
@@ -317,6 +328,7 @@
   # container to prevent it from lingering across re-runs.
   become: true
   community.docker.docker_container:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     name: "{{ ovos_containers_container_skill_homeassistant }}"
     state: absent
     force_kill: true

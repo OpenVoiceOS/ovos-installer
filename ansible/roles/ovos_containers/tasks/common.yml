@@ -6,18 +6,21 @@
   ansible.builtin.group:
     name: "{{ ovos_containers_docker_group }}"
     state: present
+  when: ovos_containers_runtime_selected != 'podman'
 
 - name: Add installer user to docker group
   ansible.builtin.user:
     name: "{{ ovos_installer_user }}"
     groups: "{{ ovos_containers_docker_group }}"
     append: true
+  when: ovos_containers_runtime_selected != 'podman'
 
 - name: Start docker service
   ansible.builtin.systemd_service:
     name: "{{ ovos_containers_docker_service_name }}"
     enabled: true
     state: started
+  when: ovos_containers_runtime_selected != 'podman'
 
 - name: Record current epoch for containers repository refresh decisions
   ansible.builtin.set_fact:
@@ -61,7 +64,9 @@
     dest: "{{ ovos_containers_working_directory }}/{{ item.dest }}"
     version: "{{ item.branch }}"
     update: "{{ _repo_update_required | bool }}"
-    force: "{{ ovos_containers_repo_force_checkout | bool }}"
+    # Podman patches the compose files (podman-userns.yml); an update would refuse them
+    # as local modifications, so the checkout is allowed to discard them.
+    force: "{{ (ovos_containers_repo_force_checkout | bool) or ovos_containers_runtime_selected == 'podman' }}"
   environment:
     # Both repositories are public, so git never needs credentials. Should the URL
     # answer 401/404 anyway (an overridden fork, a proxy or DNS filter intercepting

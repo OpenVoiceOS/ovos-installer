@@ -1,7 +1,7 @@
 ---
 - name: Check for Docker socket
   ansible.builtin.stat:
-    path: "{{ ovos_containers_docker_socket_path | default('/var/run/docker.sock') }}"
+    path: "{{ ovos_containers_docker_socket_path }}"
   register: ovos_containers_docker_socket_stat
   changed_when: false
 
@@ -32,6 +32,7 @@
 - name: List all containers, networks and volumes
   become: true
   community.docker.docker_host_info:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     containers: true
     containers_all: true
     networks: true
@@ -125,6 +126,7 @@
 - name: Remove docker-compose OVOS stack(s)
   become: true
   community.docker.docker_compose_v2:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     project_src: "{{ ovos_containers_composition_directory_ovos }}"
     project_name: "{{ ovos_containers_uninstall_project_name_ovos }}"
     files: "{{ item }}"
@@ -155,6 +157,7 @@
 - name: Remove docker-compose HiveMind stack(s)
   become: true
   community.docker.docker_compose_v2:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     project_src: "{{ ovos_containers_composition_directory_hivemind }}"
     project_name: "{{ ovos_containers_uninstall_project_name_hivemind }}"
     files: "{{ item }}"
@@ -176,6 +179,7 @@
 - name: Remove containers
   become: true
   community.docker.docker_container:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     name: "{{ item }}"
     state: absent
     force_kill: true
@@ -191,6 +195,7 @@
 - name: Remove container images
   become: true
   community.docker.docker_image_remove:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     name: "{{ item }}"
   loop: "{{ ovos_containers_uninstall_target_images | default([]) }}"
   register: ovos_containers_image_deletion
@@ -202,6 +207,7 @@
 - name: Remove volumes
   become: true
   community.docker.docker_volume:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     name: "{{ item }}"
     state: absent
   loop: "{{ ovos_containers_uninstall_target_volumes | default([]) }}"
@@ -212,6 +218,7 @@
 - name: Remove networks
   become: true
   community.docker.docker_network:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     name: "{{ item }}"
     state: absent
   loop: "{{ ovos_containers_uninstall_target_networks | default([]) }}"

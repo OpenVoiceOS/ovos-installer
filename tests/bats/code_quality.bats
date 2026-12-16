@@ -1656,7 +1656,7 @@ print('constraint=' + cfg['global']['constraint'])
 @test "containers_setup_checks_docker_cli_without_package_facts" {
     local defaults_file="ansible/roles/ovos_containers/defaults/main.yml"
     local vars_file="ansible/roles/ovos_containers/vars/main.yml"
-    local tasks_file="ansible/roles/ovos_containers/tasks/install.yml"
+    local tasks_file="ansible/roles/ovos_containers/tasks/runtime-select.yml"
 
     run grep -q "ovos_containers_docker_binary: docker" "$defaults_file"
     assert_success
@@ -1690,21 +1690,56 @@ print('constraint=' + cfg['global']['constraint'])
     assert_success
 }
 
-@test "containers_stop_early_when_docker_is_backed_by_podman" {
-    local install_file="ansible/roles/ovos_containers/tasks/install.yml"
+@test "containers_podman_runtime_is_selected_and_prepared_before_install" {
+    local role="ansible/roles/ovos_containers"
+    local runtime_file="$role/tasks/runtime.yml"
+    local main_file="$role/tasks/main.yml"
 
-    run grep -q "^- name: Detect a podman-backed docker command$" "$install_file"
+    run grep -q "runtime-select.yml" "$runtime_file"
     assert_success
 
-    run bash -c 'awk "/^- name: Detect a podman-backed docker command$/,/^$/" "$1" | grep -q "podman"' _ "$install_file"
+    run grep -q "^- name: Select the container runtime$" "$role/tasks/runtime-select.yml"
     assert_success
 
-    run bash -c 'awk "/^- name: Stop when docker is provided by podman$/,/^$/" "$1" | grep -q "ansible.builtin.fail:"' _ "$install_file"
+    run grep -q "^- name: Detect a podman-backed docker command$" "$role/tasks/runtime-select.yml"
     assert_success
 
-    # The check must come before the Docker setup and common.yml, which needs the daemon.
-    run bash -c 'f=$(grep -n "^- name: Stop when docker is provided by podman$" "$1" | cut -d: -f1); s=$(grep -n "^- name: Include setup-RedHat.yml$" "$1" | cut -d: -f1); c=$(grep -n "^- name: Include common.yml$" "$1" | cut -d: -f1); [ -n "$f" ] && [ "$f" -lt "$s" ] && [ "$f" -lt "$c" ]' _ "$install_file"
+    run grep -q "podman.socket" "$runtime_file"
     assert_success
+
+    run grep -q "ovos_containers_docker_host: \"unix://" "$runtime_file"
+    assert_success
+
+    # Runtime selection runs for installs and uninstalls, so it must precede both.
+    run bash -c 'r=$(grep -n "runtime.yml" "$1" | head -n1 | cut -d: -f1); i=$(grep -n "install.yml" "$1" | head -n1 | cut -d: -f1); u=$(grep -n "uninstall.yml" "$1" | head -n1 | cut -d: -f1); [ -n "$r" ] && [ "$r" -lt "$u" ] && [ "$r" -lt "$i" ]' _ "$main_file"
+    assert_success
+}
+
+@test "containers_docker_only_steps_are_skipped_for_podman" {
+    local common_file="ansible/roles/ovos_containers/tasks/common.yml"
+
+    for task in "Ensure the docker group exists" "Add installer user to docker group" "Start docker service"; do
+        run bash -c 'awk -v n="- name: $2" "\$0 == n, /^$/" "$1" | grep -q "ovos_containers_runtime_selected != .podman."' _ "$common_file" "$task"
+        assert_success
+    done
+}
+
+@test "containers_every_docker_module_task_uses_the_docker_host" {
+    # Every role, not only ovos_containers: ovos_config runs docker_container_exec from
+    # its speech setup, and a task without the endpoint reaches the default Docker socket.
+    local file modules hosts checked=0
+
+    for file in ansible/roles/*/tasks/*.yml ansible/roles/*/handlers/*.yml; do
+        modules=$(grep -c -E "^ *community\.docker\.[a-z_0-9]+:$" "$file" || true)
+        [ "$modules" -gt 0 ] || continue
+        hosts=$(grep -c 'docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"' "$file" || true)
+        if [ "$modules" -ne "$hosts" ]; then
+            echo "$file: $modules community.docker tasks, $hosts with docker_host" >&2
+            return 1
+        fi
+        checked=$((checked + modules))
+    done
+    [ "$checked" -ge 18 ]
 }
 
 @test "containers_git_refresh_and_compose_retry_budget_are_configurable" {
@@ -2985,10 +3020,10 @@ YAML
     local defaults_file="ansible/roles/ovos_config/defaults/main.yml"
     local tasks_file="ansible/roles/ovos_config/tasks/install.yml"
 
-    run grep -F -q "ovos_config_container_runtime_uid: \"{{ ovos_installer_container_runtime_uid | default(1000) }}\"" "$defaults_file"
+    run grep -F -q "ovos_installer_container_runtime_uid" "$defaults_file"
     assert_success
 
-    run grep -F -q "ovos_config_container_runtime_gid: \"{{ ovos_installer_container_runtime_gid | default(1000) }}\"" "$defaults_file"
+    run grep -F -q "ovos_installer_container_runtime_gid" "$defaults_file"
     assert_success
 
     run bash -c "grep -A6 -F -- \"ovos_config_mycroft_conf_owner:\" \"$defaults_file\" | grep -F -q -- \"else ovos_config_container_runtime_uid\""
@@ -5689,5 +5724,84 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
     run bash -c "grep -B1 '^LISTENER_MEMORY_LIMIT=' '$env_template' | grep -q \"ovos_installer_speech_engine | default('public')) == 'local'\""
     assert_success
     run bash -c "grep -B1 '^AUDIO_MEMORY_LIMIT=' '$env_template' | grep -q \"ovos_installer_speech_engine | default('public')) == 'local'\""
+    assert_success
+}
+
+@test "containers_runtime_is_selected_before_ovos_config_sets_ownership" {
+    local main_file="ansible/roles/ovos_installer/tasks/main.yml"
+    local select_line config_line
+
+    select_line="$(grep -n "tasks_from: runtime-select.yml" "$main_file" | head -1 | cut -d: -f1)"
+    config_line="$(grep -n "name: ovos_config$" "$main_file" | head -1 | cut -d: -f1)"
+    [ -n "$select_line" ]
+    [ -n "$config_line" ]
+    [ "$select_line" -lt "$config_line" ]
+}
+
+@test "containers_setup_passes_the_runtime_settings_only_when_they_are_set" {
+    local block
+
+    # The block of setup.sh that turns the environment into extra vars, run on its own.
+    block="$(sed -n '/^settings_extra_vars=()/,/^# Pass Home Assistant/p' setup.sh | sed '$d')"
+    [ -n "$block" ]
+
+    run env -u OVOS_INSTALLER_CONTAINER_RUNTIME -u OVOS_INSTALLER_MESSAGEBUS_HOST -u OVOS_INSTALLER_DOCKER_UID_STRICT \
+        bash -c "$block"'; printf "%s\n" "${#settings_extra_vars[@]}"'
+    assert_success
+    assert_output "0"
+
+    run env OVOS_INSTALLER_CONTAINER_RUNTIME=podman OVOS_INSTALLER_MESSAGEBUS_HOST=127.0.0.1 OVOS_INSTALLER_DOCKER_UID_STRICT=true \
+        bash -c "$block"'; printf "%s\n" "${settings_extra_vars[@]}"'
+    assert_success
+    assert_line "ovos_installer_container_runtime=podman"
+    assert_line "ovos_installer_messagebus_host=127.0.0.1"
+    assert_line "ovos_installer_container_docker_uid_strict=true"
+
+    run grep -F -q '"${settings_extra_vars[@]}"' setup.sh
+    assert_success
+}
+
+@test "containers_env_gives_the_message_bus_a_score_podman_may_set" {
+    local template="ansible/roles/ovos_containers/templates/docker/env.j2"
+
+    run grep -F "OVOS_MESSAGEBUS_OOM_SCORE_ADJ={{ env(ovos_containers_podman_oom_score_adj) }}" "$template"
+    assert_success
+    run grep -F "ovos_containers_runtime_selected | default('docker') == 'podman'" "$template"
+    assert_success
+}
+
+@test "containers_podman_enables_restart_fails_loudly_and_covers_unless_stopped" {
+    local file="ansible/roles/ovos_containers/tasks/runtime.yml"
+
+    run bash -c "grep -A8 -F 'name: podman-restart.service' '$file' | grep -F 'failed_when: false'"
+    assert_failure
+    run grep -F "podman-restart-decide.yml" "$file"
+    assert_success
+    run grep -F "restart-policy=unless-stopped" "$file"
+    assert_success
+}
+
+@test "containers_podman_uninstall_does_not_need_the_compose_front_end" {
+    local file="ansible/roles/ovos_containers/tasks/runtime.yml"
+
+    # The "Require podman and the docker compose front end" task is skipped on uninstall:
+    # the cleanup removes by label through the API socket and must work without compose.
+    run bash -c "grep -A22 -F 'name: Require podman and the docker compose front end' '$file' | grep -F 'not (ovos_containers_is_cleaning | bool)'"
+    assert_success
+}
+
+@test "containers_podman_patches_the_compose_files_and_lets_the_clone_discard_it" {
+    run grep -F "podman-userns.yml" ansible/roles/ovos_containers/tasks/composer.yml
+    assert_success
+    run grep -F "ovos_containers_runtime_selected == 'podman'" ansible/roles/ovos_containers/tasks/common.yml
+    assert_success
+}
+
+@test "containers_podman_boot_dropin_is_scoped_to_the_stack_and_removed_when_not_needed" {
+    local file="ansible/roles/ovos_containers/tasks/runtime.yml"
+
+    run grep -F -- "--filter label=com.docker.compose.project={{ ovos_containers_compose_project_name }}" "$file"
+    assert_success
+    run bash -c "grep -A6 -F 'name: Remove the boot drop-in that is not needed' '$file' | grep -F 'state: absent'"
     assert_success
 }

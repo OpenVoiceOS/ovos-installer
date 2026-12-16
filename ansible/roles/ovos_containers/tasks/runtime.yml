@@ -1,0 +1,210 @@
+---
+# Pick the container runtime before anything touches it, for installs and for
+# uninstalls. "docker" keeps the Docker Engine flow. "podman" drives rootless podman
+# through its Docker-compatible API socket: the community.docker modules and
+# "docker compose" are the same, only DOCKER_HOST differs.
+- name: Detect the container runtime
+  ansible.builtin.import_tasks: runtime-select.yml
+
+- name: Prepare rootless podman
+  when:
+    - ovos_containers_runtime_selected == 'podman'
+    - not ansible_check_mode
+  block:
+    - name: Require podman and the docker compose front end
+      ansible.builtin.fail:
+        msg: >-
+          Podman is the container runtime, but it cannot be driven here.
+          podman: {{ 'found' if (ovos_containers_podman_cli.rc | default(1)) == 0 else 'not found' }},
+          "{{ ovos_containers_docker_binary }} compose version":
+          {{ 'works' if (ovos_containers_docker_compose_cli.rc | default(1)) == 0 else 'does not work' }}.
+          The community.docker modules reach podman through the docker CLI, so install
+          podman, the podman-docker package and a compose provider (docker-compose),
+          then run the installer again.
+      # An uninstall removes what it finds through the API socket, by label, and needs
+      # no compose: it must still work after the compose provider has been removed.
+      when:
+        - not (ovos_containers_is_cleaning | bool)
+        - >-
+          (ovos_containers_podman_cli.rc | default(1)) != 0
+          or (ovos_containers_docker_cli.rc | default(1)) != 0
+          or (ovos_containers_docker_compose_cli.rc | default(1)) != 0
+
+    # The rootless API socket is socket-activated by the installer user's systemd
+    # instance, which needs lingering and /run/user/<uid>.
+    - name: Ensure the user systemd instance for the installer user
+      ansible.builtin.include_role:
+        name: ovos_services
+        tasks_from: systemd-user-runtime.yml
+      vars:
+        ovos_services_manage_linger: "{{ not (ovos_containers_is_cleaning | bool) }}"
+
+    # A live bus is not lingering: with an open session the bus is there even when
+    # enabling lingering failed, and the stack would not start after a reboot.
+    - name: Require lingering for the installer user
+      ansible.builtin.include_tasks: podman-linger.yml
+      when: not (ovos_containers_is_cleaning | bool)
+
+    - name: Require the user systemd bus for the podman socket
+      ansible.builtin.fail:
+        msg: >-
+          Rootless podman needs the systemd user instance of {{ ovos_installer_user }}
+          ({{ ovos_containers_xdg_runtime_dir }}/bus is missing). Run
+          "loginctl enable-linger {{ ovos_installer_user }}" and
+          "systemctl start user@{{ ovos_installer_uid }}.service", then run the
+          installer again.
+      when: not (ovos_services_user_systemd_available | default(false) | bool)
+
+    - name: Start the podman API socket
+      become: true
+      become_user: "{{ ovos_installer_user }}"
+      environment: "{{ ovos_containers_user_bus_environment }}"
+      ansible.builtin.systemd_service:
+        name: podman.socket
+        scope: user
+        enabled: true
+        state: started
+
+    # Containers with a restart policy come back after a reboot only with this unit,
+    # which the user manager runs at boot thanks to lingering.
+    - name: Enable podman restart for the installer user
+      become: true
+      become_user: "{{ ovos_installer_user }}"
+      environment: "{{ ovos_containers_user_bus_environment }}"
+      ansible.builtin.systemd_service:
+        name: podman-restart.service
+        scope: user
+        enabled: true
+      when: not (ovos_containers_is_cleaning | bool)
+
+    - name: Read the podman restart unit
+      become: true
+      become_user: "{{ ovos_installer_user }}"
+      environment: "{{ ovos_containers_user_bus_environment }}"
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - cat
+          - podman-restart.service
+      register: ovos_containers_podman_restart_cat
+      changed_when: false
+      failed_when: false
+      when: not (ovos_containers_is_cleaning | bool)
+
+    - name: Check what the podman restart unit starts
+      ansible.builtin.include_tasks: podman-restart-decide.yml
+      vars:
+        ovos_containers_podman_restart_unit: "{{ ovos_containers_podman_restart_cat.stdout | default('') }}"
+      when: not (ovos_containers_is_cleaning | bool)
+
+    # Podman before 5.8 starts only restart-policy=always at boot; the compose files
+    # use unless-stopped. Add the second filter in a drop-in of the user's own.
+    - name: Find the podman binary
+      ansible.builtin.command:
+        argv:
+          - sh
+          - -c
+          - "command -v {{ ovos_containers_podman_binary }}"
+      register: ovos_containers_podman_path
+      changed_when: false
+      when:
+        - not (ovos_containers_is_cleaning | bool)
+        - ovos_containers_podman_restart_dropin_required | default(false) | bool
+
+    - name: Create the podman restart drop-in directory
+      ansible.builtin.file:
+        path: "{{ ovos_containers_podman_restart_dropin_dir }}"
+        state: directory
+        owner: "{{ ovos_installer_user }}"
+        group: "{{ ovos_installer_group }}"
+        mode: "0755"
+      when:
+        - not (ovos_containers_is_cleaning | bool)
+        - ovos_containers_podman_restart_dropin_required | default(false) | bool
+
+    # Podman 5.8 and later start what should-start-on-boot says (unless-stopped included,
+    # and not what the user stopped). Podman before 5.8 knows no such mark: its unit starts
+    # restart-policy=always only, so the drop-in adds unless-stopped, limited to this
+    # compose project so that nothing else in the user's storage is touched. A container of
+    # the stack that was stopped by hand is started again at boot there; that is the
+    # difference with 5.8 and later.
+    - name: Start the unless-stopped containers of the stack at boot too
+      ansible.builtin.copy:
+        dest: "{{ ovos_containers_podman_restart_dropin_dir }}/{{ ovos_containers_podman_restart_dropin_name }}"
+        owner: "{{ ovos_installer_user }}"
+        group: "{{ ovos_installer_group }}"
+        mode: "0644"
+        content: |
+          # Written by ovos-installer: this podman starts only restart-policy=always at boot.
+          [Service]
+          ExecStart=
+          ExecStart={{ ovos_containers_podman_path.stdout }} start --all --filter restart-policy=always
+          ExecStart={{ ovos_containers_podman_path.stdout }} start --all --filter restart-policy=unless-stopped --filter label=com.docker.compose.project={{ ovos_containers_compose_project_name }}
+      register: ovos_containers_podman_restart_dropin
+      when:
+        - not (ovos_containers_is_cleaning | bool)
+        - ovos_containers_podman_restart_dropin_required | default(false) | bool
+
+    # Gone when this host's podman covers it itself (an upgrade to 5.8), and on uninstall:
+    # its ExecStart= lines would replace the vendor ones.
+    - name: Remove the boot drop-in that is not needed
+      ansible.builtin.file:
+        path: "{{ ovos_containers_podman_restart_dropin_dir }}/{{ ovos_containers_podman_restart_dropin_name }}"
+        state: absent
+      register: ovos_containers_podman_restart_dropin_removed
+      when: not (ovos_containers_podman_restart_dropin_required | default(false) | bool)
+
+    - name: Reload the user manager for the drop-in  # noqa: no-handler
+      become: true
+      become_user: "{{ ovos_installer_user }}"
+      environment: "{{ ovos_containers_user_bus_environment }}"
+      ansible.builtin.systemd_service:
+        scope: user
+        daemon_reload: true
+      when: >-
+        ovos_containers_podman_restart_dropin is changed
+        or ovos_containers_podman_restart_dropin_removed is changed
+
+    # The message bus asks for a negative OOM score, which a container started by
+    # rootless podman is not allowed to lower to.
+    - name: Find the user's systemd manager
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - show
+          - --property=MainPID
+          - --value
+          - "user@{{ ovos_installer_uid }}.service"
+      register: ovos_containers_user_manager_pid
+      changed_when: false
+      failed_when: false
+      when: not (ovos_containers_is_cleaning | bool)
+
+    - name: Read the OOM score of the user's systemd manager
+      ansible.builtin.slurp:
+        src: "/proc/{{ ovos_containers_user_manager_pid.stdout | trim }}/oom_score_adj"
+      register: ovos_containers_user_manager_oom
+      failed_when: false
+      when:
+        - not (ovos_containers_is_cleaning | bool)
+        - (ovos_containers_user_manager_pid.stdout | default('') | trim) not in ['', '0']
+
+    - name: Pick the OOM score of the message bus under rootless podman
+      ansible.builtin.include_tasks: podman-oom-decide.yml
+      vars:
+        ovos_containers_user_manager_oom_score_adj: "{{ ovos_containers_user_manager_oom.content | default('MA==') | b64decode }}"
+      when: not (ovos_containers_is_cleaning | bool)
+
+    - name: Wait for the podman API socket
+      ansible.builtin.wait_for:
+        path: "{{ ovos_containers_podman_socket }}"
+        timeout: "{{ ovos_containers_podman_socket_timeout }}"
+
+# Also under --check: the uninstall discovery (docker_host_info) must ask podman, not
+# whatever answers on the default Docker socket.
+- name: Point the Docker modules at the podman socket
+  ansible.builtin.set_fact:
+    ovos_containers_docker_host: "unix://{{ ovos_containers_podman_socket }}"
+  changed_when: false
+  when: ovos_containers_runtime_selected == 'podman'

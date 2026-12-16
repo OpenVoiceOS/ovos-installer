@@ -1,0 +1,28 @@
+---
+# Decide whether the podman-restart.service of this host brings back the containers the
+# compose files ask to restart (restart: unless-stopped). Podman 4.3 to 5.7 ship the unit
+# with "--filter restart-policy=always", which skips unless-stopped; 5.8 and later use
+# "--filter should-start-on-boot=true", which covers both. It reads the text of the unit
+# from ovos_containers_podman_restart_unit and changes nothing, so the tests run it.
+# "systemctl --user cat" prints the unit and then every drop-in, our own included, whose
+# "unless-stopped" would make the vendor unit look as if it already covered it. Judge the
+# vendor text alone: what comes before the first drop-in directory.
+- name: Check what the podman restart unit starts
+  vars:
+    _vendor_unit: "{{ (ovos_containers_podman_restart_unit | default('')).split('.service.d/')[0] }}"
+  ansible.builtin.set_fact:
+    ovos_containers_podman_restart_dropin_required: >-
+      {{
+        'should-start-on-boot' not in _vendor_unit
+        and 'unless-stopped' not in _vendor_unit
+      }}
+  changed_when: false
+
+- name: Fail when the podman restart unit is missing
+  ansible.builtin.fail:
+    msg: >-
+      podman-restart.service is not installed for user {{ ovos_installer_user | default('the installer user') }},
+      so the containers would not come back after a reboot. It ships with podman (the
+      "podman" package, or "podman-restart" on some distributions); install it and run
+      the installer again.
+  when: (ovos_containers_podman_restart_unit | default('') | trim) == ''

@@ -89,6 +89,24 @@
   tags:
     - ovos_timezone
 
+# ovos_config sets who owns the container directories, and that depends on the
+# runtime (rootless podman maps the installer user onto the image user). Selecting
+# the runtime only reads the host, so it can run here, before ovos_config.
+- name: Select the container runtime
+  ansible.builtin.include_role:
+    name: ovos_containers
+    tasks_from: runtime-select.yml
+    apply:
+      tags:
+        - ovos_config
+        - ovos_containers
+  when:
+    - ansible_facts.system == 'Linux'
+    - ovos_installer_method == "containers"
+  tags:
+    - ovos_config
+    - ovos_containers
+
 - name: Include ovos_config role
   ansible.builtin.import_role:
     name: ovos_config

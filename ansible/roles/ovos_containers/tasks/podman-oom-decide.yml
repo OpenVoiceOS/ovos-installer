@@ -1,0 +1,13 @@
+---
+# A container started by rootless podman cannot lower its OOM score below the one of the
+# process that starts it (the user's systemd manager), so the -500 of the message bus in
+# the compose files makes crun fail with "write to /proc/self/oom_score_adj: Permission
+# denied". Use the score of that manager, or -500 if it is lower. The score is read from
+# ovos_containers_user_manager_oom_score_adj (a file's text) and nothing changes.
+- name: Pick the OOM score of the message bus under rootless podman
+  ansible.builtin.set_fact:
+    ovos_containers_podman_oom_score_adj: >-
+      {{
+        [ovos_containers_user_manager_oom_score_adj | default('0') | trim | int, ovos_containers_messagebus_oom_score_adj | int] | max
+      }}
+  changed_when: false
