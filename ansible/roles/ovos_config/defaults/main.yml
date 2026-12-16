@@ -33,8 +33,19 @@ ovos_config_log_path: /var/log/ovos-installer.log
 ovos_config_ansible_log_path: /var/log/ovos-ansible.log
 ovos_config_ansible_dir: "{{ ovos_installer_user_home }}/.ansible"
 
-ovos_config_container_runtime_uid: "{{ ovos_installer_container_runtime_uid | default(1000) }}"
-ovos_config_container_runtime_gid: "{{ ovos_installer_container_runtime_gid | default(1000) }}"
+# The images run as uid/gid 1000. Docker reads the bind mounts as that numeric id, so
+# they are owned by 1000. Rootless podman maps the installer user onto the image user
+# (userns_mode keep-id:uid=1000,gid=1000), so the files belong to the installer user.
+ovos_config_container_runtime_uid: >-
+  {{ ovos_installer_container_runtime_uid
+     | default(ovos_installer_uid
+       if (ovos_containers_runtime_selected | default('docker')) == 'podman'
+       else 1000) }}
+ovos_config_container_runtime_gid: >-
+  {{ ovos_installer_container_runtime_gid
+     | default(ovos_installer_gid
+       if (ovos_containers_runtime_selected | default('docker')) == 'podman'
+       else 1000) }}
 ovos_config_container_dir_owner: "{{ ovos_config_container_runtime_uid }}"
 ovos_config_container_dir_group: "{{ ovos_config_container_runtime_gid }}"
 ovos_config_container_dir_mode: "0755"

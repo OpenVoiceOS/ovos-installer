@@ -139,3 +139,46 @@ function select_runtime() {
     assert_failure
     assert_output --partial "podman: not found"
 }
+
+# Who owns the config the containers read, and which socket the uninstall looks for,
+# both follow the runtime: the role defaults are templated, so they are evaluated here.
+function evaluate_defaults() {
+    cat >"$STUBS/defaults.yml" <<'YAML'
+- hosts: localhost
+  gather_facts: false
+  vars_files:
+    - "{{ repo }}/ansible/roles/ovos_config/defaults/main.yml"
+    - "{{ repo }}/ansible/roles/ovos_containers/defaults/main.yml"
+  tasks:
+    - name: Say what the defaults resolve to
+      ansible.builtin.debug:
+        msg: "OWNER={{ ovos_config_container_dir_owner }}:{{ ovos_config_container_dir_group }} SOCKET={{ ovos_containers_docker_socket_path }}"
+YAML
+    run ansible-playbook -i localhost, -c local "$STUBS/defaults.yml" -e "{
+        \"repo\": \"$PWD\",
+        \"ansible_become\": false,
+        \"ovos_installer_uid\": 2345,
+        \"ovos_installer_gid\": 2346,
+        $1
+    }"
+}
+
+@test "containers runtime: with Docker the config belongs to uid 1000 and the uninstall looks at docker.sock" {
+    evaluate_defaults '"ovos_containers_runtime_selected": "docker"'
+    assert_success
+    assert_output --partial "OWNER=1000:1000"
+    assert_output --partial "SOCKET=/var/run/docker.sock"
+}
+
+@test "containers runtime: with podman the config belongs to the installer user, whatever its uid" {
+    evaluate_defaults '"ovos_containers_runtime_selected": "podman"'
+    assert_success
+    assert_output --partial "OWNER=2345:2346"
+    assert_output --partial "SOCKET=/run/user/2345/podman/podman.sock"
+}
+
+@test "containers runtime: an explicit container uid and gid win over both" {
+    evaluate_defaults '"ovos_containers_runtime_selected": "podman", "ovos_installer_container_runtime_uid": 4000, "ovos_installer_container_runtime_gid": 4001'
+    assert_success
+    assert_output --partial "OWNER=4000:4001"
+}

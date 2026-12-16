@@ -3012,10 +3012,10 @@ YAML
     local defaults_file="ansible/roles/ovos_config/defaults/main.yml"
     local tasks_file="ansible/roles/ovos_config/tasks/install.yml"
 
-    run grep -F -q "ovos_config_container_runtime_uid: \"{{ ovos_installer_container_runtime_uid | default(1000) }}\"" "$defaults_file"
+    run grep -F -q "ovos_installer_container_runtime_uid" "$defaults_file"
     assert_success
 
-    run grep -F -q "ovos_config_container_runtime_gid: \"{{ ovos_installer_container_runtime_gid | default(1000) }}\"" "$defaults_file"
+    run grep -F -q "ovos_installer_container_runtime_gid" "$defaults_file"
     assert_success
 
     run bash -c "grep -A6 -F -- \"ovos_config_mycroft_conf_owner:\" \"$defaults_file\" | grep -F -q -- \"else ovos_config_container_runtime_uid\""
@@ -5717,4 +5717,15 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
     assert_success
     run bash -c "grep -B1 '^AUDIO_MEMORY_LIMIT=' '$env_template' | grep -q \"ovos_installer_speech_engine | default('public')) == 'local'\""
     assert_success
+}
+
+@test "containers_runtime_is_selected_before_ovos_config_sets_ownership" {
+    local main_file="ansible/roles/ovos_installer/tasks/main.yml"
+    local select_line config_line
+
+    select_line="$(grep -n "tasks_from: runtime-select.yml" "$main_file" | head -1 | cut -d: -f1)"
+    config_line="$(grep -n "name: ovos_config$" "$main_file" | head -1 | cut -d: -f1)"
+    [ -n "$select_line" ]
+    [ -n "$config_line" ]
+    [ "$select_line" -lt "$config_line" ]
 }

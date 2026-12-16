@@ -27,6 +27,11 @@ ovos_containers_podman_socket_timeout: 20
 ovos_containers_user_bus_environment:
   XDG_RUNTIME_DIR: "{{ ovos_containers_xdg_runtime_dir }}"
   DBUS_SESSION_BUS_ADDRESS: "unix:path={{ ovos_containers_xdg_runtime_dir }}/bus"
+# The socket the uninstall looks for before it lists what to remove.
+ovos_containers_docker_socket_path: >-
+  {{ ovos_containers_podman_socket
+     if (ovos_containers_runtime_selected | default('docker')) == 'podman'
+     else '/var/run/docker.sock' }}
 # Set by runtime.yml to the podman socket; empty means the Docker default.
 ovos_containers_docker_host: ""
 ovos_containers_docker_group: docker

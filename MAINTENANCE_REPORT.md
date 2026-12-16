@@ -19,6 +19,17 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method 
 - All 17 `community.docker` tasks take `docker_host`; the Docker group, user-add and
   `docker.service` steps in [`common.yml`](ansible/roles/ovos_containers/tasks/common.yml)
   are skipped for podman. This replaces the stop-early check from #694.
+- Review feedback on #696: the uninstall looked for `/var/run/docker.sock` even under
+  podman (now `ovos_containers_docker_socket_path` follows the runtime), and the
+  container config was owned by uid 1000 whatever the user's uid. Under podman it now
+  belongs to the installer user (`ovos_config_container_runtime_uid/gid`), and the
+  runtime is selected before `ovos_config` runs
+  ([`ovos_installer/tasks/main.yml`](ansible/roles/ovos_installer/tasks/main.yml)). The
+  other half, mapping that user onto the image user (uid 1000), is the compose
+  `userns_mode` in ovos-docker (OpenVoiceOS/ovos-docker#215). Measured with podman:
+  plain `keep-id` cannot write a bind mount when the image user differs from the host
+  user, `keep-id:uid=<image uid>,gid=<image gid>` can. Until that merges, a host uid
+  other than 1000 still fails on podman.
 - Verification: measured on this laptop (podman 5.8, compose 5.8) with a throwaway
   rootless API socket: `docker compose ps`, `docker_host_info` (with the uninstall's
   flags), `docker_compose_v2` up and down with the `x-podman` keys, and

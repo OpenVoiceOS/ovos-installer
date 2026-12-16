@@ -1,7 +1,7 @@
 ---
 - name: Check for Docker socket
   ansible.builtin.stat:
-    path: "{{ ovos_containers_docker_socket_path | default('/var/run/docker.sock') }}"
+    path: "{{ ovos_containers_docker_socket_path }}"
   register: ovos_containers_docker_socket_stat
   changed_when: false
 
