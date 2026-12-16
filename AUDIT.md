@@ -2,6 +2,13 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Close review comments left
 
 # Audit
 
+## 2026-12-16 — SJ201 LED ring driver
+
+- **Open:** the driver is pinned to the last LED-only commit of `leds-sj201-dkms`
+  ([`leds.yml`](ansible/roles/ovos_hardware_mark2/tasks/leds.yml)). Newer versions also own
+  the audio hardware; taking them means replacing this role's audio setup.
+- **Open:** not run on a Mark II. The DevKit gets no LED plugin.
+
 ## 2026-12-16 — Mark II boot splash
 
 - **Open:** `plymouth-quit.service` waits up to 120 s for an `ovos-shell` process while

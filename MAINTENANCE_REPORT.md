@@ -2,6 +2,31 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Close review comments left
 
 # Maintenance report
 
+## 2026-12-16 — SJ201 LED ring: review fixes
+
+- The driver is pinned to `492a40e`, the last LED-only commit. Its `dev` branch has since
+  grown an audio stack that would compete with the one this role installs. The PHAL plugin
+  is held below 0.2 with it.
+- A driver install counts as done only once `install.sh` has succeeded, and is skipped on a
+  host that boots from `/boot` instead of `/boot/firmware`, which the script cannot handle.
+- The audio edit keeps other parameters on the `dtparam` line and works with CRLF.
+- Verification: [`mark2_leds.bats`](tests/bats/mark2_leds.bats). **Not run:** anything on a
+  Mark II.
+- AI: Claude Sonnet 5.5 made the fixes and ran the checks; a maintainer reviews the PR.
+
+## 2026-12-16 — SJ201 LED ring: the uninstall gives the on-board audio back
+
+- The LED ring driver needs `dtparam=audio=off`, and nothing turned the audio on again
+  when the installer was removed.
+  [`leds-audio.yml`](ansible/roles/ovos_hardware_mark2/tasks/leds-audio.yml) leaves a marker
+  when it turns off audio that was on, and
+  [`leds-audio-restore.yml`](ansible/roles/ovos_hardware_mark2/tasks/leds-audio-restore.yml)
+  only acts on that marker.
+- Verification: [`mark2_leds.bats`](tests/bats/mark2_leds.bats) runs both task files on a
+  temporary `config.txt` (on, off, on again; second run unchanged; already off stays off).
+  **Not run:** anything on a Mark II.
+- AI: Claude Sonnet 5.5 made the fix and ran the checks; a maintainer reviews the PR.
+
 ## 2026-12-16 — Mark II boot splash: review fixes
 
 - The settings the splash changes (boot options, console, `disable_splash`, the tty1 login,
