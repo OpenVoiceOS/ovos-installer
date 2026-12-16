@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=OVOS
+Description=OVOS logo that pulses on black until the GUI starts
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/ovos
+ScriptFile=/usr/share/plymouth/themes/ovos/ovos.script

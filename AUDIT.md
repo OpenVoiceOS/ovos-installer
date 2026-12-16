@@ -2,6 +2,14 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Close review comments left
 
 # Audit
 
+## 2026-12-16 — Mark II boot splash
+
+- **Open:** `plymouth-quit.service` waits up to 120 s for an `ovos-shell` process while
+  plymouth still holds the display
+  ([`splash.yml`](ansible/roles/ovos_hardware_mark2/tasks/splash.yml)); not run on a Mark II.
+- **Fixed:** the uninstall restores the boot options and settings recorded before the splash
+  was installed.
+
 ## 2026-12-16 — Older review comments
 
 - **Fixed:** German prompt spacing, Polish "Tuning", two tests weaker than they read:

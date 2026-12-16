@@ -1,0 +1,123 @@
+---
+- name: Remove the Plymouth drop-ins
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: >-
+    {{
+      [ovos_hardware_mark2_splash_quit_dropin]
+      + (ovos_hardware_mark2_splash_shutdown_units
+         | map('regex_replace', '^(.*)$', ovos_hardware_mark2_systemd_system_dir ~ '/\1.service.d/' ~ ovos_hardware_mark2_splash_shutdown_dropin_name)
+         | list)
+    }}
+  notify:
+    - Reload Systemd
+    - Set Reboot
+
+- name: Check for the settings recorded before the splash
+  ansible.builtin.stat:
+    path: "{{ ovos_hardware_mark2_splash_baseline_path }}"
+  register: ovos_hardware_mark2_splash_baseline_file
+
+- name: Read the settings recorded before the splash
+  ansible.builtin.slurp:
+    src: "{{ ovos_hardware_mark2_splash_baseline_path }}"
+  register: ovos_hardware_mark2_splash_baseline_raw
+  when: ovos_hardware_mark2_splash_baseline_file.stat.exists
+
+# Without a record nothing was changed yet: it is written before the first change.
+- name: Put back the settings from before the splash
+  when: ovos_hardware_mark2_splash_baseline_file.stat.exists
+  vars:
+    _baseline: "{{ ovos_hardware_mark2_splash_baseline_raw.content | b64decode | from_json }}"
+    _original_options: "{{ _baseline.cmdline.split() }}"
+    _original_disable_splash: >-
+      {{ _baseline.config.splitlines() | select('match', 'disable_splash=') | list }}
+  block:
+    - name: Enable the login prompt on the screen if it was enabled
+      ansible.builtin.systemd_service:
+        name: "{{ ovos_hardware_mark2_splash_getty_unit }}"
+        enabled: true
+      failed_when: false
+      when: _baseline.getty == 'enabled'
+      notify: Set Reboot
+
+    - name: Remove the boot options the splash added
+      ansible.builtin.replace:
+        path: "{{ ovos_hardware_mark2_splash_cmdline_path }}"
+        regexp: '[ \t]+{{ item | regex_escape() }}(?=[ \t]|$)'
+        replace: ''
+      loop: "{{ ovos_hardware_mark2_splash_cmdline_options | difference(_original_options) }}"
+      notify: Set Reboot
+
+    - name: Return the kernel console to the screen if it was there
+      ansible.builtin.replace:
+        path: "{{ ovos_hardware_mark2_splash_cmdline_path }}"
+        regexp: 'console=tty3(?=[ \t]|$)'
+        replace: console=tty1
+      when: "'console=tty1' in _original_options"
+      notify: Set Reboot
+
+    - name: Put the firmware splash setting back
+      ansible.builtin.lineinfile:
+        path: "{{ ovos_hardware_mark2_boot_config_path }}"
+        regexp: '^disable_splash='
+        line: "{{ _original_disable_splash | first | default(omit) }}"
+        state: "{{ 'present' if _original_disable_splash else 'absent' }}"
+      notify: Set Reboot
+
+- name: Find the Plymouth tool
+  ansible.builtin.command: which plymouth-set-default-theme
+  register: ovos_hardware_mark2_splash_tool
+  changed_when: false
+  failed_when: false
+
+- name: Read the default Plymouth theme
+  ansible.builtin.command: plymouth-set-default-theme
+  register: ovos_hardware_mark2_splash_current_theme
+  changed_when: false
+  failed_when: false
+  when: ovos_hardware_mark2_splash_tool.rc == 0
+
+- name: Check for a pending initramfs rebuild
+  ansible.builtin.stat:
+    path: "{{ ovos_hardware_mark2_splash_rebuild_pending_path }}"
+  register: ovos_hardware_mark2_splash_rebuild_pending
+
+# The note is written before the theme changes: if the rebuild fails, the theme is no
+# longer "ovos" on the next run, and the note is what makes that run rebuild.
+- name: Restore the previous theme and rebuild the initramfs
+  when:
+    - ovos_hardware_mark2_splash_tool.rc == 0
+    - >-
+      ovos_hardware_mark2_splash_current_theme.stdout | trim == ovos_hardware_mark2_splash_theme
+      or ovos_hardware_mark2_splash_rebuild_pending.stat.exists
+  vars:
+    _previous_theme: >-
+      {{ (ovos_hardware_mark2_splash_baseline_raw.content | b64decode | from_json).theme
+         if ovos_hardware_mark2_splash_baseline_file.stat.exists else '' }}
+  block:
+    - name: Note that the initramfs has to be rebuilt
+      ansible.builtin.copy:
+        dest: "{{ ovos_hardware_mark2_splash_rebuild_pending_path }}"
+        content: ""
+        mode: "0644"
+
+    - name: Set the theme from before the splash
+      ansible.builtin.command:
+        argv: >-
+          {{ ['plymouth-set-default-theme',
+              _previous_theme if _previous_theme not in ['', ovos_hardware_mark2_splash_theme] else '--reset'] }}
+      changed_when: true
+
+    - name: Rebuild the initramfs without the splash
+      ansible.builtin.command: update-initramfs -u
+      changed_when: true
+      notify: Set Reboot
+
+# Last: plymouth-set-default-theme answers with a fallback for a theme whose files are
+# gone, and the record and the pending note live in this directory.
+- name: Remove the OVOS Plymouth theme
+  ansible.builtin.file:
+    path: "{{ ovos_hardware_mark2_splash_theme_dir }}"
+    state: absent
