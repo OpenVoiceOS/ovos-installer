@@ -28,6 +28,31 @@
       }}
   changed_when: false
 
+# podman-docker (and a podman symlinked as docker) answers "docker --version" and
+# "docker compose version", so the checks above pass, but there is no Docker
+# Engine behind it: no docker group and no docker.service for common.yml.
+- name: Detect a podman-backed docker command
+  ansible.builtin.set_fact:
+    ovos_containers_docker_is_podman: >-
+      {{
+        (ovos_containers_docker_cli.rc | default(1)) == 0
+        and 'podman' in (
+          (ovos_containers_docker_cli.stdout | default(''))
+          ~ ' '
+          ~ (ovos_containers_docker_cli.stderr | default(''))
+        ) | lower
+      }}
+  changed_when: false
+
+- name: Stop when docker is provided by podman
+  ansible.builtin.fail:
+    msg: >-
+      The "{{ ovos_containers_docker_binary }}" command on this host is backed by
+      podman, not Docker Engine. The containers method needs Docker Engine and its
+      docker.service. Remove the podman-docker package and run the installer again
+      to have Docker Engine installed, or install Docker Engine yourself first.
+  when: ovos_containers_docker_is_podman | bool
+
 - name: Include setup-RedHat.yml
   ansible.builtin.import_tasks: setup-RedHat.yml
   when:

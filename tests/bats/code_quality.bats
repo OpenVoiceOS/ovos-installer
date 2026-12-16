@@ -1690,6 +1690,23 @@ print('constraint=' + cfg['global']['constraint'])
     assert_success
 }
 
+@test "containers_stop_early_when_docker_is_backed_by_podman" {
+    local install_file="ansible/roles/ovos_containers/tasks/install.yml"
+
+    run grep -q "^- name: Detect a podman-backed docker command$" "$install_file"
+    assert_success
+
+    run bash -c 'awk "/^- name: Detect a podman-backed docker command$/,/^$/" "$1" | grep -q "podman"' _ "$install_file"
+    assert_success
+
+    run bash -c 'awk "/^- name: Stop when docker is provided by podman$/,/^$/" "$1" | grep -q "ansible.builtin.fail:"' _ "$install_file"
+    assert_success
+
+    # The check must come before the Docker setup and common.yml, which needs the daemon.
+    run bash -c 'f=$(grep -n "^- name: Stop when docker is provided by podman$" "$1" | cut -d: -f1); s=$(grep -n "^- name: Include setup-RedHat.yml$" "$1" | cut -d: -f1); c=$(grep -n "^- name: Include common.yml$" "$1" | cut -d: -f1); [ -n "$f" ] && [ "$f" -lt "$s" ] && [ "$f" -lt "$c" ]' _ "$install_file"
+    assert_success
+}
+
 @test "containers_git_refresh_and_compose_retry_budget_are_configurable" {
     local defaults_file="ansible/roles/ovos_containers/defaults/main.yml"
     local common_file="ansible/roles/ovos_containers/tasks/common.yml"
