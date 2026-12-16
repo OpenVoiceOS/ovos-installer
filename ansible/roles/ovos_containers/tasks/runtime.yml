@@ -30,6 +30,15 @@
           or (ovos_containers_docker_cli.rc | default(1)) != 0
           or (ovos_containers_docker_compose_cli.rc | default(1)) != 0
 
+    - name: Give the installer user the directories podman looks in
+      ansible.builtin.include_tasks: podman-home-ownership.yml
+      when: not (ovos_containers_is_cleaning | bool)
+
+    # After the directories: podman answers nothing while ~/.config is not the user's.
+    - name: Check the podman temporary directory
+      ansible.builtin.include_tasks: podman-tmp-check.yml
+      when: not (ovos_containers_is_cleaning | bool)
+
     # The rootless API socket is socket-activated by the installer user's systemd
     # instance, which needs lingering and /run/user/<uid>.
     - name: Ensure the user systemd instance for the installer user

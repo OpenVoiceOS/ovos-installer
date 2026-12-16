@@ -1,0 +1,15 @@
+---
+# Rootless podman refuses to run when the config directory it reads belongs to someone
+# else: `path "/home/ovos/.config" exists and it is not owned by the current user`. The
+# installer creates ~/.config/systemd/user as root (ovos_config, "Create container
+# directories"), and the parents come with it, so the user's own directories can end up
+# owned by root, or by uid 1000 on a host whose user has another uid. Give them back to
+# the installer user: these directories only, not what is inside them, and not their modes.
+- name: Give the installer user the directories podman and systemd look in  # noqa: risky-file-permissions
+  ansible.builtin.file:
+    path: "{{ ovos_installer_user_home }}/{{ item }}"
+    state: directory
+    owner: "{{ ovos_installer_user }}"
+    group: "{{ ovos_installer_group }}"
+    # No mode: ansible would reset one that exists (a 0700 ~/.local stays private).
+  loop: "{{ ovos_containers_podman_home_directories }}"
