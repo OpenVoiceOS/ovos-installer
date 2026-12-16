@@ -453,6 +453,40 @@ function patched_repo() {
     assert_output --partial "EDITED=ovos-docker."
 }
 
+# Removing a network disconnects the containers on it, a user's own STT server included.
+@test "containers runtime: the uninstall keeps a network that a kept container uses" {
+    local role="$BATS_TEST_DIRNAME/../../ansible/roles/ovos_containers"
+    awk '/^- name: Select networks and volumes to remove/{on=1; print; next} on && /^- name:/{exit} on' \
+        "$role/tasks/uninstall.yml" >"$STUBS/select-networks.yml"
+    cat >"$STUBS/networks.yml" <<YAML
+- hosts: localhost
+  gather_facts: false
+  vars:
+    ovos_containers_uninstall_project_names: [ovos]
+    ovos_containers_uninstall_compose_project_label: com.docker.compose.project
+    ovos_containers_uninstall_name_excludes: [ovos_stt]
+    ovos_containers_uninstall_volume_exceptions: []
+    ovos_containers_uninstall_target_ids: [bus]
+    ovos_containers_host_info:
+      containers:
+        - {Id: bus, NetworkSettings: {Networks: {ovos_internal: {}}}}
+        - {Id: stt, NetworkSettings: {Networks: {ovos_default: {}}}}
+      networks:
+        - {Name: ovos_default, Labels: {com.docker.compose.project: ovos}}
+        - {Name: ovos_internal, Labels: {com.docker.compose.project: ovos}}
+      volumes: []
+  tasks:
+    - name: Run the selection
+      ansible.builtin.import_tasks: select-networks.yml
+    - name: Say what it picked
+      ansible.builtin.debug:
+        msg: "REMOVE={{ ovos_containers_uninstall_target_networks | join(',') }}."
+YAML
+    run ansible-playbook -i localhost, -c local "$STUBS/networks.yml"
+    assert_success
+    assert_output --partial "REMOVE=ovos_internal."
+}
+
 # "systemctl --user cat" prints the vendor unit and then every drop-in, ours included:
 # only the vendor text says whether the drop-in is still needed.
 @test "containers runtime: our own drop-in does not hide that the vendor unit needs it" {

@@ -96,10 +96,18 @@
     _ovos_containers_uninstall_networks_raw: >-
       {% set projects = ovos_containers_uninstall_project_names | default([]) %}
       {% set exclude_re = _ovos_containers_uninstall_exclude_re | trim %}
-      {% set ns = namespace(names=[]) %}
+      {% set ns = namespace(names=[], in_use=[]) %}
+      {# Removing a network disconnects what is attached to it: one that a container we keep uses stays. #}
+      {% for c in (ovos_containers_host_info.containers | default([])) %}
+      {% if c.Id | default('') not in (ovos_containers_uninstall_target_ids | default([])) %}
+      {% for net in ((c.NetworkSettings | default({}, true)).Networks | default({}, true)) %}
+      {% set _ = ns.in_use.append(net) %}
+      {% endfor %}
+      {% endif %}
+      {% endfor %}
       {% for n in (ovos_containers_host_info.networks | default([])) %}
       {% set labels = n.Labels | default({}) or {} %}
-      {% set excluded = exclude_re | length > 0 and n.Name is match(exclude_re) %}
+      {% set excluded = (exclude_re | length > 0 and n.Name is match(exclude_re)) or n.Name in ns.in_use %}
       {% if labels.get(ovos_containers_uninstall_compose_project_label, '') in projects and not excluded %}
       {% set _ = ns.names.append(n.Name) %}
       {% endif %}
