@@ -1,6 +1,13 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for the HiveMind virtualenv install.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Keep the user's own PATH lines on install and uninstall.
 
 # Audit
+
+## 2026-12-16 — Shell init file edits
+
+- **Fixed:** `^PATH` / `^VIRTUAL_ENV` matching the user's own lines, see
+  [`virtualenv_shell_rc.bats`](tests/bats/virtualenv_shell_rc.bats).
+- **Open:** PATH lines that an earlier installer already overwrote or deleted cannot be
+  restored; no backup was kept.
 
 ## 2026-12-16 — Podman follow-ups from review
 
