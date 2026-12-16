@@ -1,4 +1,12 @@
 ---
+# Docker's packages normally create this group. One that was already on the host
+# before the installer ran, or that did not create it, would otherwise stop the
+# run at "Group docker does not exist".
+- name: Ensure the docker group exists
+  ansible.builtin.group:
+    name: "{{ ovos_containers_docker_group }}"
+    state: present
+
 - name: Add installer user to docker group
   ansible.builtin.user:
     name: "{{ ovos_installer_user }}"

@@ -1,6 +1,14 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-15 - Motive: Accept elementary OS as a Debian-family distribution (issue 682).
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Create the docker group before adding the installer user to it.
 
 # Audit
+
+## 2026-12-16 — Docker detected but no docker group
+
+- **Fixed:** the group is created when missing, so the user-add step no longer fails.
+- **Open:** `install.yml` treats any working `docker` command as Docker Engine. A
+  `podman-docker` shim passes the check, skips setup and has no `docker.service`,
+  so `Start docker service` in `common.yml` can still fail on such a host. The
+  installer should detect it and install Docker Engine or stop with a clear message.
 
 ## 2026-12-15 — Distro allowlist (issue #682)
 
