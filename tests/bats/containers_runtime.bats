@@ -438,3 +438,24 @@ YAML
     assert_failure
     assert_output --partial "must be 0.0.0.0 (every interface) or 127.0.0.1"
 }
+
+# podman stops with "path ~/.config exists and it is not owned by the current user" when
+# that directory is root's (or another uid's). The installer creates ~/.config/systemd/user
+# as root, so it gives the directories back. Here the user is the one running the test, so
+# what is checked is that every directory exists, is the user's and keeps its files.
+@test "containers runtime: the installer user gets the directories podman looks in, and keeps what is inside" {
+    local home="$STUBS/home"
+    mkdir -p "$home/.config"
+    printf 'keep\n' >"$home/.config/mine.conf"
+
+    run_tasks podman-home-ownership.yml "'done'" \
+        '"ovos_installer_user": "'"$(id -un)"'", "ovos_installer_group": "'"$(id -gn)"'", "ovos_installer_user_home": "'"$home"'"'
+    assert_success
+
+    for dir in .config .config/systemd .config/systemd/user .local .local/share; do
+        [ -d "$home/$dir" ]
+        [ "$(stat -c %u "$home/$dir" 2>/dev/null || stat -f %u "$home/$dir")" = "$(id -u)" ]
+    done
+    run cat "$home/.config/mine.conf"
+    assert_output "keep"
+}

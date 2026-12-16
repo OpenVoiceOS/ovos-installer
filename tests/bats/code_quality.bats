@@ -5805,3 +5805,14 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
     run bash -c "grep -A6 -F 'name: Remove the boot drop-in that is not needed' '$file' | grep -F 'state: absent'"
     assert_success
 }
+
+@test "containers_podman_takes_over_the_home_directories_before_it_starts" {
+    local file="ansible/roles/ovos_containers/tasks/runtime.yml"
+    local give start
+
+    give="$(grep -n "podman-home-ownership.yml" "$file" | head -1 | cut -d: -f1)"
+    start="$(grep -n "name: Start the podman API socket" "$file" | head -1 | cut -d: -f1)"
+    [ -n "$give" ]
+    [ -n "$start" ]
+    [ "$give" -lt "$start" ]
+}

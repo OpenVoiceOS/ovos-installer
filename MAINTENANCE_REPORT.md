@@ -1,6 +1,22 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method on rootless podman when that is what the host has.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user the directories rootless podman looks in.
 
 # Maintenance report
+
+## 2026-12-16 — Podman refuses a ~/.config that is not the user's
+
+- A first run on rootless podman failed on bestouff's host (uid 1005) with
+  `path "/home/ovos/.config" exists and it is not owned by the current user`. The
+  installer creates `~/.config/systemd/user` as root (`ovos_config`, "Create container
+  directories") and the parents come along, so `.config` ended up owned by root or by
+  uid 1000, and nothing gave it back.
+- [`podman-home-ownership.yml`](ansible/roles/ovos_containers/tasks/podman-home-ownership.yml)
+  gives the installer user `.config`, `.config/systemd`, `.config/systemd/user`,
+  `.local` and `.local/share`, before podman starts. Only those directories, not what is
+  inside them, and not on an uninstall.
+- Verification: a BATS case runs the task on a temporary home (directories exist, are the
+  user's, files inside are kept) and one checks it runs before the podman socket starts.
+  **Not run:** the actual change of owner from root to the user, which needs root; the
+  run on his host will show it.
 
 ## 2026-12-16 — Rootless podman for the containers method
 
