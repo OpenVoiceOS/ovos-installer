@@ -5836,3 +5836,19 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
     [ -n "$start" ]
     [ "$check" -lt "$start" ]
 }
+
+@test "community_general_is_held_at_12_until_ansible_is_upgraded" {
+    # Newer majors need a newer ansible-core than ANSIBLE_VERSION in utils/common.sh
+    # installs, and Ansible only warns about that, so nothing else in CI would fail.
+    # Drop this test and the Renovate rule together with the move to Ansible 12.
+    local version
+    version="$(awk '/name: community.general/ { getline; print $2; exit }' ansible/requirements.yml)"
+    [[ "$version" == 12.* ]]
+
+    run python3 -c '
+import json
+rules = json.load(open("renovate.json")).get("packageRules", [])
+assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowedVersions") == "<13" for r in rules)
+'
+    assert_success
+}
