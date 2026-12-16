@@ -4,9 +4,11 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method 
 
 ## 2026-12-16 — Rootless podman for the containers method
 
-- New [`runtime.yml`](ansible/roles/ovos_containers/tasks/runtime.yml), imported from
-  [`main.yml`](ansible/roles/ovos_containers/tasks/main.yml) before install and
-  uninstall, selects `ovos_containers_runtime_selected`. `auto` (default) picks
+- New [`runtime-select.yml`](ansible/roles/ovos_containers/tasks/runtime-select.yml)
+  (detect and choose, changes nothing on the host) and
+  [`runtime.yml`](ansible/roles/ovos_containers/tasks/runtime.yml) (prepares podman),
+  imported from [`main.yml`](ansible/roles/ovos_containers/tasks/main.yml) before install
+  and uninstall, select `ovos_containers_runtime_selected`. `auto` (default) picks
   podman when `docker` is only a podman shim (`podman-docker`), or when there is no
   docker and podman is installed; a real Docker Engine keeps being used.
   `ovos_installer_container_runtime=docker|podman` forces it.
@@ -21,7 +23,10 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method 
   rootless API socket: `docker compose ps`, `docker_host_info` (with the uninstall's
   flags), `docker_compose_v2` up and down with the `x-podman` keys, and
   `docker_container_exec` all worked. The selection logic was run for six cases with
-  stubbed command results. New BATS cases, `ansible-lint`, and `--syntax-check` for
+  stubbed command results. CI now runs that selection for real:
+  [`tests/bats/containers_runtime.bats`](tests/bats/containers_runtime.bats) plays
+  `runtime-select.yml` (and the fail-first check of `runtime.yml`) with stub `docker` and
+  `podman` commands, 9 cases; breaking the shim detection makes two of them fail. New BATS cases, `ansible-lint`, and `--syntax-check` for
   containers/ovos and containers/server pass. **Not run:** the installer end to end
   on a podman host, and the ovos-docker stack itself under podman.
 

@@ -1656,7 +1656,7 @@ print('constraint=' + cfg['global']['constraint'])
 @test "containers_setup_checks_docker_cli_without_package_facts" {
     local defaults_file="ansible/roles/ovos_containers/defaults/main.yml"
     local vars_file="ansible/roles/ovos_containers/vars/main.yml"
-    local tasks_file="ansible/roles/ovos_containers/tasks/runtime.yml"
+    local tasks_file="ansible/roles/ovos_containers/tasks/runtime-select.yml"
 
     run grep -q "ovos_containers_docker_binary: docker" "$defaults_file"
     assert_success
@@ -1695,10 +1695,13 @@ print('constraint=' + cfg['global']['constraint'])
     local runtime_file="$role/tasks/runtime.yml"
     local main_file="$role/tasks/main.yml"
 
-    run grep -q "^- name: Select the container runtime$" "$runtime_file"
+    run grep -q "runtime-select.yml" "$runtime_file"
     assert_success
 
-    run grep -q "^- name: Detect a podman-backed docker command$" "$runtime_file"
+    run grep -q "^- name: Select the container runtime$" "$role/tasks/runtime-select.yml"
+    assert_success
+
+    run grep -q "^- name: Detect a podman-backed docker command$" "$role/tasks/runtime-select.yml"
     assert_success
 
     run grep -q "podman.socket" "$runtime_file"

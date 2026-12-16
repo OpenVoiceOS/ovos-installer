@@ -1,0 +1,81 @@
+---
+# Detect what the host has and pick the container runtime. It changes nothing, so
+# the tests run it for real against stand-in docker and podman commands.
+- name: Detect Docker CLI
+  ansible.builtin.command:
+    argv:
+      - "{{ ovos_containers_docker_binary }}"
+      - --version
+  register: ovos_containers_docker_cli
+  changed_when: false
+  failed_when: false
+
+- name: Detect Docker Compose v2 plugin
+  ansible.builtin.command:
+    argv:
+      - "{{ ovos_containers_docker_binary }}"
+      - compose
+      - version
+  register: ovos_containers_docker_compose_cli
+  changed_when: false
+  failed_when: false
+  when: ovos_containers_docker_cli.rc == 0
+
+- name: Detect podman
+  ansible.builtin.command:
+    argv:
+      - "{{ ovos_containers_podman_binary }}"
+      - --version
+  register: ovos_containers_podman_cli
+  changed_when: false
+  failed_when: false
+
+# podman-docker (and a podman symlinked as docker) answers "docker --version" and
+# "docker compose version", but there is no Docker Engine behind it: no docker
+# group and no docker.service.
+- name: Detect a podman-backed docker command
+  ansible.builtin.set_fact:
+    ovos_containers_docker_is_podman: >-
+      {{
+        (ovos_containers_docker_cli.rc | default(1)) == 0
+        and 'podman' in (
+          (ovos_containers_docker_cli.stdout | default(''))
+          ~ ' '
+          ~ (ovos_containers_docker_cli.stderr | default(''))
+        ) | lower
+      }}
+  changed_when: false
+
+# auto: podman when "docker" is only a podman shim, or when there is no docker at
+# all and podman is installed. A real Docker Engine keeps being used.
+- name: Select the container runtime
+  ansible.builtin.set_fact:
+    ovos_containers_runtime_selected: >-
+      {{
+        'podman'
+        if ovos_containers_runtime == 'podman'
+           or (
+             ovos_containers_runtime == 'auto'
+             and (
+               ovos_containers_docker_is_podman | bool
+               or (
+                 (ovos_containers_docker_cli.rc | default(1)) != 0
+                 and (ovos_containers_podman_cli.rc | default(1)) == 0
+               )
+             )
+           )
+        else 'docker'
+      }}
+  changed_when: false
+
+- name: Determine whether Docker setup is required
+  ansible.builtin.set_fact:
+    ovos_containers_docker_setup_required: >-
+      {{
+        ovos_containers_runtime_selected == 'docker'
+        and (
+          ovos_containers_docker_cli.rc != 0
+          or (ovos_containers_docker_compose_cli.rc | default(1)) != 0
+        )
+      }}
+  changed_when: false
