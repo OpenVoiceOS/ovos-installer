@@ -4974,6 +4974,12 @@ function teardown() {
                 echo "so has no satellite identity mount (hivemind-docker#45)" >&2
                 return 1
             fi
+            # hivemind-docker#91 (bitstring<5) landed after v2.1.2.
+            if [ "$(printf '%s\n%s\n' "${pin#v}" "2.1.2" | sort -V | tail -1)" = "2.1.2" ]; then
+                echo "hivemind-docker pinned to $pin, which is at or below v2.1.2 and" >&2
+                echo "so has no bitstring<5 cap (hivemind-docker#91)" >&2
+                return 1
+            fi
             ;;
     esac
 

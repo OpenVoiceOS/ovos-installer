@@ -2,6 +2,13 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
 
 # Audit
 
+## 2026-12-16 — hivemind-docker pinned to a commit
+
+- **Open:** the pin is a commit until hivemind-docker releases #91
+  ([`defaults/main.yml`](ansible/roles/ovos_installer/defaults/main.yml)). The weekly
+  `contracts.yml` run uses `--fail-on-stale`, which compares the pin with the newest
+  release tag, so it will report this pin as stale until it moves back to a tag.
+
 ## 2026-12-16 — bitstring 5 breaks hivemind installs
 
 - **Fixed here, upstream already fixed in newer clients:** `hivemind-bus-client` 0.4.4
