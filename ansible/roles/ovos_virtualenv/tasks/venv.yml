@@ -474,11 +474,14 @@
     mode: "0644"
     create: true
     state: present
+  # Only the installer's own two lines are matched. A regexp on "^PATH" would
+  # overwrite the user's last PATH line on install and delete all of them on
+  # uninstall. The "/bin" form of VIRTUAL_ENV is what older installers wrote.
   loop:
-    - line: "VIRTUAL_ENV={{ _path }}"
-      regexp: "^VIRTUAL_ENV"
+    - line: "VIRTUAL_ENV={{ ovos_virtualenv_path }}"
+      regexp: '^VIRTUAL_ENV={{ ovos_virtualenv_path | regex_escape }}(/bin)?$'
     - line: "PATH=$PATH:{{ _path }}"
-      regexp: "^PATH"
+      regexp: '^PATH=\$PATH:{{ _path | regex_escape }}$'
   loop_control:
     label: "{{ item.regexp }}"
   when: (ovos_installer_i2c_devices | default([])) | length < 1
