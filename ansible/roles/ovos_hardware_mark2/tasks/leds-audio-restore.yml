@@ -9,7 +9,8 @@
     path: "{{ ovos_hardware_mark2_boot_config_path }}"
     regexp: >-
       {{ '(?m)^' ~ (ovos_hardware_mark2_leds_audio_marker | regex_escape)
-         ~ '\n' ~ (ovos_hardware_mark2_leds_audio_off_line | regex_escape) ~ '$' }}
-    replace: dtparam=audio=on
+         ~ '\n' ~ (ovos_hardware_mark2_leds_audio_off_line | regex_escape)
+         ~ '((?:,[^\r\n]*|[ \t]*)\r?)$' }}
+    replace: 'dtparam=audio=on\1'
   when: ovos_hardware_mark2_leds_audio_config.stat.exists
   notify: Set Reboot

@@ -68,3 +68,40 @@ YAML
     run cmp "$DIR/config.txt" "$DIR/before"
     assert_success
 }
+
+@test "mark2 leds: a config.txt with CRLF line endings gets its audio back" {
+    printf 'arm_64bit=1\r\ndtparam=audio=on\r\nenable_uart=1\r\n' >"$DIR/config.txt"
+
+    run_tasks leds-audio.yml
+    run grep -c "^dtparam=audio=off" "$DIR/config.txt"
+    assert_output "1"
+
+    run_tasks leds-audio-restore.yml
+    run grep -c "^dtparam=audio=on" "$DIR/config.txt"
+    assert_output "1"
+    run grep -c "ovos-installer" "$DIR/config.txt"
+    assert_output "0"
+}
+
+@test "mark2 leds: other parameters on the audio line survive both ways" {
+    printf 'dtparam=audio=on,i2c_arm_baudrate=400000\n' >"$DIR/config.txt"
+    cp "$DIR/config.txt" "$DIR/before"
+
+    run_tasks leds-audio.yml
+    run grep -x "dtparam=audio=off,i2c_arm_baudrate=400000" "$DIR/config.txt"
+    assert_success
+
+    run_tasks leds-audio-restore.yml
+    run cmp "$DIR/config.txt" "$DIR/before"
+    assert_success
+}
+
+@test "mark2 leds: the driver is pinned, and only a finished install is skipped" {
+    local role="$TASKS/.."
+    run grep -E "^ovos_hardware_mark2_leds_version: [0-9a-f]{40}$" "$role/defaults/main.yml"
+    assert_success
+    run grep -F '.installed-{{ ovos_hardware_mark2_leds_version }}' "$TASKS/leds.yml"
+    assert_success
+    run grep -F "(ovos_hardware_mark2_boot_config_path | dirname) == '/boot/firmware'" "$TASKS/install.yml"
+    assert_success
+}

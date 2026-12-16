@@ -18,6 +18,8 @@
   when:
     - (ovos_hardware_mark2_pi5_model_match | default('')) not in (ovos_installer_raspberrypi | default(''))
     - "'attiny1614' not in (ovos_installer_i2c_devices | default([]))"
+    # The driver's install.sh writes to /boot/firmware.
+    - (ovos_hardware_mark2_boot_config_path | dirname) == '/boot/firmware'
 
 - name: Include touchscreen.yml
   ansible.builtin.import_tasks: touchscreen.yml

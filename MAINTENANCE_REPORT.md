@@ -2,6 +2,18 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
 
 # Maintenance report
 
+## 2026-12-16 — SJ201 LED ring: review fixes
+
+- The driver is pinned to `492a40e`, the last LED-only commit. Its `dev` branch has since
+  grown an audio stack that would compete with the one this role installs. The PHAL plugin
+  is held below 0.2 with it.
+- A driver install counts as done only once `install.sh` has succeeded, and is skipped on a
+  host that boots from `/boot` instead of `/boot/firmware`, which the script cannot handle.
+- The audio edit keeps other parameters on the `dtparam` line and works with CRLF.
+- Verification: [`mark2_leds.bats`](tests/bats/mark2_leds.bats). **Not run:** anything on a
+  Mark II.
+- AI: Claude Sonnet 5.5 made the fixes and ran the checks; a maintainer reviews the PR.
+
 ## 2026-12-16 — SJ201 LED ring: the uninstall gives the on-board audio back
 
 - The LED ring driver needs `dtparam=audio=off`, and nothing turned the audio on again
@@ -14,6 +26,31 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
   temporary `config.txt` (on, off, on again; second run unchanged; already off stays off).
   **Not run:** anything on a Mark II.
 - AI: Claude Sonnet 5.5 made the fix and ran the checks; a maintainer reviews the PR.
+
+## 2026-12-16 — Review findings left open on the podman pull request (#696)
+
+- A repository refresh under podman forced the checkout, to get past the installer's own
+  `userns_mode` edit, and so also discarded an operator's edits to the compose files.
+  [`podman-repo-guard.yml`](ansible/roles/ovos_containers/tasks/podman-repo-guard.yml) reads
+  the diff first and the checkout is only forced when nothing else changed.
+- The uninstall called `docker_compose_v2`, which needs compose even for `state: absent`.
+  Both teardown tasks are skipped without compose; the removal by label does the work.
+- The lingering check looked for a file named after the user, but systemd escapes the name
+  (`zoé`). [`podman-linger.yml`](ansible/roles/ovos_containers/tasks/podman-linger.yml) also
+  asks `loginctl`.
+- Verification: BATS cases for the guard (on a real git checkout, both ways) and for logind,
+  and a static one for the two teardown conditions. **Not run:** a podman uninstall.
+- AI: Claude Sonnet 5.5 made the fixes and ran the checks; a maintainer reviews the PR.
+
+## 2026-12-16 — Hold community.general at 12.x
+
+- Renovate proposed community.general 14 (#677), which requires ansible-core 2.19. The
+  installer installs Ansible 10.7 (core 2.17), or 8.7 on Python 3.9. CI stayed green only
+  because Ansible warns about the mismatch and carries on.
+- [`renovate.json`](renovate.json) allows `<13`. Lift it with the move to Ansible 12.
+- Verification: `community_general_is_held_at_12_until_ansible_is_upgraded` in
+  [`code_quality.bats`](tests/bats/code_quality.bats).
+- AI: Claude Sonnet 5.5 made the change and ran the checks; a maintainer reviews the PR.
 
 ## 2026-12-16 — hivemind-docker pinned to the commit with the bitstring cap
 

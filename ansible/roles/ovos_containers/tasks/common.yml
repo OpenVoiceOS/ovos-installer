@@ -39,6 +39,12 @@
   tags:
     - always
 
+- name: Look for operator changes in the container repositories
+  ansible.builtin.import_tasks: podman-repo-guard.yml
+  when: ovos_containers_runtime_selected == 'podman'
+  tags:
+    - always
+
 - name: Clone ovos-docker and/or hivemind-docker repository
   vars:
     _repo_fetch_head: >-
@@ -65,8 +71,12 @@
     version: "{{ item.branch }}"
     update: "{{ _repo_update_required | bool }}"
     # Podman patches the compose files (podman-userns.yml); an update would refuse them
-    # as local modifications, so the checkout is allowed to discard them.
-    force: "{{ (ovos_containers_repo_force_checkout | bool) or ovos_containers_runtime_selected == 'podman' }}"
+    # as local modifications, so the checkout may discard them, unless something else
+    # was changed too (podman-repo-guard.yml).
+    force: >-
+      {{ (ovos_containers_repo_force_checkout | bool)
+         or (ovos_containers_runtime_selected == 'podman'
+             and item.dest not in (ovos_containers_repo_operator_edited | default([]))) }}
   environment:
     # Both repositories are public, so git never needs credentials. Should the URL
     # answer 401/404 anyway (an overridden fork, a proxy or DNS filter intercepting

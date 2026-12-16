@@ -5,15 +5,25 @@
 - name: Turn off the on-board audio that is on
   ansible.builtin.replace:
     path: "{{ ovos_hardware_mark2_boot_config_path }}"
-    regexp: '^dtparam=audio=on[ \t]*$'
+    regexp: '^dtparam=audio=on((?:,[^\r\n]*|[ \t]*)\r?)$'
     replace: |-
       {{ ovos_hardware_mark2_leds_audio_marker }}
-      {{ ovos_hardware_mark2_leds_audio_off_line }}
+      {{ ovos_hardware_mark2_leds_audio_off_line }}\1
   notify: Set Reboot
 
+# For a config.txt that says nothing about the audio. A line that already turns it off,
+# with or without other parameters, is left as it is.
+- name: Check for a line that turns the on-board audio off
+  ansible.builtin.command:
+    argv: [grep, -qE, '^dtparam=audio=off', "{{ ovos_hardware_mark2_boot_config_path }}"]
+  register: ovos_hardware_mark2_leds_audio_is_off
+  changed_when: false
+  failed_when: ovos_hardware_mark2_leds_audio_is_off.rc > 1
+  check_mode: false
+
 - name: Turn off the on-board audio
+  when: ovos_hardware_mark2_leds_audio_is_off.rc == 1
   ansible.builtin.lineinfile:
     path: "{{ ovos_hardware_mark2_boot_config_path }}"
-    regexp: "^dtparam=audio="
     line: "{{ ovos_hardware_mark2_leds_audio_off_line }}"
   notify: Set Reboot

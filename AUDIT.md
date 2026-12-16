@@ -4,9 +4,23 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
 
 ## 2026-12-16 — SJ201 LED ring driver
 
-- **Open:** the driver is cloned from the moving `dev` branch of `leds-sj201-dkms` and its
-  `install.sh` runs as root ([`leds.yml`](ansible/roles/ovos_hardware_mark2/tasks/leds.yml)).
+- **Open:** the driver is pinned to the last LED-only commit of `leds-sj201-dkms`
+  ([`leds.yml`](ansible/roles/ovos_hardware_mark2/tasks/leds.yml)). Newer versions also own
+  the audio hardware; taking them means replacing this role's audio setup.
 - **Open:** not run on a Mark II. The DevKit gets no LED plugin.
+
+## 2026-12-16 — Podman follow-ups from review
+
+- **Fixed:** forced checkout discarding operator edits, compose teardown without compose,
+  lingering check for escaped user names.
+- **Open:** with operator edits in a compose file, a refresh stops on git's "local
+  modifications" message, as it does with Docker; the operator has to resolve it.
+
+## 2026-12-16 — community.general held back
+
+- **Open:** the installer ships Ansible 10.7 (ansible-core 2.17), which keeps
+  community.general on 12.x ([`utils/common.sh`](utils/common.sh) `install_ansible`,
+  [`renovate.json`](renovate.json)).
 
 ## 2026-12-16 — hivemind-docker pinned to a commit
 

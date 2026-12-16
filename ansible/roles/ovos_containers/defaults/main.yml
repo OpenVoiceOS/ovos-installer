@@ -39,6 +39,7 @@ ovos_containers_podman_home_directories:
   - .config/systemd/user
   - .local
   - .local/share
+ovos_containers_loginctl_binary: loginctl
 ovos_containers_linger_path: "{{ ovos_installer_linger_path | default('/var/lib/systemd/linger/' ~ (ovos_installer_user | default(''))) }}"
 # The score the compose files give the message bus (OVOS_MESSAGEBUS_OOM_SCORE_ADJ).
 ovos_containers_messagebus_oom_score_adj: -500

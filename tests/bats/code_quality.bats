@@ -5796,6 +5796,16 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
     assert_success
 }
 
+@test "containers_uninstall_skips_the_compose_teardown_without_compose" {
+    local file="ansible/roles/ovos_containers/tasks/uninstall.yml"
+    local stack
+
+    for stack in OVOS HiveMind; do
+        run bash -c "awk '/name: Remove docker-compose $stack stack/{on=1; next} on && /^- name:/{exit} on' '$file' | grep -F 'ovos_containers_docker_compose_cli.rc | default(1)) == 0'"
+        assert_success
+    done
+}
+
 @test "containers_podman_patches_the_compose_files_and_lets_the_clone_discard_it" {
     run grep -F "podman-userns.yml" ansible/roles/ovos_containers/tasks/composer.yml
     assert_success
@@ -5835,4 +5845,20 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
     [ -n "$check" ]
     [ -n "$start" ]
     [ "$check" -lt "$start" ]
+}
+
+@test "community_general_is_held_at_12_until_ansible_is_upgraded" {
+    # Newer majors need a newer ansible-core than ANSIBLE_VERSION in utils/common.sh
+    # installs, and Ansible only warns about that, so nothing else in CI would fail.
+    # Drop this test and the Renovate rule together with the move to Ansible 12.
+    local version
+    version="$(awk '/name: community.general/ { getline; print $2; exit }' ansible/requirements.yml)"
+    [[ "$version" == 12.* ]]
+
+    run python3 -c '
+import json
+rules = json.load(open("renovate.json")).get("packageRules", [])
+assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowedVersions") == "<13" for r in rules)
+'
+    assert_success
 }

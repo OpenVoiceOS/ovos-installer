@@ -383,8 +383,10 @@ YAML
 }
 
 @test "containers runtime: rootless podman needs lingering, a live bus is not enough" {
+    printf '#!/bin/sh\necho no\n' >"$STUBS/loginctl"
+    chmod +x "$STUBS/loginctl"
     run_tasks podman-linger.yml ovos_containers_linger_state.stat.exists \
-        '"ovos_containers_linger_path": "'"$STUBS"'/no-such-linger-file", "ovos_installer_user": "zoé"'
+        '"ovos_containers_loginctl_binary": "'"$STUBS"'/loginctl", "ovos_containers_linger_path": "'"$STUBS"'/no-such-linger-file", "ovos_installer_user": "zoé"'
     assert_failure
     assert_output --partial "Lingering is not enabled for user zoé"
 
@@ -392,6 +394,97 @@ YAML
     run_tasks podman-linger.yml ovos_containers_linger_state.stat.exists \
         '"ovos_containers_linger_path": "'"$STUBS"'/linger-zoe"'
     assert_success
+}
+
+# systemd names the linger file "zo\303\251" for zoé, so the plain path does not exist.
+@test "containers runtime: lingering that logind reports counts, whatever the file is called" {
+    printf '#!/bin/sh\necho yes\n' >"$STUBS/loginctl"
+    chmod +x "$STUBS/loginctl"
+    run_tasks podman-linger.yml "'done'" \
+        '"ovos_containers_loginctl_binary": "'"$STUBS"'/loginctl", "ovos_containers_linger_path": "'"$STUBS"'/no-such-linger-file", "ovos_installer_user": "zoé"'
+    assert_success
+}
+
+# A compose file checked out by git, patched the way podman-userns.yml patches it.
+function patched_repo() {
+    local repo="$STUBS/work/ovos-docker"
+    mkdir -p "$repo"
+    printf 'services:\n  bus:\n    image: bus\n    userns_mode: keep-id\n' >"$repo/docker-compose.yml"
+    git -C "$repo" init -q
+    git -C "$repo" add .
+    git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -qm init
+    # shellcheck disable=SC2016 # the variables are for compose to expand
+    printf 'services:\n  bus:\n    image: %s\n    userns_mode: "keep-id:uid=${OVOS_USER_UID:-1000},gid=${OVOS_USER_GID:-1000}"\n' "$1" >"$repo/docker-compose.yml"
+}
+
+@test "containers runtime: the installer's own compose patch may be discarded" {
+    patched_repo bus
+    run_tasks podman-repo-guard.yml "'EDITED=' ~ (ovos_containers_repo_operator_edited | join(',')) ~ '.'" \
+        '"ovos_containers_working_directory": "'"$STUBS"'/work", "ovos_containers_repo_definitions": [{"dest": "ovos-docker", "state": true}]'
+    assert_success
+    assert_output --partial "EDITED=."
+}
+
+@test "containers runtime: an operator's edit to a compose file is not discarded" {
+    patched_repo my-own-bus
+    run_tasks podman-repo-guard.yml "'EDITED=' ~ (ovos_containers_repo_operator_edited | join(',')) ~ '.'" \
+        '"ovos_containers_working_directory": "'"$STUBS"'/work", "ovos_containers_repo_definitions": [{"dest": "ovos-docker", "state": true}]'
+    assert_success
+    assert_output --partial "EDITED=ovos-docker."
+}
+
+@test "containers runtime: a user mapping the operator chose is not discarded" {
+    patched_repo bus
+    local file="$STUBS/work/ovos-docker/docker-compose.yml"
+    printf 'services:\n  bus:\n    image: bus\n    userns_mode: "keep-id:uid=2000"\n' >"$file"
+    run_tasks podman-repo-guard.yml "'EDITED=' ~ (ovos_containers_repo_operator_edited | join(',')) ~ '.'" \
+        '"ovos_containers_working_directory": "'"$STUBS"'/work", "ovos_containers_repo_definitions": [{"dest": "ovos-docker", "state": true}]'
+    assert_success
+    assert_output --partial "EDITED=ovos-docker."
+}
+
+@test "containers runtime: a mode change by the operator is not discarded" {
+    patched_repo bus
+    git -C "$STUBS/work/ovos-docker" config core.fileMode true
+    chmod +x "$STUBS/work/ovos-docker/docker-compose.yml"
+    run_tasks podman-repo-guard.yml "'EDITED=' ~ (ovos_containers_repo_operator_edited | join(',')) ~ '.'" \
+        '"ovos_containers_working_directory": "'"$STUBS"'/work", "ovos_containers_repo_definitions": [{"dest": "ovos-docker", "state": true}]'
+    assert_success
+    assert_output --partial "EDITED=ovos-docker."
+}
+
+# Removing a network disconnects the containers on it, a user's own STT server included.
+@test "containers runtime: the uninstall keeps a network that a kept container uses" {
+    local role="$BATS_TEST_DIRNAME/../../ansible/roles/ovos_containers"
+    awk '/^- name: Select networks and volumes to remove/{on=1; print; next} on && /^- name:/{exit} on' \
+        "$role/tasks/uninstall.yml" >"$STUBS/select-networks.yml"
+    cat >"$STUBS/networks.yml" <<YAML
+- hosts: localhost
+  gather_facts: false
+  vars:
+    ovos_containers_uninstall_project_names: [ovos]
+    ovos_containers_uninstall_compose_project_label: com.docker.compose.project
+    ovos_containers_uninstall_name_excludes: [ovos_stt]
+    ovos_containers_uninstall_volume_exceptions: []
+    ovos_containers_uninstall_target_ids: [bus]
+    ovos_containers_host_info:
+      containers:
+        - {Id: bus, NetworkSettings: {Networks: {ovos_internal: {}}}}
+        - {Id: stt, NetworkSettings: {Networks: {ovos_default: {}}}}
+      networks:
+        - {Name: ovos_default, Labels: {com.docker.compose.project: ovos}}
+        - {Name: ovos_internal, Labels: {com.docker.compose.project: ovos}}
+      volumes: []
+  tasks:
+    - name: Run the selection
+      ansible.builtin.import_tasks: select-networks.yml
+    - name: Say what it picked
+      ansible.builtin.debug:
+        msg: "REMOVE={{ ovos_containers_uninstall_target_networks | join(',') }}."
+YAML
+    run ansible-playbook -i localhost, -c local "$STUBS/networks.yml"
+    assert_success
+    assert_output --partial "REMOVE=ovos_internal."
 }
 
 # "systemctl --user cat" prints the vendor unit and then every drop-in, ours included:
