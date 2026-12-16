@@ -68,6 +68,26 @@
       }}
   changed_when: false
 
+- name: Check the host uid against the image user
+  ansible.builtin.set_fact:
+    ovos_containers_docker_uid_mismatch: >-
+      {{
+        ovos_containers_runtime_selected == 'docker'
+        and not (ovos_containers_is_cleaning | bool)
+        and ovos_containers_profile != 'server'
+        and ovos_installer_uid is defined
+        and (ovos_installer_uid | int) != (ovos_containers_image_uid | int)
+      }}
+    ovos_containers_docker_uid_message: >-
+      Docker Engine runs the OVOS images as uid {{ ovos_containers_image_uid }}, and the
+      audio socket of user "{{ ovos_installer_user | default('the installer user') }}"
+      (uid {{ ovos_installer_uid | default('?') }}) is only open to that user, so the
+      {{ ovos_containers_profile }} profile will run and hear nothing. Use rootless podman,
+      which maps your user onto the image user (ovos_installer_container_runtime=podman, or
+      remove Docker), run the installer as uid {{ ovos_containers_image_uid }}, or use the
+      server profile.
+  changed_when: false
+
 - name: Determine whether Docker setup is required
   ansible.builtin.set_fact:
     ovos_containers_docker_setup_required: >-
@@ -81,21 +101,19 @@
   changed_when: false
 
 # Docker runs the image user (uid 1000) and cannot map another user onto it, as
-# rootless podman does. The server profile has no audio and does not care; the
-# others would install and then never hear anything. Stop before anything changes.
-- name: Require uid 1000 for Docker when the profile has audio
+# rootless podman does. The server profile has no audio and does not care; the others
+# install and run, then hear nothing. Warn by default (the installer's own scenarios
+# run as uid 1001 on Docker); stop before anything changes when asked to.
+- name: Docker with a uid other than 1000 cannot reach the audio socket
   ansible.builtin.fail:
-    msg: >-
-      Docker Engine runs the OVOS images as uid {{ ovos_containers_image_uid }}, and the
-      audio socket of user "{{ ovos_installer_user | default('the installer user') }}"
-      (uid {{ ovos_installer_uid }}) is only open to that user, so the {{ ovos_containers_profile }}
-      profile would install and hear nothing. Use rootless podman, which maps your user onto
-      the image user (set ovos_installer_container_runtime=podman, or remove Docker), run the
-      installer as uid {{ ovos_containers_image_uid }}, or use the server profile.
+    msg: "{{ ovos_containers_docker_uid_message }}"
   when:
-    - ovos_containers_runtime_selected == 'docker'
-    - ovos_containers_docker_uid_check | bool
-    - not (ovos_containers_is_cleaning | bool)
-    - ovos_containers_profile != 'server'
-    - ovos_installer_uid is defined
-    - (ovos_installer_uid | int) != (ovos_containers_image_uid | int)
+    - ovos_containers_docker_uid_mismatch | bool
+    - ovos_containers_docker_uid_strict | bool
+
+- name: Warn that Docker with a uid other than 1000 cannot reach the audio socket
+  ansible.builtin.debug:
+    msg: "WARNING: {{ ovos_containers_docker_uid_message }}"
+  when:
+    - ovos_containers_docker_uid_mismatch | bool
+    - not (ovos_containers_docker_uid_strict | bool)

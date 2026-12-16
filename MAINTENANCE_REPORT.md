@@ -32,12 +32,13 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method 
   other than 1000 still fails on podman.
 - Docker Engine with a uid other than 1000: it cannot map the installer user onto the
   image user, and the audio socket (`/run/user/<uid>/pulse`, mode 0700) is out of reach
-  of uid 1000, so `runtime-select.yml` stops early for every profile but `server`
-  (`ovos_installer_container_docker_uid_check=false` goes on anyway; uninstalls are never
-  stopped). Running the container as the host uid is not an option: measured on a built
-  image, `/home/ovos` is mode 0700. CI: six cases in `tests/bats/containers_runtime.bats`,
-  and one that runs on a real Docker Engine (skipped on a podman shim or uid 1000) showing
-  uid 1000 cannot open another user's 0700 directory.
+  of uid 1000, so `runtime-select.yml` warns (every profile but `server`; never on an
+  uninstall). It first stopped the install, which broke the installer's own scenarios:
+  they run as uid 1001 on Docker and only check that the services start. Stopping is
+  `ovos_installer_container_docker_uid_strict=true`. Running the container as the host uid
+  is not an option: measured on a built image, `/home/ovos` is mode 0700. CI: cases in
+  `tests/bats/containers_runtime.bats`, and one on a real Docker Engine (skipped on a
+  podman shim or uid 1000) showing uid 1000 cannot open another user's 0700 directory.
 - Verification: measured on this laptop (podman 5.8, compose 5.8) with a throwaway
   rootless API socket: `docker compose ps`, `docker_host_info` (with the uninstall's
   flags), `docker_compose_v2` up and down with the `x-podman` keys, and

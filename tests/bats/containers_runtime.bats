@@ -185,12 +185,19 @@ YAML
 
 # Docker Engine cannot map the installer user onto the image user (uid 1000), so with
 # another uid the audio socket is out of reach. The check runs before anything changes.
-@test "containers runtime: Docker with a uid other than 1000 stops early when the profile has audio" {
+@test "containers runtime: Docker with a uid other than 1000 warns that the audio is out of reach" {
     DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_user": "zoé"' select_runtime auto
-    assert_failure
-    assert_output --partial "Docker Engine runs the OVOS images as uid 1000"
+    assert_success
+    assert_output --partial "WARNING: Docker Engine runs the OVOS images as uid 1000"
     assert_output --partial "uid 2345"
     assert_output --partial "ovos_installer_container_runtime=podman"
+    assert_output --partial "RUNTIME=docker"
+}
+
+@test "containers runtime: the uid check stops the install when asked to" {
+    DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_container_docker_uid_strict": true' select_runtime auto
+    assert_failure
+    assert_output --partial "Docker Engine runs the OVOS images as uid 1000"
 }
 
 @test "containers runtime: Docker with uid 1000 is fine" {
@@ -206,23 +213,18 @@ YAML
 }
 
 @test "containers runtime: Docker with another uid is fine for the server profile, which has no audio" {
-    DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_profile": "server"' select_runtime auto
+    DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_profile": "server", "ovos_installer_container_docker_uid_strict": true' select_runtime auto
     assert_success
     assert_output --partial "RUNTIME=docker"
+    refute_output --partial "Docker Engine runs the OVOS images"
 }
 
 @test "containers runtime: an uninstall is never stopped by the uid check" {
-    DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_is_cleaning": true' select_runtime auto
+    DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_is_cleaning": true, "ovos_installer_container_docker_uid_strict": true' select_runtime auto
     assert_success
 }
 
-@test "containers runtime: the uid check can be switched off" {
-    DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_container_docker_uid_check": false' select_runtime auto
-    assert_success
-    assert_output --partial "RUNTIME=docker"
-}
-
-# The reason for the check, on a real Docker Engine (the CI runners have one, and run as
+# The reason for the warning, on a real Docker Engine (the CI runners have one, and run as
 # uid 1001): the image user cannot open a 0700 directory of another user, which is what
 # /run/user/<uid>/pulse is. Skipped where docker is missing, only a podman shim, or the
 # host user is uid 1000.
