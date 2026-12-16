@@ -413,6 +413,7 @@ function patched_repo() {
     git -C "$repo" init -q
     git -C "$repo" add .
     git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -qm init
+    # shellcheck disable=SC2016 # the variables are for compose to expand
     printf 'services:\n  bus:\n    image: %s\n    userns_mode: "keep-id:uid=${OVOS_USER_UID:-1000},gid=${OVOS_USER_GID:-1000}"\n' "$1" >"$repo/docker-compose.yml"
 }
 
@@ -426,6 +427,26 @@ function patched_repo() {
 
 @test "containers runtime: an operator's edit to a compose file is not discarded" {
     patched_repo my-own-bus
+    run_tasks podman-repo-guard.yml "'EDITED=' ~ (ovos_containers_repo_operator_edited | join(',')) ~ '.'" \
+        '"ovos_containers_working_directory": "'"$STUBS"'/work", "ovos_containers_repo_definitions": [{"dest": "ovos-docker", "state": true}]'
+    assert_success
+    assert_output --partial "EDITED=ovos-docker."
+}
+
+@test "containers runtime: a user mapping the operator chose is not discarded" {
+    patched_repo bus
+    local file="$STUBS/work/ovos-docker/docker-compose.yml"
+    printf 'services:\n  bus:\n    image: bus\n    userns_mode: "keep-id:uid=2000"\n' >"$file"
+    run_tasks podman-repo-guard.yml "'EDITED=' ~ (ovos_containers_repo_operator_edited | join(',')) ~ '.'" \
+        '"ovos_containers_working_directory": "'"$STUBS"'/work", "ovos_containers_repo_definitions": [{"dest": "ovos-docker", "state": true}]'
+    assert_success
+    assert_output --partial "EDITED=ovos-docker."
+}
+
+@test "containers runtime: a mode change by the operator is not discarded" {
+    patched_repo bus
+    git -C "$STUBS/work/ovos-docker" config core.fileMode true
+    chmod +x "$STUBS/work/ovos-docker/docker-compose.yml"
     run_tasks podman-repo-guard.yml "'EDITED=' ~ (ovos_containers_repo_operator_edited | join(',')) ~ '.'" \
         '"ovos_containers_working_directory": "'"$STUBS"'/work", "ovos_containers_repo_definitions": [{"dest": "ovos-docker", "state": true}]'
     assert_success

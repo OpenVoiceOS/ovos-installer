@@ -26,9 +26,10 @@
   vars:
     _foreign_lines: >-
       {{ (item.stdout | default('')).splitlines()
-         | select('match', '[+-]')
+         | select('match', '([+-]|(old|new) mode )')
          | reject('match', '([+]{3}|-{3}) ([ab]/|/dev/null)')
-         | reject('match', '[+-][ \t]*userns_mode:[ \t]*"?keep-id')
+         | reject('match', '-[ \t]*userns_mode:[ \t]*keep-id[ \t]*$')
+         | reject('match', '[+][ \t]*userns_mode: "keep-id:uid=[$][{]OVOS_USER_UID:-1000[}],gid=[$][{]OVOS_USER_GID:-1000[}]"$')
          | list }}
   ansible.builtin.set_fact:
     ovos_containers_repo_operator_edited: >-

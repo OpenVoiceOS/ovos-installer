@@ -153,7 +153,7 @@
   when:
     - ovos_containers_docker_socket_stat.stat.exists | default(false) | bool
     # Without compose the stack is removed by label below.
-    - (ovos_containers_docker_compose_cli.rc | default(0)) == 0
+    - (ovos_containers_docker_compose_cli.rc | default(1)) == 0
     - ovos_containers_compose_project_stat_ovos.stat.isdir | default(false) | bool
 
 - name: Remove docker-compose HiveMind stack(s)
@@ -177,7 +177,7 @@
   when:
     - ovos_containers_docker_socket_stat.stat.exists | default(false) | bool
     # Without compose the stack is removed by label below.
-    - (ovos_containers_docker_compose_cli.rc | default(0)) == 0
+    - (ovos_containers_docker_compose_cli.rc | default(1)) == 0
     - ovos_containers_compose_project_stat_hivemind.stat.isdir | default(false) | bool
 
 - name: Remove containers

@@ -9,6 +9,12 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
 - **Open:** with operator edits in a compose file, a refresh stops on git's "local
   modifications" message, as it does with Docker; the operator has to resolve it.
 
+## 2026-12-16 — community.general held back
+
+- **Open:** the installer ships Ansible 10.7 (ansible-core 2.17), which keeps
+  community.general on 12.x ([`utils/common.sh`](utils/common.sh) `install_ansible`,
+  [`renovate.json`](renovate.json)).
+
 ## 2026-12-16 — hivemind-docker pinned to a commit
 
 - **Open:** the pin is a commit until hivemind-docker releases #91
