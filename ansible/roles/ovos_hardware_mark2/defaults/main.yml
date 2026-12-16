@@ -184,6 +184,11 @@ ovos_hardware_mark2_splash_cmdline_options:
   - plymouth.ignore-serial-consoles
 ovos_hardware_mark2_splash_firmware_line: disable_splash=1
 ovos_hardware_mark2_splash_getty_unit: getty@tty1.service
+# What was set before the splash, for the removal to put back. It goes with the theme.
+ovos_hardware_mark2_splash_baseline_path: "{{ ovos_hardware_mark2_splash_theme_dir }}/.ovos-installer-baseline.json"
+ovos_hardware_mark2_splash_rebuild_pending_path: "{{ ovos_hardware_mark2_splash_theme_dir }}/.ovos-installer-rebuild-pending"
+# The GUI process: ovos-shell on EGLFS, ovos-gui-app under X11 or Wayland.
+ovos_hardware_mark2_splash_gui_processes: "ovos-shell|ovos-gui-app"
 # The splash stays until ovos-shell runs, at most this many seconds.
 ovos_hardware_mark2_splash_wait_seconds: 120
 ovos_hardware_mark2_splash_quit_dropin: "{{ ovos_hardware_mark2_systemd_system_dir }}/plymouth-quit.service.d/ovos-shell.conf"

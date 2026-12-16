@@ -19,15 +19,21 @@ function setup() {
     printf 'disable_splash=1\n' >"$DIR/config.txt"
     cat >"$DIR/bin/plymouth-set-default-theme" <<STUB
 #!/bin/sh
-if [ "\$1" = "--reset" ]; then
-    echo reset >>"$DIR/calls"
-elif [ -e "$DIR/theme/ovos.plymouth" ]; then
+if [ -n "\$1" ]; then
+    echo "set \$1" >>"$DIR/calls"
+    echo other >"$DIR/current"
+elif [ -e "$DIR/theme/ovos.plymouth" ] && [ ! -e "$DIR/current" ]; then
     echo ovos
 else
     echo text
 fi
 STUB
-    chmod +x "$DIR/bin/plymouth-set-default-theme"
+    cat >"$DIR/bin/update-initramfs" <<STUB
+#!/bin/sh
+[ -e "$DIR/fail-rebuild" ] && exit 1
+echo rebuild >>"$DIR/calls"
+STUB
+    chmod +x "$DIR/bin/plymouth-set-default-theme" "$DIR/bin/update-initramfs"
 }
 
 function teardown() {
@@ -53,6 +59,8 @@ function run_tasks() {
     ovos_hardware_mark2_splash_gui: false
     ovos_hardware_mark2_splash_theme: ovos
     ovos_hardware_mark2_splash_theme_dir: $DIR/theme
+    ovos_hardware_mark2_splash_baseline_path: $DIR/theme/.baseline.json
+    ovos_hardware_mark2_splash_rebuild_pending_path: $DIR/theme/.rebuild-pending
     ovos_hardware_mark2_splash_cmdline_path: $DIR/cmdline.txt
     ovos_hardware_mark2_splash_cmdline_options: [quiet, splash]
     ovos_hardware_mark2_splash_getty_unit: getty@tty1.service
@@ -72,7 +80,11 @@ function run_tasks() {
 YAML
     cp "$TASKS/splash-remove.yml" "$DIR/splash-remove.yml"
     run ansible-playbook -i localhost, -c local "$DIR/play.yml"
-    assert_success
+    if [ "${2:-}" = "fails" ]; then
+        assert_failure
+    else
+        assert_success
+    fi
 }
 
 @test "mark2 splash: a Mark II without the GUI and without the splash keeps its boot options" {
@@ -92,6 +104,45 @@ YAML
 
     run_tasks "$TASKS/splash-remove.yml"
     run cat "$DIR/calls"
-    assert_output "reset"
+    assert_output "set --reset
+rebuild"
     [ ! -e "$DIR/theme" ]
+}
+
+@test "mark2 splash: removal puts back what was there, and nothing more" {
+    mkdir "$DIR/theme"
+    : >"$DIR/theme/ovos.plymouth"
+    printf '%s' '{"cmdline": "console=tty1 root=/dev/sda2 quiet", "config": "disable_splash=0", "getty": "disabled", "theme": "pix"}' >"$DIR/theme/.baseline.json"
+    printf 'console=tty3 root=/dev/sda2 quiet splash\n' >"$DIR/cmdline.txt"
+
+    run_tasks "$TASKS/splash-remove.yml"
+    run cat "$DIR/cmdline.txt"
+    assert_output "console=tty1 root=/dev/sda2 quiet"
+    run cat "$DIR/config.txt"
+    assert_output "disable_splash=0"
+    run cat "$DIR/calls"
+    assert_output "set pix
+rebuild"
+}
+
+@test "mark2 splash: a rebuild that failed is done on the next run" {
+    mkdir "$DIR/theme"
+    : >"$DIR/theme/ovos.plymouth"
+    : >"$DIR/fail-rebuild"
+
+    run_tasks "$TASKS/splash-remove.yml" fails
+    [ -e "$DIR/theme/.rebuild-pending" ]
+
+    rm "$DIR/fail-rebuild"
+    run_tasks "$TASKS/splash-remove.yml"
+    run grep -c "^rebuild$" "$DIR/calls"
+    assert_output "1"
+    [ ! -e "$DIR/theme" ]
+}
+
+@test "mark2 splash: both waits know the GUI under X11 and Wayland too" {
+    run grep -c "ovos_hardware_mark2_splash_gui_processes" "$TASKS/splash.yml"
+    assert_output "2"
+    run grep -E "p(grep|kill) -x ovos-shell" "$TASKS/splash.yml"
+    assert_failure
 }

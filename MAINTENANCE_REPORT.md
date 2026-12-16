@@ -2,6 +2,17 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
 
 # Maintenance report
 
+## 2026-12-16 — Mark II boot splash: review fixes
+
+- The settings the splash changes (boot options, console, `disable_splash`, the tty1 login,
+  the Plymouth theme) are recorded first, and the removal puts back those values instead of
+  assuming defaults.
+- An initramfs rebuild that fails is noted and done on the next run, on install and removal.
+- The boot and shutdown waits match `ovos-gui-app` as well as `ovos-shell`.
+- Verification: [`mark2_splash.bats`](tests/bats/mark2_splash.bats). **Not run:** anything on
+  a Mark II.
+- AI: Claude Sonnet 5.5 made the fixes and ran the checks; a maintainer reviews the PR.
+
 ## 2026-12-16 — Mark II boot splash: revert only what was installed
 
 - The revert ran on every install without the GUI, so it would strip `quiet splash` from
@@ -13,6 +24,31 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
 - Verification: [`mark2_splash.bats`](tests/bats/mark2_splash.bats) runs the real task files
   for both cases. **Not run:** anything on a Mark II.
 - AI: Claude Sonnet 5.5 made the fixes and ran the checks; a maintainer reviews the PR.
+
+## 2026-12-16 — Review findings left open on the podman pull request (#696)
+
+- A repository refresh under podman forced the checkout, to get past the installer's own
+  `userns_mode` edit, and so also discarded an operator's edits to the compose files.
+  [`podman-repo-guard.yml`](ansible/roles/ovos_containers/tasks/podman-repo-guard.yml) reads
+  the diff first and the checkout is only forced when nothing else changed.
+- The uninstall called `docker_compose_v2`, which needs compose even for `state: absent`.
+  Both teardown tasks are skipped without compose; the removal by label does the work.
+- The lingering check looked for a file named after the user, but systemd escapes the name
+  (`zoé`). [`podman-linger.yml`](ansible/roles/ovos_containers/tasks/podman-linger.yml) also
+  asks `loginctl`.
+- Verification: BATS cases for the guard (on a real git checkout, both ways) and for logind,
+  and a static one for the two teardown conditions. **Not run:** a podman uninstall.
+- AI: Claude Sonnet 5.5 made the fixes and ran the checks; a maintainer reviews the PR.
+
+## 2026-12-16 — Hold community.general at 12.x
+
+- Renovate proposed community.general 14 (#677), which requires ansible-core 2.19. The
+  installer installs Ansible 10.7 (core 2.17), or 8.7 on Python 3.9. CI stayed green only
+  because Ansible warns about the mismatch and carries on.
+- [`renovate.json`](renovate.json) allows `<13`. Lift it with the move to Ansible 12.
+- Verification: `community_general_is_held_at_12_until_ansible_is_upgraded` in
+  [`code_quality.bats`](tests/bats/code_quality.bats).
+- AI: Claude Sonnet 5.5 made the change and ran the checks; a maintainer reviews the PR.
 
 ## 2026-12-16 — hivemind-docker pinned to the commit with the bitstring cap
 

@@ -7,8 +7,21 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
 - **Open:** `plymouth-quit.service` waits up to 120 s for an `ovos-shell` process while
   plymouth still holds the display
   ([`splash.yml`](ansible/roles/ovos_hardware_mark2/tasks/splash.yml)); not run on a Mark II.
-- **Open:** the uninstall removes every listed boot option, including one that was already
-  in `cmdline.txt` before the splash was installed.
+- **Fixed:** the uninstall restores the boot options and settings recorded before the splash
+  was installed.
+
+## 2026-12-16 — Podman follow-ups from review
+
+- **Fixed:** forced checkout discarding operator edits, compose teardown without compose,
+  lingering check for escaped user names.
+- **Open:** with operator edits in a compose file, a refresh stops on git's "local
+  modifications" message, as it does with Docker; the operator has to resolve it.
+
+## 2026-12-16 — community.general held back
+
+- **Open:** the installer ships Ansible 10.7 (ansible-core 2.17), which keeps
+  community.general on 12.x ([`utils/common.sh`](utils/common.sh) `install_ansible`,
+  [`renovate.json`](renovate.json)).
 
 ## 2026-12-16 — hivemind-docker pinned to a commit
 
