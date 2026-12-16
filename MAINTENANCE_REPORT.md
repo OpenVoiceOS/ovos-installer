@@ -1,6 +1,26 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Create the docker group before adding the installer user to it.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Stop the containers role early when docker is backed by podman.
 
 # Maintenance report
+
+## 2026-12-16 — Detect a podman-backed docker command
+
+- [`install.yml`](ansible/roles/ovos_containers/tasks/install.yml) now fails early
+  when `docker --version` mentions podman (`podman-docker`, or podman symlinked as
+  `docker`). Those pass the existing CLI and Compose checks, so the Docker setup
+  was skipped and the run failed later on the missing `docker` group and
+  `docker.service`.
+- Verification: new case in [`code_quality.bats`](tests/bats/code_quality.bats)
+  (checks the detection and that it runs before the setup and `common.yml`); the
+  detection expression was evaluated with `ansible-playbook` for a podman shim,
+  Docker Engine and a missing command. `ansible-lint` on the role. No install was
+  run on the reporting host.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.5.
+- **Actions Taken:** added the detection and failure tasks and a BATS case.
+- **Oversight:** the maintainer asked for this PR after the reporter's output
+  showed the podman wrapper message; the installer was not run on that host.
 
 ## 2026-12-16 — Create the docker group in the containers role
 

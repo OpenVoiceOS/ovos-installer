@@ -1,6 +1,14 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Create the docker group before adding the installer user to it.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Stop the containers role early when docker is backed by podman.
 
 # Audit
+
+## 2026-12-16 — Podman-backed docker command
+
+- **Fixed:** the containers role stops with a clear message instead of failing on a
+  missing group or `docker.service`. Replaces the "Open" note in the entry below.
+- **Open:** the installer does not install Docker Engine over `podman-docker`; the
+  user has to remove it first. Replacing it automatically needs per-distro handling
+  because the packages may conflict.
 
 ## 2026-12-16 — Docker detected but no docker group
 
