@@ -1,0 +1,26 @@
+---
+# Pins of the installer's own, added to the channel's constraints file after it is cached.
+# That file feeds the install, the copy kept in the virtualenv, pip.conf and
+# PIP_CONSTRAINT, so one block here covers all of them. ovos-releases constraints only
+# name OVOS packages; a third-party release that breaks one of them is pinned here until
+# the package itself is fixed. The block is rewritten on every run, so a refreshed
+# download does not lose it.
+- name: Check the channel's constraints file exists
+  ansible.builtin.stat:
+    path: "{{ ovos_virtualenv_constraints_path }}"
+  register: ovos_virtualenv_constraints_for_pins
+  changed_when: false
+
+- name: Add the installer's own pins to the channel's constraints
+  ansible.builtin.blockinfile:
+    path: "{{ ovos_virtualenv_constraints_path }}"
+    create: false
+    marker: "# {mark} ovos-installer pins"
+    block: |
+      {% for pin in ovos_virtualenv_extra_constraints %}
+      # {{ pin.reason }}
+      {{ pin.requirement }}
+      {% endfor %}
+  when:
+    - ovos_virtualenv_constraints_for_pins.stat.exists | default(false)
+    - ovos_virtualenv_extra_constraints | length > 0

@@ -31,6 +31,49 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
   **Not run:** the actual change of owner from root to the user, which needs root; the
   run on his host will show it.
 
+## 2026-12-16 — Single choices are menus: Enter takes the entry that is highlighted
+
+- A user chose "containers" every time and got a virtualenv install. The method screen
+  was a whiptail radiolist: the cursor starts on the first entry (containers) while the
+  mark sits on virtualenv, and Enter returns the marked entry, never the highlighted one.
+  Only Space moves the mark, and nothing on the screen says so. Measured with the real
+  whiptail in a pseudo terminal: highlighted containers + Enter returned `virtualenv`;
+  Space then Enter returned `containers`.
+- [`tui_whiptail_radiolist_as_menu`](tui/dialogs.sh) turns every `--radiolist` the screens
+  build into a `--menu` just before whiptail runs, with `--default-item` on the entry that
+  was ON, so the cursor starts there and Enter takes whatever is highlighted. Screens
+  (method, channel, profile, speech, tuning, language, the yes/no style ones) are unchanged
+  and still answer with the same tag. Measured: Enter keeps the default, Up+Enter returns
+  containers, Up Down Up Enter returns containers.
+- Tests: two walks through the real whiptail
+  ([`tui_whiptail.bats`](tests/bats/tui_whiptail.bats)): Up+Enter on the methods screen ends
+  with `method=containers`, Enter alone with `virtualenv`; the first fails with the
+  conversion switched off. The stub whiptail of the other TUI tests turns a menu call back
+  into the radiolist those tests describe ([`whiptail_menu.bash`](tests/bats/whiptail_menu.bash)).
+
+## 2026-12-16 — bitstring 5 breaks hivemind installs
+
+- A virtualenv install of a HiveMind profile failed at "Read the HiveMind clients from the
+  hub database" (`hivemind-core export-clients`) with
+  `ImportError: cannot import name 'BitStream' from 'bitstring'`. `hivemind-bus-client`
+  0.4.4, the latest release, asks for `bitstring>=4.1.1` with no upper bound and imports
+  `BitStream`, which `bitstring` 5.0.0 removed (measured: every 4.x has it, 5.0.0 does not).
+- [`constraints-pins.yml`](ansible/roles/ovos_virtualenv/tasks/constraints-pins.yml) adds
+  `bitstring<5` (list `ovos_virtualenv_extra_constraints`) to the cached channel constraints
+  file, which feeds the install, the copy kept in the virtualenv, `pip.conf` and
+  `PIP_CONSTRAINT`. ovos-releases constraints only name OVOS packages, so the pin lives
+  here. Upstream is fixed from `hivemind_bus_client` 1.2.11a2
+  (JarbasHiveMind/hivemind-websocket-client#310, bitstring 4 and 5), but the testing and
+  stable channels still resolve 0.4.4; hivemind-docker#91 caps `bitstring<5` in its images
+  for the same reason. The pin can go once every channel resolves a client with #310.
+- Verification: `uv pip compile hivemind-bus-client==0.4.4` with the testing channel
+  constraints resolves `bitstring==5.0.0` without the pin and `4.4.0` with it.
+  [`virtualenv_pins.bats`](tests/bats/virtualenv_pins.bats) runs the real task on a
+  constraints file (pin added, a second run and a refreshed download end with one block, no
+  file is created, no pins leaves the file alone); changing the pin to `<6` fails it.
+  **Not run:** a full HiveMind install. The containers method is not covered: the images
+  are built from their own Dockerfiles.
+
 ## 2026-12-16 — Rootless podman for the containers method
 
 - New [`runtime-select.yml`](ansible/roles/ovos_containers/tasks/runtime-select.yml)

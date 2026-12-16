@@ -24,7 +24,14 @@ import termios
 import time
 
 ESCAPE_SEQUENCE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][B0]|\x1b\[[0-9;]*t|\x1b[>=]")
-KEYS = {"enter": b"\r", "tab": b"\t", "esc": b"\x1b", "space": b" "}
+KEYS = {
+    "enter": b"\r",
+    "tab": b"\t",
+    "esc": b"\x1b",
+    "space": b" ",
+    "up": b"\x1b[A",
+    "down": b"\x1b[B",
+}
 
 # Every screen the walk can land on, longest first so that "Usage Metrics" is
 # not reported as "Metrics".
@@ -94,8 +101,10 @@ def main():
             print(f"{step}\t{last_title(screen)}")
 
         screen += read_for(fd, 1.5)
-        if "REACHED_END" in screen:
-            print("end\tREACHED_END")
+        reached = re.search(r"REACHED_END( method=\S*)?", screen)
+        if reached:
+            # What the walk chose is on the same line when the harness prints it.
+            print("end\tREACHED_END" + (reached.group(1) or ""))
     finally:
         try:
             os.kill(pid, signal.SIGKILL)
