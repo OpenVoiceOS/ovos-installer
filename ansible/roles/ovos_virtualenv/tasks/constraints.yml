@@ -32,6 +32,9 @@
     mode: "0644"
   when: ovos_virtualenv_constraints_refresh_required | bool
 
+- name: Include constraints-pins.yml
+  ansible.builtin.import_tasks: constraints-pins.yml
+
 # Read back rather than trust the download: in check mode get_url writes
 # nothing, and a cached file from a previous run is just as authoritative.
 - name: Read OVOS constraints for the fann2 build decision
