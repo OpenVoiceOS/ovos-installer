@@ -48,7 +48,10 @@ PY
 }
 
 function teardown() {
-    [ -n "${T:-}" ] && rm -rf "$T"
+    # An if: a skipped setup leaves T unset, and teardown must still succeed.
+    if [ -n "${T:-}" ]; then
+        rm -rf "$T"
+    fi
 }
 
 # play <install|uninstall>
