@@ -949,10 +949,9 @@ EOF
     export UPDATE
 
     function dpkg-query() {
-        if [[ "$1" == "git" ]]; then
+        # The package name is the last argument, after -W and -f.
+        if [[ "${@: -1}" == "git" ]]; then
             echo "install ok installed"
-        elif [[ "$1" == "curl" ]]; then
-            echo ""
         fi
     }
     function sudo() {
@@ -960,13 +959,15 @@ EOF
         "$@"
     }
     function apt() {
-        # Mock apt install
-        return 0
+        echo "apt $*"
     }
     export -f dpkg-query sudo apt
 
     run apt_ensure "git" "curl"
     assert_success
+    assert_line --regexp '^apt install .* curl$'
+    refute_line --regexp '^apt install .* git( |$)'
+
     unset -f dpkg-query sudo apt
     unset UPDATE
 }

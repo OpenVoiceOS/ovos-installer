@@ -6,6 +6,6 @@ Ten proces dostrajania ma na celu zwiększenie wydajności, zmniejszenie wykorzy
 
 Włączyć dostrajanie dla Raspberry Pi (zalecane)?
 "
-TITLE="Instalacja Open Voice OS - Strojenie"
+TITLE="Instalacja Open Voice OS - Tuning"
 
 export CONTENT TITLE

@@ -10,7 +10,7 @@ Już prawie skończyłeś, oto podsumowanie wyborów dokonanych podczas instalac
 - Home Assistant:         ${HOMEASSISTANT_SUMMARY_STATE:-}
 - LLM:                    ${LLM_SUMMARY_STATE:-}
 - Mowa:                   ${SPEECH_SUMMARY_STATE:-}
-- Strojenie:              ${TUNING_SUMMARY_STATE:-}
+- Tuning:                 ${TUNING_SUMMARY_STATE:-}
 
 Wybory dokonane podczas instalacji Open Voice OS zostały starannie rozważone, aby dostosować nasz system do Twoich unikalnych potrzeb i preferencji.
 

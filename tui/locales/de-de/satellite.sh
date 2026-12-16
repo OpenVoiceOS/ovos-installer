@@ -6,7 +6,7 @@ content="Durch die Verbindung mit dem HiveMind-Listener erhalten die HiveMind-Sa
 CONTENT_HOST="
 $content
 
-Geben Sie  den DNS oder die IP Adresse des HiveMind Servers ein :
+Geben Sie den DNS oder die IP-Adresse des HiveMind Servers ein:
 "
 
 # Port
@@ -20,14 +20,14 @@ Geben Sie die Portnummer des HiveMind Servers ein:
 CONTENT_KEY="
 $content
 
-Geben Sie den  Zugangsschlüssel des Satelliten für den HiveMind Server ein:
+Geben Sie den Zugangsschlüssel des Satelliten für den HiveMind Server ein:
 "
 
 # Password
 CONTENT_PASSWORD="
 $content
 
-Geben Sie das Passwort des Satelliten für den HiveMind Server  ein:
+Geben Sie das Passwort des Satelliten für den HiveMind Server ein:
 "
 
 TITLE_HOST="Open Voice OS Installation - Satellit 1 von 4"
