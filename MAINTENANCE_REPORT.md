@@ -2,6 +2,16 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
 
 # Maintenance report
 
+## 2026-12-16 — Hold community.general at 12.x
+
+- Renovate proposed community.general 14 (#677), which requires ansible-core 2.19. The
+  installer installs Ansible 10.7 (core 2.17), or 8.7 on Python 3.9. CI stayed green only
+  because Ansible warns about the mismatch and carries on.
+- [`renovate.json`](renovate.json) allows `<13`. Lift it with the move to Ansible 12.
+- Verification: `community_general_is_held_at_12_until_ansible_is_upgraded` in
+  [`code_quality.bats`](tests/bats/code_quality.bats).
+- AI: Claude Sonnet 5.5 made the change and ran the checks; a maintainer reviews the PR.
+
 ## 2026-12-16 — hivemind-docker pinned to the commit with the bitstring cap
 
 - `ovos_installer_hivemind_docker_repo_branch` moves from `v2.1.2` to
