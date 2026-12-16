@@ -1,0 +1,97 @@
+---
+# The kernel driver of the SJ201: it boots the XVF3510, drives the TAS5806, the buttons and
+# the LED ring, and on rev 6 the fan.
+- name: Ensure UART is enabled for SJ201 initialization
+  ansible.builtin.lineinfile:
+    path: "{{ ovos_hardware_mark2_boot_config_path }}"
+    regexp: "^enable_uart="
+    line: "{{ ovos_hardware_mark2_enable_uart_line }}"
+  notify: Set Reboot
+
+- name: Create the XVF3510 firmware directory
+  ansible.builtin.file:
+    path: "{{ ovos_hardware_mark2_firmware_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download the XVF3510 firmware
+  ansible.builtin.get_url:
+    url: "{{ ovos_hardware_mark2_firmware_url }}"
+    dest: "{{ ovos_hardware_mark2_firmware_dir }}/{{ ovos_hardware_mark2_firmware_url | basename }}"
+    checksum: "{{ ovos_hardware_mark2_firmware_checksum }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Clone mycroft-sj201-dkms Git repository
+  ansible.builtin.git:
+    repo: "{{ ovos_hardware_mark2_driver_repo_url }}"
+    dest: "{{ ovos_hardware_mark2_driver_src_path }}"
+    version: "{{ ovos_hardware_mark2_driver_version }}"
+
+# install.sh creates the source directory long before it is done, so only the marker
+# written after it succeeded says the driver is installed, for which board and commit.
+- name: Check for a completely installed SJ201 driver
+  ansible.builtin.stat:
+    path: "{{ ovos_hardware_mark2_driver_marker_path }}"
+  register: ovos_hardware_mark2_driver_installed
+
+- name: Build and install the SJ201 driver
+  when: not ovos_hardware_mark2_driver_installed.stat.exists
+  block:
+    - name: Build the SJ201 device tree overlays
+      ansible.builtin.command:
+        cmd: make {{ ovos_hardware_mark2_driver_overlays[ovos_hardware_mark2_board] | map('regex_replace', '$', '.dtbo') | join(' ') }}
+        chdir: "{{ ovos_hardware_mark2_driver_src_path }}/driver"
+      changed_when: true
+
+    # Installs the DKMS modules, the overlays, the config.txt lines, the udev rule and the
+    # systemd units of the boot stages.
+    - name: Install the SJ201 driver
+      ansible.builtin.command:
+        cmd: sh install.sh {{ ovos_hardware_mark2_board }}
+        chdir: "{{ ovos_hardware_mark2_driver_src_path }}/driver"
+      changed_when: true
+      notify: Set Reboot
+
+    - name: Record that the SJ201 driver is installed
+      ansible.builtin.copy:
+        dest: "{{ ovos_hardware_mark2_driver_marker_path }}"
+        content: ""
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: Install the fan overlay of the retail Mark II
+  when: ovos_hardware_mark2_board == 'rev10'
+  block:
+    - name: Download the fan overlay
+      ansible.builtin.get_url:
+        url: "{{ ovos_hardware_mark2_fan_overlay_url }}"
+        dest: "{{ ovos_hardware_mark2_boot_overlays_dir }}/{{ ovos_hardware_mark2_fan_overlay }}.dtbo"
+        checksum: "{{ ovos_hardware_mark2_fan_overlay_checksum }}"
+        owner: root
+        group: root
+        mode: "0755"
+      notify: Set Reboot
+
+    - name: Enable the fan overlay
+      ansible.builtin.lineinfile:
+        path: "{{ ovos_hardware_mark2_boot_config_path }}"
+        line: "dtoverlay={{ ovos_hardware_mark2_fan_overlay }}"
+      notify: Set Reboot
+
+- name: Include leds-audio.yml
+  ansible.builtin.import_tasks: leds-audio.yml
+
+- name: Add the OVOS user to the gpio group
+  ansible.builtin.user:
+    name: "{{ ovos_installer_user }}"
+    groups: "{{ ovos_hardware_mark2_leds_group }}"
+    append: true
+
+# After the install: a driver that does not build leaves the old one in place.
+- name: Include old-drivers-remove.yml
+  ansible.builtin.import_tasks: old-drivers-remove.yml

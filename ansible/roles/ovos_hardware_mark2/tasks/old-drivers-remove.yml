@@ -1,0 +1,87 @@
+---
+# Removes VocalFusionDriver and its init service, the LED-only version of the SJ201 driver,
+# and each SJ201 overlay that this board does not use. The uninstall uses no overlay, so it
+# removes them all.
+- name: Check for the SJ201 init unit
+  ansible.builtin.stat:
+    path: "{{ ovos_hardware_mark2_sj201_unit_path }}"
+  register: ovos_hardware_mark2_sj201_unit
+
+- name: Stop and disable the SJ201 init unit
+  ansible.builtin.systemd_service:
+    name: "{{ ovos_hardware_mark2_sj201_unit_name }}"
+    enabled: false
+    state: stopped
+    daemon_reload: true
+  failed_when: false
+  when: ovos_hardware_mark2_sj201_unit.stat.exists
+
+- name: Check for the SJ201 unit left in the user scope
+  ansible.builtin.stat:
+    path: "{{ ovos_hardware_mark2_sj201_legacy_user_unit_path }}"
+  register: ovos_hardware_mark2_sj201_legacy_unit
+
+- name: Stop and disable the SJ201 unit left in the user scope
+  become: true
+  become_user: "{{ ovos_installer_user }}"
+  ansible.builtin.systemd_service:
+    name: "{{ ovos_hardware_mark2_sj201_unit_name }}"
+    enabled: false
+    state: stopped
+    scope: user
+    daemon_reload: true
+  environment: "{{ ovos_hardware_mark2_user_bus_environment }}"
+  failed_when: false
+  when: ovos_hardware_mark2_sj201_legacy_unit.stat.exists
+
+- name: Remove the SJ201 init units
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ ovos_hardware_mark2_sj201_unit_path }}"
+    - "{{ ovos_hardware_mark2_sj201_legacy_user_unit_path }}"
+  notify:
+    - Reload Systemd
+    - Reload Systemd User
+
+- name: Find the VocalFusion modules of all kernels
+  ansible.builtin.find:
+    paths: "{{ ovos_hardware_mark2_vocalfusion_modules_dir }}"
+    patterns: "{{ ovos_hardware_mark2_vocalfusion_module_file }}"
+    recurse: true
+    depth: 2
+  register: ovos_hardware_mark2_vocalfusion_modules
+
+- name: Remove the VocalFusion files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ (ovos_hardware_mark2_vocalfusion_modules.files | map(attribute='path') | list) + ovos_hardware_mark2_vocalfusion_paths }}"
+  notify:
+    - Run Depmod
+    - Set Reboot
+
+- name: Remove the files of the LED-only SJ201 driver
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ ovos_hardware_mark2_leds_only_paths }}"
+  notify:
+    - Reload Systemd
+    - Set Reboot
+
+- name: Remove the config lines of unused SJ201 overlays
+  ansible.builtin.lineinfile:
+    path: "{{ ovos_hardware_mark2_boot_config_path }}"
+    regexp: "^dtoverlay={{ item | regex_escape }}$"
+    state: absent
+  loop: "{{ ovos_hardware_mark2_unwanted_overlays }}"
+  notify: Set Reboot
+
+- name: Remove the unused SJ201 overlay files
+  ansible.builtin.file:
+    path: "{{ ovos_hardware_mark2_boot_overlays_dir }}/{{ item }}.dtbo"
+    state: absent
+  loop: "{{ ovos_hardware_mark2_unwanted_overlays }}"
+  notify: Set Reboot

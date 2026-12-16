@@ -1,7 +1,36 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Close review comments left open on older pull requests.
+Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the DevKit to the SJ201 kernel driver.
 
 # Maintenance report
 
+## 2026-12-16 — Mark II and DevKit on the SJ201 kernel driver
+
+- [`driver.yml`](ansible/roles/ovos_hardware_mark2/tasks/driver.yml) installs
+  `mycroft-sj201-dkms`, pinned to 0.3.0a1, for both boards. The kernel boots the XVF3510 and
+  drives the amplifier, the buttons and the LED ring, and the fan of the DevKit. The role no
+  longer builds VocalFusionDriver and has no `sj201.service`, no `~/.venvs/sj201` and no
+  flash script.
+- [`old-drivers-remove.yml`](ansible/roles/ovos_hardware_mark2/tasks/old-drivers-remove.yml)
+  removes the old stack from an existing install after the new driver is installed. The
+  uninstall runs the same file.
+- Both boards and the HiveMind satellite get `ovos-phal-plugin-sj201-leds`. The DevKit loses
+  `ovos-PHAL[mk2dev]`: the kernel owns the I2C controller that its fan plugin wrote to.
+- The same file removes the LED-only version of the driver that #683 installed.
+- `dkms` and `device-tree-compiler` are tracked packages, so the uninstall removes them only if
+  the installer added them.
+- Verification: [`mark2_driver.bats`](tests/bats/mark2_driver.bats) and
+  [`mark2_leds.bats`](tests/bats/mark2_leds.bats) run the real task files; `ansible-lint`.
+- Run on a DevKit (SJ201 rev 6, Debian 13, kernel 6.18) that had the VocalFusionDriver overlays,
+  module file and a `sj201.service` put back: the driver tasks removed them, a repeat run changed
+  nothing, and after a reboot the sound card, the amplifier, the LED ring, the fan control and the
+  buttons were there and the microphone stream ran. **Not run:** the role on a retail Mark II, the
+  complete installer, and the uninstall on a device. A retail Mark II with the same driver commit
+  and overlays, installed by hand, works.
+
+### Transparency Report
+
+- **AI Model**: Claude Opus 5.5 (claude-opus-5-5)
+- **Actions Taken**: Replaced the driver stack, wrote the tests and docs, ran the role on a DevKit.
+- **Oversight**: Opened as a pull request for maintainer review.
 ## 2026-12-16 — SJ201 LED ring: review fixes
 
 - The driver is pinned to `492a40e`, the last LED-only commit. Its `dev` branch has since

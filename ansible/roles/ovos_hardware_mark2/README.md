@@ -1,16 +1,33 @@
 # ovos_hardware_mark2
 
-Setup the VocalFusionDriver kernel module for SJ201 Raspberry Pi HAT running on the Mark II device.
+Sets up a Mark II (SJ201 rev 10) or a DevKit (SJ201 rev 6) on a Raspberry Pi 4.
 
-## LED ring
+## SJ201 driver
 
-On a retail Mark II (SJ201 rev 10) on a Raspberry Pi 4, the role installs the kernel driver for the SJ201 LED ring from
-[leds-sj201-dkms](https://github.com/OpenVoiceOS/leds-sj201-dkms). DKMS builds the module
-again for each kernel update. The role also installs the device tree overlay, the
-udev rule, the boot and shutdown pattern units, and turns the on-board audio off in
-`config.txt`. It adds the OVOS user to the `gpio` group. The role skips the driver on a
-Raspberry Pi 5 and on the DevKit (SJ201 rev 6, LEDs on I2C). A reboot loads the overlay. The `ovos-phal-plugin-sj201-leds` package
-drives the ring from OVOS. The uninstall tasks remove all of these files.
+The role installs the kernel driver of the SJ201 from
+[mycroft-sj201-dkms](https://github.com/OpenVoiceOS/mycroft-sj201-dkms), at a pinned commit.
+DKMS builds the modules again for each kernel update. The kernel drives the whole board, so no
+service has to run at boot:
+
+| Part | Mark II (rev 10) | DevKit (rev 6) |
+| :--- | :--- | :--- |
+| Microphones (XVF3510) and amplifier (TAS5806) | `sj201-rev10` overlay | `sj201-rev6` overlay |
+| Buttons and mute switch | `sj201-rev10` overlay | `sj201-rev6` overlay |
+| LED ring | `sj201-leds` overlay | `sj201-rev6` overlay |
+| Fan | `sj201-rev10-pwm-fan-overlay` from VocalFusionDriver | `sj201-rev6` overlay |
+
+The role does these steps:
+
+- It downloads the XVF3510 firmware to `/lib/firmware/sj201`.
+- It builds the overlays and runs the `install.sh` of the driver, which also installs the udev
+  rule and the units that show the boot stages on the ring.
+- It sets `dtparam=audio=off` in `config.txt`, and the uninstall sets back what was there.
+- It adds the OVOS user to the `gpio` group, which can write to the LED files.
+- It removes VocalFusionDriver, `sj201.service` and the LED-only version of the driver after the
+  new driver is installed. A driver that does not build leaves the old one in place.
+
+`ovos-phal-plugin-sj201-leds` shows the state of OVOS on the ring. The driver needs a system
+that boots from `/boot/firmware`. A reboot loads it.
 
 ## Boot splash
 

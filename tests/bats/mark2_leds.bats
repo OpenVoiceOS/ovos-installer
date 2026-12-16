@@ -95,13 +95,3 @@ YAML
     run cmp "$DIR/config.txt" "$DIR/before"
     assert_success
 }
-
-@test "mark2 leds: the driver is pinned, and only a finished install is skipped" {
-    local role="$TASKS/.."
-    run grep -E "^ovos_hardware_mark2_leds_version: [0-9a-f]{40}$" "$role/defaults/main.yml"
-    assert_success
-    run grep -F '.installed-{{ ovos_hardware_mark2_leds_version }}' "$TASKS/leds.yml"
-    assert_success
-    run grep -F "(ovos_hardware_mark2_boot_config_path | dirname) == '/boot/firmware'" "$TASKS/install.yml"
-    assert_success
-}

@@ -1,13 +1,14 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Close review comments left open on older pull requests.
+Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the DevKit to the SJ201 kernel driver.
 
 # Audit
 
-## 2026-12-16 — SJ201 LED ring driver
+## 2026-12-16 — SJ201 kernel driver
 
-- **Open:** the driver is pinned to the last LED-only commit of `leds-sj201-dkms`
-  ([`leds.yml`](ansible/roles/ovos_hardware_mark2/tasks/leds.yml)). Newer versions also own
-  the audio hardware; taking them means replacing this role's audio setup.
-- **Open:** not run on a Mark II. The DevKit gets no LED plugin.
+- **Fixed:** the uninstall left all VocalFusionDriver overlay files in the overlays directory.
+  The list of their paths had three names without a directory and three paths that ended in a
+  literal `\1`.
+- **Open:** a driver update needs a new commit in `ovos_hardware_mark2_driver_version`
+  ([`defaults/main.yml`](ansible/roles/ovos_hardware_mark2/defaults/main.yml)).
 
 ## 2026-12-16 — Mark II boot splash
 

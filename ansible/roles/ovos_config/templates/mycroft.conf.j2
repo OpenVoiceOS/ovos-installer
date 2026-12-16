@@ -16,7 +16,6 @@
 {% endif %}
 {% set _ovos_is_raspberry_pi_4 = (ovos_installer_raspberrypi | default('')) | regex_search(ovos_installer_raspberry_pi_4_regex) %}
 {% set _ovos_is_mark2_family = _ovos_is_raspberry_pi_4 and ('tas5806' in (ovos_installer_i2c_devices | default([]))) %}
-{% set _ovos_is_devkit = _ovos_is_mark2_family and ('attiny1614' in (ovos_installer_i2c_devices | default([]))) %}
 {# The locale the operator chose applies to every profile. A server runs the
    skills, so it needs the language, the units and the time/date formats as
    much as a desktop does; only the audio, listener and hardware sections
@@ -191,12 +190,7 @@
     },
     "ovos-phal-plugin-ipgeo": {
       "enabled": true
-    }{{ ',' if _ovos_is_devkit else '' }}
-{% if _ovos_is_devkit %}
-    "ovos-PHAL-plugin-mk2-v6-fan-control": {
-      "enabled": true
     }
-{% endif %}
 {% endif %}
   }{% if ovos_installer_usage_telemetry| bool %},
   "open_data": {
