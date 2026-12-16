@@ -1,0 +1,19 @@
+---
+# The ring is driven through the GPIO lines the on-board audio would otherwise use. The
+# marker records that it was on and that the installer turned it off, so the uninstall
+# turns it back on, and leaves alone a config.txt that already had it off.
+- name: Turn off the on-board audio that is on
+  ansible.builtin.replace:
+    path: "{{ ovos_hardware_mark2_boot_config_path }}"
+    regexp: '^dtparam=audio=on[ \t]*$'
+    replace: |-
+      {{ ovos_hardware_mark2_leds_audio_marker }}
+      {{ ovos_hardware_mark2_leds_audio_off_line }}
+  notify: Set Reboot
+
+- name: Turn off the on-board audio
+  ansible.builtin.lineinfile:
+    path: "{{ ovos_hardware_mark2_boot_config_path }}"
+    regexp: "^dtparam=audio="
+    line: "{{ ovos_hardware_mark2_leds_audio_off_line }}"
+  notify: Set Reboot

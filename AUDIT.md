@@ -2,6 +2,12 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
 
 # Audit
 
+## 2026-12-16 — SJ201 LED ring driver
+
+- **Open:** the driver is cloned from the moving `dev` branch of `leds-sj201-dkms` and its
+  `install.sh` runs as root ([`leds.yml`](ansible/roles/ovos_hardware_mark2/tasks/leds.yml)).
+- **Open:** not run on a Mark II. The DevKit gets no LED plugin.
+
 ## 2026-12-16 — hivemind-docker pinned to a commit
 
 - **Open:** the pin is a commit until hivemind-docker releases #91

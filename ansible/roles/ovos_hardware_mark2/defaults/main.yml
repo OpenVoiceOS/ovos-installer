@@ -85,6 +85,7 @@ ovos_hardware_mark2_leds_packages:
 ovos_hardware_mark2_leds_dtbo: sj201-leds.dtbo
 ovos_hardware_mark2_leds_overlay_line: "dtoverlay=sj201-leds"
 ovos_hardware_mark2_leds_audio_off_line: "dtparam=audio=off"
+ovos_hardware_mark2_leds_audio_marker: "# ovos-installer: on-board audio turned off for the SJ201 LED ring"
 ovos_hardware_mark2_leds_group: gpio
 ovos_hardware_mark2_leds_dkms_module: leds-sj201/1.0
 ovos_hardware_mark2_leds_dkms_src_path: /usr/src/leds-sj201-1.0

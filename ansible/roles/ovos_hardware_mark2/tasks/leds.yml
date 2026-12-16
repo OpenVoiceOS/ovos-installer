@@ -38,13 +38,8 @@
       changed_when: true
       notify: Set Reboot
 
-# The ring is driven through the GPIO lines the on-board audio would otherwise use.
-- name: Turn off the on-board audio
-  ansible.builtin.lineinfile:
-    path: "{{ ovos_hardware_mark2_boot_config_path }}"
-    regexp: "^dtparam=audio="
-    line: "{{ ovos_hardware_mark2_leds_audio_off_line }}"
-  notify: Set Reboot
+- name: Include leds-audio.yml
+  ansible.builtin.import_tasks: leds-audio.yml
 
 - name: Add the OVOS user to the gpio group
   ansible.builtin.user:

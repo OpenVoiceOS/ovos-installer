@@ -75,6 +75,9 @@
   loop: "{{ ovos_hardware_mark2_leds_units + ovos_hardware_mark2_leds_stage_units }}"
   failed_when: false
 
+- name: Include leds-audio-restore.yml
+  ansible.builtin.import_tasks: leds-audio-restore.yml
+
 - name: Remove Mark 2 boot config lines
   ansible.builtin.lineinfile:
     path: "{{ ovos_hardware_mark2_boot_config_path }}"

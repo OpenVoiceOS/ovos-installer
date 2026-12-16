@@ -2,6 +2,19 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
 
 # Maintenance report
 
+## 2026-12-16 — SJ201 LED ring: the uninstall gives the on-board audio back
+
+- The LED ring driver needs `dtparam=audio=off`, and nothing turned the audio on again
+  when the installer was removed.
+  [`leds-audio.yml`](ansible/roles/ovos_hardware_mark2/tasks/leds-audio.yml) leaves a marker
+  when it turns off audio that was on, and
+  [`leds-audio-restore.yml`](ansible/roles/ovos_hardware_mark2/tasks/leds-audio-restore.yml)
+  only acts on that marker.
+- Verification: [`mark2_leds.bats`](tests/bats/mark2_leds.bats) runs both task files on a
+  temporary `config.txt` (on, off, on again; second run unchanged; already off stays off).
+  **Not run:** anything on a Mark II.
+- AI: Claude Sonnet 5.5 made the fix and ran the checks; a maintainer reviews the PR.
+
 ## 2026-12-16 — hivemind-docker pinned to the commit with the bitstring cap
 
 - `ovos_installer_hivemind_docker_repo_branch` moves from `v2.1.2` to

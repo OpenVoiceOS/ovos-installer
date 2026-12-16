@@ -1,0 +1,15 @@
+---
+- name: Check for the boot config
+  ansible.builtin.stat:
+    path: "{{ ovos_hardware_mark2_boot_config_path }}"
+  register: ovos_hardware_mark2_leds_audio_config
+
+- name: Turn the on-board audio back on if the installer turned it off
+  ansible.builtin.replace:
+    path: "{{ ovos_hardware_mark2_boot_config_path }}"
+    regexp: >-
+      {{ '(?m)^' ~ (ovos_hardware_mark2_leds_audio_marker | regex_escape)
+         ~ '\n' ~ (ovos_hardware_mark2_leds_audio_off_line | regex_escape) ~ '$' }}
+    replace: dtparam=audio=on
+  when: ovos_hardware_mark2_leds_audio_config.stat.exists
+  notify: Set Reboot
