@@ -72,7 +72,7 @@ ovos_virtualenv_needs_fann2: true
 # Third-party pins the channel constraints do not carry (constraints-pins.yml).
 ovos_virtualenv_extra_constraints:
   - requirement: "bitstring<5"
-    reason: "hivemind-bus-client imports BitStream, which bitstring 5.0.0 removed (ImportError in hivemind-core)"
+    reason: "hivemind-bus-client before 1.2.11a2 (the testing and stable channels still resolve 0.4.4) imports BitStream, which bitstring 5.0.0 removed; same cap as hivemind-docker#91, remove it once every channel has hivemind-websocket-client#310"
 ovos_virtualenv_constraints_url: "https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-{{ ovos_installer_channel }}.txt"
 ovos_virtualenv_constraints_path: "{{ ovos_virtualenv_tmp_dir }}/constraints-{{ ovos_installer_channel }}.txt"
 ovos_virtualenv_constraints_refresh_interval: "{{ ovos_installer_constraints_refresh_interval | default(21600) }}"

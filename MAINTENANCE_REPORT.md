@@ -13,7 +13,10 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
   `bitstring<5` (list `ovos_virtualenv_extra_constraints`) to the cached channel constraints
   file, which feeds the install, the copy kept in the virtualenv, `pip.conf` and
   `PIP_CONSTRAINT`. ovos-releases constraints only name OVOS packages, so the pin lives
-  here until `hivemind-bus-client` is fixed upstream.
+  here. Upstream is fixed from `hivemind_bus_client` 1.2.11a2
+  (JarbasHiveMind/hivemind-websocket-client#310, bitstring 4 and 5), but the testing and
+  stable channels still resolve 0.4.4; hivemind-docker#91 caps `bitstring<5` in its images
+  for the same reason. The pin can go once every channel resolves a client with #310.
 - Verification: `uv pip compile hivemind-bus-client==0.4.4` with the testing channel
   constraints resolves `bitstring==5.0.0` without the pin and `4.4.0` with it.
   [`virtualenv_pins.bats`](tests/bats/virtualenv_pins.bats) runs the real task on a
