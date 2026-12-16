@@ -70,6 +70,26 @@ If a download failed partway through, `REUSE_CACHED_ARTIFACTS=true` makes a
 retry pick up cached artifacts instead of fetching everything again. Conversely,
 setting it to `false` forces a clean-room run when you suspect a bad cache.
 
+## Podman containers are created but never start
+
+The error mentions one of these, usually for one or two containers while the
+others start:
+
+```text
+crun: write to `/proc/sys/net/ipv4/ping_group_range` (are all the IDs mapped in the user namespace?): Invalid argument
+crun: mount 'devpts' to 'dev/pts': Invalid argument
+```
+
+This is [a podman bug](https://github.com/podman-container-tools/podman/issues/29848):
+containers created at the same time over its socket can get a broken user
+mapping. It is fixed in podman 5.8.9 and 6.1.4 (`podman --version` tells you
+which you have).
+
+The installer creates its containers one at a time with podman, so it is not
+affected, and running it again replaces containers that an earlier run created
+and could not start. If you run `docker compose up` yourself on an older podman,
+you can still hit it: update podman, or run the installer again.
+
 ## Homescreen clock stops updating
 
 Check `df -h ~/.local/state/mycroft`. On tuned Linux installations this

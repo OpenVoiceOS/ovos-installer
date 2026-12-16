@@ -1,6 +1,25 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Keep the user's own PATH lines on install and uninstall.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Create podman containers one at a time.
 
 # Maintenance report
+
+## 2026-12-16 — Containers created one at a time on podman
+
+- Rootless podman up to 5.8.8, and 6.0 to 6.1.3, can give containers created in parallel over
+  its socket an ID mapping with only the calling user in it (podman-container-tools/podman#29848),
+  and `docker compose up` creates in parallel. Reported by a user on rootless podman.
+- With podman, [`podman-create.yml`](ansible/roles/ovos_containers/tasks/podman-create.yml) pulls
+  the images and creates each service's container in its own call, and the `up` that follows
+  only starts them. Containers that an earlier run created and never started are replaced.
+  Docker runs the same tasks as before.
+- Verification: `bats tests/bats/podman_serial_create.bats` (11 tests),
+  `containers_runtime.bats`, `ansible-lint`, and runs against rootless podman 5.8.11 with
+  Docker Compose 5.8.1. The race itself was not reproduced locally; it is measured upstream.
+
+### Transparency Report
+
+- **AI Model**: Claude Sonnet 5.5
+- **Actions Taken**: Investigated the upstream issue, wrote the tasks, tests and docs.
+- **Oversight**: Opened as a pull request for maintainer review.
 
 ## 2026-12-16 — The user's PATH lines in the shell init file
 

@@ -1,6 +1,13 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Keep the user's own PATH lines on install and uninstall.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Create podman containers one at a time.
 
 # Audit
+
+## 2026-12-16 — Parallel container creation on podman
+
+- **Fixed:** the installer's own `docker compose up` creating containers in parallel on podman,
+  see [`podman_serial_create.bats`](tests/bats/podman_serial_create.bats).
+- **Open:** a `docker compose up` run by hand on podman before 5.8.9 or 6.1.4 can still hit it,
+  and there is no CI job that installs with podman end to end.
 
 ## 2026-12-16 — Shell init file edits
 

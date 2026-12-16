@@ -1,0 +1,87 @@
+---
+# Rootless podman up to 5.8.8, and 6.0 to 6.1.3, reads /etc/subuid without a lock, so
+# containers created at the same time over its socket can get an ID mapping with only
+# the calling user in it. They are created, and then never start
+# (https://github.com/podman-container-tools/podman/issues/29848).
+# "docker compose up" creates its containers in parallel, and COMPOSE_PARALLEL_LIMIT=1
+# does not change that. So the images are pulled and each service's container is
+# created in its own call here, and the "up" that follows only has to start them.
+#
+# ovos_containers_podman_create_files: the compose files of the "up" that follows.
+# ovos_containers_podman_create_services: its services, or [] for all of them.
+- name: Create the containers one at a time for podman
+  when: not ansible_check_mode
+  become: true
+  become_user: "{{ ovos_installer_user }}"
+  environment:
+    DOCKER_TIMEOUT: "{{ ovos_containers_docker_timeout }}"
+  vars:
+    _docker: >-
+      {{ [ovos_containers_docker_binary, '--host', ovos_containers_docker_host] }}
+    _compose: >-
+      {{ [_docker, 'compose', '--project-name', ovos_containers_compose_project_name,
+          '--project-directory', ovos_containers_composition_directory,
+          ['--file'] | product(ovos_containers_podman_create_files
+          | map('regex_replace', '^', ovos_containers_composition_directory ~ '/')) | list]
+         | flatten }}
+  block:
+    - name: List the services to create
+      ansible.builtin.command:
+        argv: "{{ [_compose, 'config', '--services'] | flatten }}"
+      register: ovos_containers_podman_create_config
+      changed_when: false
+      when: ovos_containers_podman_create_services | length == 0
+
+    - name: Set the services to create
+      ansible.builtin.set_fact:
+        ovos_containers_podman_create_list: >-
+          {{ ovos_containers_podman_create_services
+             if ovos_containers_podman_create_services | length > 0
+             else ovos_containers_podman_create_config.stdout_lines | select | list }}
+
+    # One that was never started may be one the race broke, and "up" would keep it and
+    # fail on it again. It has never run, so there is nothing in it to lose.
+    - name: Look for containers that an earlier run created and never started
+      ansible.builtin.command:
+        argv: >-
+          {{ [_docker, 'ps', '--all', '--quiet',
+              '--filter', 'status=created',
+              '--filter', 'label=com.docker.compose.project=' ~ ovos_containers_compose_project_name,
+              '--filter', 'label=com.docker.compose.service=' ~ item] | flatten }}
+      loop: "{{ ovos_containers_podman_create_list }}"
+      register: ovos_containers_podman_create_leftovers
+      changed_when: false
+
+    - name: Remove the containers that were never started
+      ansible.builtin.command:
+        argv: "{{ [_docker, 'rm', item] | flatten }}"
+      loop: >-
+        {{ ovos_containers_podman_create_leftovers.results
+           | map(attribute='stdout_lines') | select | list }}
+      changed_when: true
+
+    # Before the containers are created: an image pulled by "up" instead would have
+    # "up" recreate its containers, in parallel.
+    - name: Pull the images
+      ansible.builtin.command:
+        argv: >-
+          {{ [_compose, 'pull',
+              ['--policy', 'missing'] if ovos_containers_docker_pull_policy == 'missing' else [],
+              ovos_containers_podman_create_services] | flatten }}
+      register: ovos_containers_podman_create_pull
+      until: ovos_containers_podman_create_pull.rc == 0
+      retries: "{{ ovos_containers_compose_retries | int }}"
+      delay: "{{ ovos_containers_compose_retry_delay | int }}"
+      changed_when: false
+      when: ovos_containers_docker_pull_policy != 'never'
+
+    - name: Create each service's container
+      ansible.builtin.command:
+        argv: "{{ [_compose, 'up', '--no-start', '--no-deps', '--pull', 'never', item] | flatten }}"
+      loop: "{{ ovos_containers_podman_create_list }}"
+      register: ovos_containers_podman_create_result
+      until: ovos_containers_podman_create_result.rc == 0
+      retries: "{{ ovos_containers_compose_retries | int }}"
+      delay: "{{ ovos_containers_compose_retry_delay | int }}"
+      changed_when: >-
+        ovos_containers_podman_create_result.stderr | default('') is search('Created|Recreated')
