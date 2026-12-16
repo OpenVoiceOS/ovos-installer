@@ -15,7 +15,10 @@ Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the Dev
 - `setup.sh --uninstall` runs the uninstall of the role, and
   [`boot.yml`](ansible/roles/ovos_hardware_mark2/tasks/boot.yml) finds the boot directory for it.
 - The role installs the headers of the running kernel, builds the modules before `install.sh`
-  removes the installed ones, and builds them for a newer kernel that waits for the reboot.
+  removes the installed ones, and builds them for a newer kernel that waits for the reboot, if its
+  headers are installed. It removes the old driver directly after `install.sh`.
+- The tests put a stub `systemctl` and `sudo` first in `PATH`, so a run on a desktop does not ask
+  the system manager of the host.
 - Both boards and the HiveMind satellite get `ovos-phal-plugin-sj201-leds`. The DevKit loses
   `ovos-PHAL[mk2dev]`: the kernel owns the I2C controller that its fan plugin wrote to.
 - The same file removes the LED-only version of the driver that #683 installed.

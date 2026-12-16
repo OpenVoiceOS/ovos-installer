@@ -16,6 +16,15 @@ function setup() {
     ROLE="$ROLES/ovos_hardware_mark2"
     DIR="$(mktemp -d)"
     mkdir -p "$DIR/boot/overlays" "$DIR/units" "$DIR/modules/6.1/updates/dkms" "$DIR/home" "$DIR/opt"
+
+    # The tasks stop and reload systemd units. Without these, a run on a desktop asks the
+    # system manager of the host, and each refused password prompt counts to a locked account.
+    mkdir -p "$DIR/bin"
+    printf '%s\n' '#!/bin/sh' "echo \"systemctl \$*\" >>$DIR/systemctl-calls" 'exit 1' >"$DIR/bin/systemctl"
+    printf '%s\n' '#!/bin/sh' 'echo "no sudo in tests" >&2' 'exit 1' >"$DIR/bin/sudo"
+    chmod +x "$DIR/bin/systemctl" "$DIR/bin/sudo"
+    export PATH="$DIR/bin:$PATH"
+    unset DBUS_SESSION_BUS_ADDRESS
 }
 
 function teardown() {
@@ -37,7 +46,7 @@ ovos_installer_uid: 65534
 ovos_installer_user_home: $DIR/home
 ovos_installer_systemd_system_path: $DIR/units
 ovos_hardware_mark2_working_dir: $DIR/opt
-ovos_hardware_mark2_vocalfusion_modules_dir: $DIR/modules
+ovos_hardware_mark2_modules_dir: $DIR/modules
 ovos_hardware_mark2_vocalfusion_paths: ["$DIR/opt/xvf3510-flash", "$DIR/opt/init_tas5806"]
 YAML
     # A role default can be overridden by the caller, as the boot directory is here.
@@ -83,6 +92,9 @@ REMOVE() { printf '    - ansible.builtin.import_tasks: %s/tasks/old-drivers-remo
     run env LC_ALL=C ls "$DIR/boot/overlays"
     assert_output "$(printf '%s\n' sj201-leds.dtbo sj201-rev10-pwm-fan-overlay.dtbo sj201-rev10.dtbo)"
 
+    # The stub took the call, and not the systemctl of the host.
+    run cat "$DIR/systemctl-calls"
+    assert_output "systemctl daemon-reload"
     assert [ ! -e "$DIR/units/sj201.service" ]
     assert [ ! -e "$DIR/opt/xvf3510-flash" ]
     assert [ ! -e "$DIR/modules/6.1/vocalfusion-soundcard.ko" ]
@@ -143,7 +155,7 @@ REMOVE() { printf '    - ansible.builtin.import_tasks: %s/tasks/old-drivers-remo
 @test "mark2 driver: setup.sh --uninstall runs the uninstall of the role, after it finds the boot directory" {
     # The playbook up to the next role, whose tasks need collections.
     sed '/^    - role: ovos_installer$/,$d' "$ROLES/../site.yml" >"$DIR/site.yml"
-    run bash -c "ANSIBLE_ROLES_PATH='$ROLES' ansible-playbook -i localhost, '$DIR/site.yml' --tags uninstall --list-tasks \
+    run bash -c "ANSIBLE_ROLES_PATH='$ROLES' ansible-playbook -i localhost, '$DIR/site.yml' --tags uninstall --list-tasks 2>/dev/null \
         | grep -o -E 'ovos_hardware_mark2 : (Set boot directory fact|Remove the SJ201 driver from DKMS|Remove Mark 2 runtime artifacts)'"
     assert_output "$(printf 'ovos_hardware_mark2 : %s\n' 'Set boot directory fact' \
         'Remove the SJ201 driver from DKMS' 'Remove Mark 2 runtime artifacts')"
@@ -206,11 +218,125 @@ $(REMOVE)"
     assert_output "prepare.yml sanity.yml"
 }
 
-@test "mark2 driver: the old driver goes only after the new one is installed" {
-    local installed removed
-    installed="$(grep -n 'Record that the SJ201 driver is installed' "$ROLE/tasks/driver.yml" | cut -d: -f1)"
-    removed="$(grep -n 'import_tasks: old-drivers-remove.yml' "$ROLE/tasks/driver.yml" | cut -d: -f1)"
-    assert [ "$installed" -lt "$removed" ]
+# Runs the real driver.yml on an old install. The driver is a local repository whose make
+# fails for the kernel in $DIR/broken, and whose install.sh writes what the real one does.
+# Files belong to the user of the test and not to root.
+function run_driver() {
+    local src="$DIR/driver-repo" kernel
+    mkdir -p "$src/driver"
+    for kernel in 6.6.74+rpt-rpi-v8 6.12.47+rpt-rpi-v8 6.18.65+rpt-rpi-v8 6.18.65+rpt-rpi-2712; do
+        mkdir -p "$DIR/modules/$kernel/build"
+        touch "$DIR/modules/$kernel/build/Makefile"
+    done
+    mkdir -p "$DIR/modules/6.18.70+rpt-rpi-v8"
+    if [ ! -d "$src/.git" ]; then
+        printf '%s\n' 'KDIR ?= none' 'modules:' \
+            "	echo \"make \$(notdir \$(patsubst %/build,%,\$(KDIR)))\" >>$DIR/calls" \
+            "	! grep -qxF \"\$(notdir \$(patsubst %/build,%,\$(KDIR)))\" $DIR/broken" \
+            'clean:' '%.dtbo:' '	touch $@' '.PHONY: modules clean' >"$src/driver/Makefile"
+        printf '%s\n' 'set -eu' "echo \"install.sh \$1\" >>$DIR/calls" "mkdir -p $DIR/dkms $DIR/src" \
+            "printf 'dtoverlay=%s\\n' sj201-leds sj201-rev10 >>$DIR/boot/config.txt" >"$src/driver/install.sh"
+        git -C "$src" init -q
+        git -C "$src" add .
+        git -C "$src" -c user.name=t -c user.email=t@example.com commit -q -m x
+    fi
+    printf '%s\n' '#!/bin/sh' "echo \"dkms \$*\" >>$DIR/calls" "exit ${DKMS_STATUS:-0}" >"$DIR/bin/dkms"
+    chmod +x "$DIR/bin/dkms"
+    touch "$DIR/broken" "$DIR/blob"
+    : >"$DIR/calls"
+    local sum
+    sum="sha256:$(sha256sum "$DIR/blob" | cut -d' ' -f1)"
+    cat >"$DIR/extra.yml" <<YAML
+ovos_hardware_mark2_driver_repo_url: $src
+ovos_hardware_mark2_driver_version: $(git -C "$src" rev-parse HEAD)
+ovos_hardware_mark2_driver_dkms_tree: $DIR/dkms
+ovos_hardware_mark2_driver_dkms_src_path: $DIR/src
+ovos_hardware_mark2_firmware_dir: $DIR/firmware
+ovos_hardware_mark2_firmware_url: file://$DIR/blob
+ovos_hardware_mark2_firmware_checksum: $sum
+ovos_hardware_mark2_fan_overlay_url: file://$DIR/blob
+ovos_hardware_mark2_fan_overlay_checksum: $sum
+YAML
+    mkdir -p "$DIR/tasks"
+    cp "$ROLE"/tasks/*.yml "$DIR/tasks/"
+    # The last task needs root.
+    sed -i -e '/^ *\(owner\|group\): root$/d' -e '/^- name: Add the OVOS user to the gpio group/,$d' "$DIR/tasks/driver.yml"
+    run_play "$1" false "    - ansible.builtin.import_tasks: $DIR/tasks/driver.yml
+      vars: { ansible_facts: { kernel: 6.12.47+rpt-rpi-v8 } }"
+}
+
+@test "mark2 driver: a newer kernel gets the driver, an older one and another flavour do not" {
+    old_install
+    run_driver '["tas5806"]'
+    assert_success
+    assert_output --partial "Kernel 6.18.70+rpt-rpi-v8 has no headers"
+    run cat "$DIR/calls"
+    assert_output "$(printf '%s\n' 'make 6.12.47+rpt-rpi-v8' 'make 6.18.65+rpt-rpi-v8' 'install.sh rev10' \
+        'dkms install leds-sj201/1.0 -k 6.18.65+rpt-rpi-v8')"
+    run grep -E '^dtoverlay=sj201(-buttons-overlay)?$' "$DIR/boot/config.txt"
+    assert_failure
+}
+
+@test "mark2 driver: a driver that does not build for the next kernel changes nothing" {
+    local kernel before
+    for kernel in 6.12.47+rpt-rpi-v8 6.18.65+rpt-rpi-v8; do
+        old_install
+        echo "$kernel" >"$DIR/broken"
+        before="$(grep '^dtoverlay=' "$DIR/boot/config.txt")"
+        run_driver '["tas5806"]'
+        assert_failure
+        run grep install "$DIR/calls"
+        assert_failure
+        run grep '^dtoverlay=' "$DIR/boot/config.txt"
+        assert_output "$before"
+        assert [ -e "$DIR/units/sj201.service" ]
+        assert [ -e "$DIR/modules/6.1/vocalfusion-soundcard.ko" ]
+    done
+}
+
+@test "mark2 driver: no two drivers are left when the modules for a newer kernel do not install" {
+    old_install
+    DKMS_STATUS=1 run_driver '["tas5806"]'
+    assert_failure
+    run grep -E '^dtoverlay=sj201(-buttons-overlay)?$' "$DIR/boot/config.txt"
+    assert_failure
+    assert [ ! -e "$DIR/units/sj201.service" ]
+}
+
+@test "mark2 driver: an installed driver is left alone, and installed again without its DKMS module" {
+    old_install
+    run_driver '["tas5806"]'
+    assert_success
+    run_driver '["tas5806"]'
+    run grep -c install.sh "$DIR/calls"
+    assert_output 0
+    rmdir "$DIR/dkms"
+    run_driver '["tas5806"]'
+    run grep -c install.sh "$DIR/calls"
+    assert_output 1
+}
+
+@test "mark2 driver: only rev 10 turns the on-board audio off" {
+    old_install
+    run_driver '["attiny1614", "tas5806"]'
+    assert_success
+    run grep '^dtparam=audio' "$DIR/boot/config.txt"
+    assert_failure
+    echo dtparam=audio=on >>"$DIR/boot/config.txt"
+    run_driver '["tas5806"]'
+    assert_success
+    run grep '^dtparam=audio' "$DIR/boot/config.txt"
+    assert_output dtparam=audio=off
+}
+
+@test "mark2 driver: the headers of the running kernel are installed" {
+    run_play '["tas5806"]' false "    - ansible.builtin.copy:
+        content: \"{{ ovos_hardware_mark2_kernel_headers_packages | join(' ') }}\"
+        dest: $DIR/packages
+      vars: { ansible_facts: { kernel: 6.12.47+rpt-rpi-v8, distribution: Debian, distribution_major_version: '13' } }"
+    assert_success
+    run cat "$DIR/packages"
+    assert_output "linux-headers-rpi-v8 linux-headers-6.12.47+rpt-rpi-v8 dkms device-tree-compiler"
 }
 
 @test "mark2 driver: the uninstall runs dkms before it can remove the dkms package" {

@@ -47,7 +47,7 @@
 
 - name: Find the VocalFusion modules of all kernels
   ansible.builtin.find:
-    paths: "{{ ovos_hardware_mark2_vocalfusion_modules_dir }}"
+    paths: "{{ ovos_hardware_mark2_modules_dir }}"
     patterns: "{{ ovos_hardware_mark2_vocalfusion_module_file }}"
     recurse: true
     depth: 2

@@ -93,7 +93,7 @@ ovos_hardware_mark2_vocalfusion_overlays:
   - sj201-buttons-overlay-pi5
   - sj201-rev10-pwm-fan-overlay-pi5
 ovos_hardware_mark2_vocalfusion_module_file: vocalfusion-soundcard.ko
-ovos_hardware_mark2_vocalfusion_modules_dir: /lib/modules
+ovos_hardware_mark2_modules_dir: /lib/modules
 ovos_hardware_mark2_vocalfusion_paths:
   - /usr/src/vocalfusion
   - /etc/modules-load.d/vocalfusion.conf

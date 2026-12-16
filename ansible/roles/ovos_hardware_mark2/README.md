@@ -24,7 +24,8 @@ The role does these steps:
 - It builds the modules and the overlays. Then it runs the `install.sh` of the driver, which also
   installs the udev rule and the units that show the boot stages on the ring. A driver that does
   not build leaves the old one in place.
-- It builds the modules for a newer kernel that waits for the reboot.
+- It does the same for a newer kernel that waits for the reboot, if its headers are installed. It
+  names each newer kernel that gets no driver: run the installer again after a boot into it.
 - On rev 10 it sets `dtparam=audio=off` in `config.txt`, and the uninstall sets back what was there.
 - It adds the OVOS user to the `gpio` group, which can write to the LED files.
 - It removes VocalFusionDriver, `sj201.service` and the LED-only version of the driver after the
