@@ -1,0 +1,39 @@
+---
+# Podman patches "userns_mode" in the cloned compose files (podman-userns.yml), and git
+# refuses to update a modified checkout, so the clone may discard that one edit. Anything
+# else changed in there is the operator's, and is not the installer's to throw away.
+- name: Read what was changed in the container repositories
+  ansible.builtin.command:
+    argv:
+      - git
+      - -C
+      - "{{ ovos_containers_working_directory }}/{{ item.dest }}"
+      - diff
+      - HEAD
+      - --no-color
+      - --no-ext-diff
+      - --unified=0
+  register: ovos_containers_repo_local_diffs
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  loop: "{{ ovos_containers_repo_definitions }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  when: item.state | bool
+
+- name: Note the repositories with changes that are not the installer's
+  vars:
+    _foreign_lines: >-
+      {{ (item.stdout | default('')).splitlines()
+         | select('match', '[+-]')
+         | reject('match', '([+]{3}|-{3}) ([ab]/|/dev/null)')
+         | reject('match', '[+-][ \t]*userns_mode:[ \t]*"?keep-id')
+         | list }}
+  ansible.builtin.set_fact:
+    ovos_containers_repo_operator_edited: >-
+      {{ ovos_containers_repo_operator_edited | default([])
+         + ([item.item.dest] if _foreign_lines | length > 0 else []) }}
+  loop: "{{ ovos_containers_repo_local_diffs.results }}"
+  loop_control:
+    label: "{{ item.item.dest }}"

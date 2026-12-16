@@ -383,8 +383,10 @@ YAML
 }
 
 @test "containers runtime: rootless podman needs lingering, a live bus is not enough" {
+    printf '#!/bin/sh\necho no\n' >"$STUBS/loginctl"
+    chmod +x "$STUBS/loginctl"
     run_tasks podman-linger.yml ovos_containers_linger_state.stat.exists \
-        '"ovos_containers_linger_path": "'"$STUBS"'/no-such-linger-file", "ovos_installer_user": "zoé"'
+        '"ovos_containers_loginctl_binary": "'"$STUBS"'/loginctl", "ovos_containers_linger_path": "'"$STUBS"'/no-such-linger-file", "ovos_installer_user": "zoé"'
     assert_failure
     assert_output --partial "Lingering is not enabled for user zoé"
 
@@ -392,6 +394,42 @@ YAML
     run_tasks podman-linger.yml ovos_containers_linger_state.stat.exists \
         '"ovos_containers_linger_path": "'"$STUBS"'/linger-zoe"'
     assert_success
+}
+
+# systemd names the linger file "zo\303\251" for zoé, so the plain path does not exist.
+@test "containers runtime: lingering that logind reports counts, whatever the file is called" {
+    printf '#!/bin/sh\necho yes\n' >"$STUBS/loginctl"
+    chmod +x "$STUBS/loginctl"
+    run_tasks podman-linger.yml "'done'" \
+        '"ovos_containers_loginctl_binary": "'"$STUBS"'/loginctl", "ovos_containers_linger_path": "'"$STUBS"'/no-such-linger-file", "ovos_installer_user": "zoé"'
+    assert_success
+}
+
+# A compose file checked out by git, patched the way podman-userns.yml patches it.
+function patched_repo() {
+    local repo="$STUBS/work/ovos-docker"
+    mkdir -p "$repo"
+    printf 'services:\n  bus:\n    image: bus\n    userns_mode: keep-id\n' >"$repo/docker-compose.yml"
+    git -C "$repo" init -q
+    git -C "$repo" add .
+    git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -qm init
+    printf 'services:\n  bus:\n    image: %s\n    userns_mode: "keep-id:uid=${OVOS_USER_UID:-1000},gid=${OVOS_USER_GID:-1000}"\n' "$1" >"$repo/docker-compose.yml"
+}
+
+@test "containers runtime: the installer's own compose patch may be discarded" {
+    patched_repo bus
+    run_tasks podman-repo-guard.yml "'EDITED=' ~ (ovos_containers_repo_operator_edited | join(',')) ~ '.'" \
+        '"ovos_containers_working_directory": "'"$STUBS"'/work", "ovos_containers_repo_definitions": [{"dest": "ovos-docker", "state": true}]'
+    assert_success
+    assert_output --partial "EDITED=."
+}
+
+@test "containers runtime: an operator's edit to a compose file is not discarded" {
+    patched_repo my-own-bus
+    run_tasks podman-repo-guard.yml "'EDITED=' ~ (ovos_containers_repo_operator_edited | join(',')) ~ '.'" \
+        '"ovos_containers_working_directory": "'"$STUBS"'/work", "ovos_containers_repo_definitions": [{"dest": "ovos-docker", "state": true}]'
+    assert_success
+    assert_output --partial "EDITED=ovos-docker."
 }
 
 # "systemctl --user cat" prints the vendor unit and then every drop-in, ours included:

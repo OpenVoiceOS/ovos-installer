@@ -5796,6 +5796,16 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
     assert_success
 }
 
+@test "containers_uninstall_skips_the_compose_teardown_without_compose" {
+    local file="ansible/roles/ovos_containers/tasks/uninstall.yml"
+    local stack
+
+    for stack in OVOS HiveMind; do
+        run bash -c "awk '/name: Remove docker-compose $stack stack/{on=1; next} on && /^- name:/{exit} on' '$file' | grep -F 'ovos_containers_docker_compose_cli.rc | default(0)) == 0'"
+        assert_success
+    done
+}
+
 @test "containers_podman_patches_the_compose_files_and_lets_the_clone_discard_it" {
     run grep -F "podman-userns.yml" ansible/roles/ovos_containers/tasks/composer.yml
     assert_success
