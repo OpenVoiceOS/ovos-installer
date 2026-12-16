@@ -244,8 +244,8 @@ function run_driver() {
     chmod +x "$DIR/bin/dkms"
     touch "$DIR/broken" "$DIR/blob"
     : >"$DIR/calls"
-    local sum
-    sum="sha256:$(sha256sum "$DIR/blob" | cut -d' ' -f1)"
+    # Of an empty file.
+    local sum=sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
     cat >"$DIR/extra.yml" <<YAML
 ovos_hardware_mark2_driver_repo_url: $src
 ovos_hardware_mark2_driver_version: $(git -C "$src" rev-parse HEAD)
@@ -260,7 +260,8 @@ YAML
     mkdir -p "$DIR/tasks"
     cp "$ROLE"/tasks/*.yml "$DIR/tasks/"
     # The last task needs root.
-    sed -i -e '/^ *\(owner\|group\): root$/d' -e '/^- name: Add the OVOS user to the gpio group/,$d' "$DIR/tasks/driver.yml"
+    sed -E -e '/^ *(owner|group): root$/d' -e '/^- name: Add the OVOS user to the gpio group/,$d' \
+        "$ROLE/tasks/driver.yml" >"$DIR/tasks/driver.yml"
     run_play "$1" false "    - ansible.builtin.import_tasks: $DIR/tasks/driver.yml
       vars: { ansible_facts: { kernel: 6.12.47+rpt-rpi-v8 } }"
 }
