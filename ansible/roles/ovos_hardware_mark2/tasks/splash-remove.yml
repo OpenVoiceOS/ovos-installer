@@ -54,12 +54,6 @@
   when: ovos_hardware_mark2_splash_boot_files.results[1].stat.exists
   notify: Set Reboot
 
-- name: Remove the OVOS Plymouth theme
-  ansible.builtin.file:
-    path: "{{ ovos_hardware_mark2_splash_theme_dir }}"
-    state: absent
-  register: ovos_hardware_mark2_splash_theme_removed
-
 - name: Find the Plymouth tool
   ansible.builtin.command: which plymouth-set-default-theme
   register: ovos_hardware_mark2_splash_tool
@@ -81,3 +75,11 @@
     - ovos_hardware_mark2_splash_tool.rc == 0
     - ovos_hardware_mark2_splash_current_theme.stdout | trim == ovos_hardware_mark2_splash_theme
   notify: Set Reboot
+
+# Last: plymouth-set-default-theme answers with a fallback for a theme whose files are
+# gone, so deleting first would skip the reset above. It is also what says the splash is
+# installed, so a removal that failed half way is tried again.
+- name: Remove the OVOS Plymouth theme
+  ansible.builtin.file:
+    path: "{{ ovos_hardware_mark2_splash_theme_dir }}"
+    state: absent

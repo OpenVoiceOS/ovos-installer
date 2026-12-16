@@ -127,6 +127,15 @@
         - Reload Systemd
         - Set Reboot
 
+# Only where the splash was installed: "quiet splash" and the tty1 login prompt are
+# otherwise the owner's own settings.
+- name: Check for an installed splash
+  ansible.builtin.stat:
+    path: "{{ ovos_hardware_mark2_splash_theme_dir }}"
+  register: ovos_hardware_mark2_splash_installed
+
 - name: Remove the Plymouth boot and shutdown splash
   ansible.builtin.include_tasks: splash-remove.yml
-  when: not (ovos_hardware_mark2_splash_enabled | bool and ovos_hardware_mark2_splash_gui | bool)
+  when:
+    - not (ovos_hardware_mark2_splash_enabled | bool and ovos_hardware_mark2_splash_gui | bool)
+    - ovos_hardware_mark2_splash_installed.stat.exists

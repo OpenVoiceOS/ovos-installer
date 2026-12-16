@@ -62,8 +62,14 @@
   environment: "{{ ovos_hardware_mark2_user_bus_environment }}"
   failed_when: false
 
+- name: Check for an installed splash
+  ansible.builtin.stat:
+    path: "{{ ovos_hardware_mark2_splash_theme_dir }}"
+  register: ovos_hardware_mark2_splash_installed
+
 - name: Remove the Plymouth boot and shutdown splash
   ansible.builtin.include_tasks: splash-remove.yml
+  when: ovos_hardware_mark2_splash_installed.stat.exists
 
 - name: Remove Mark 2 boot config lines
   ansible.builtin.lineinfile:

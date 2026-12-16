@@ -2,6 +2,18 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
 
 # Maintenance report
 
+## 2026-12-16 — Mark II boot splash: revert only what was installed
+
+- The revert ran on every install without the GUI, so it would strip `quiet splash` from
+  `cmdline.txt` and re-enable the tty1 login on a Mark II that never had the splash. It now
+  runs only when the OVOS theme is there.
+- The revert deleted the theme before asking `plymouth-set-default-theme` which theme is
+  set. The tool answers with a fallback for a theme whose files are gone, so the reset and
+  the initramfs rebuild were skipped. The theme is now deleted last.
+- Verification: [`mark2_splash.bats`](tests/bats/mark2_splash.bats) runs the real task files
+  for both cases. **Not run:** anything on a Mark II.
+- AI: Claude Sonnet 5.5 made the fixes and ran the checks; a maintainer reviews the PR.
+
 ## 2026-12-16 — hivemind-docker pinned to the commit with the bitstring cap
 
 - `ovos_installer_hivemind_docker_repo_branch` moves from `v2.1.2` to

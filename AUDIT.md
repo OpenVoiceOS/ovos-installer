@@ -2,6 +2,14 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
 
 # Audit
 
+## 2026-12-16 — Mark II boot splash
+
+- **Open:** `plymouth-quit.service` waits up to 120 s for an `ovos-shell` process while
+  plymouth still holds the display
+  ([`splash.yml`](ansible/roles/ovos_hardware_mark2/tasks/splash.yml)); not run on a Mark II.
+- **Open:** the uninstall removes every listed boot option, including one that was already
+  in `cmdline.txt` before the splash was installed.
+
 ## 2026-12-16 — hivemind-docker pinned to a commit
 
 - **Open:** the pin is a commit until hivemind-docker releases #91
