@@ -9,6 +9,13 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Create podman containers o
 - **Open:** a `docker compose up` run by hand on podman before 5.8.9 or 6.1.4 can still hit it,
   and there is no CI job that installs with podman end to end.
 
+## 2026-12-16 — Shell init file edits
+
+- **Fixed:** `^PATH` / `^VIRTUAL_ENV` matching the user's own lines, see
+  [`virtualenv_shell_rc.bats`](tests/bats/virtualenv_shell_rc.bats).
+- **Open:** PATH lines that an earlier installer already overwrote or deleted cannot be
+  restored; no backup was kept.
+
 ## 2026-12-16 — Podman follow-ups from review
 
 - **Fixed:** forced checkout discarding operator edits, compose teardown without compose,
