@@ -198,6 +198,56 @@ function tui_whiptail_body_overflows() {
   [ "$rows" -gt "$available" ]
 }
 
+# A whiptail radiolist keeps two positions: the cursor, which starts on the first
+# entry, and the mark, which is the entry that was ON. Enter returns the mark, not
+# the entry under the cursor, so someone who moves to "containers" and presses
+# Enter gets whatever was marked before ("virtualenv"), and sees nothing wrong until
+# the install runs. Only Space moves the mark, and nothing on the screen says so.
+# A menu has no mark: Enter takes the highlighted entry, and --default-item puts the
+# cursor on the entry that was ON, so the screens keep describing their choices as a
+# radiolist (tag, item, ON|OFF) and the answer is the same tag either way.
+# $1 names the argument array, $2 is the index of its list height.
+function tui_whiptail_radiolist_as_menu() {
+  local -n menu_args="$1"
+  local list_height_index="$2"
+  local index=0
+  local radiolist_index=-1
+  local default_tag=""
+  local -a converted=()
+
+  for ((index = 0; index < ${#menu_args[@]}; index++)); do
+    if tui_whiptail_is_value_option "${menu_args[$index]}"; then
+      index=$((index + 1))
+      continue
+    fi
+    if [ "${menu_args[$index]}" == "--radiolist" ]; then
+      radiolist_index="$index"
+      break
+    fi
+  done
+  [ "$radiolist_index" -ge 0 ] || return 0
+
+  local first=$((list_height_index + 1))
+  local remaining=$((${#menu_args[@]} - first))
+  if [ "$remaining" -lt 3 ] || [ $((remaining % 3)) -ne 0 ]; then
+    return 0
+  fi
+
+  converted=("${menu_args[@]:0:$first}")
+  converted[radiolist_index]="--menu"
+  for ((index = first; index < ${#menu_args[@]}; index += 3)); do
+    converted+=("${menu_args[$index]}" "${menu_args[$((index + 1))]}")
+    case "${menu_args[$((index + 2))]}" in
+      [Oo][Nn]) [ -n "$default_tag" ] || default_tag="${menu_args[$index]}" ;;
+    esac
+  done
+
+  if [ -n "$default_tag" ]; then
+    converted=(--default-item "$default_tag" "${converted[@]}")
+  fi
+  menu_args=("${converted[@]}")
+}
+
 # Every dialog carries the same backtitle, so the navigation keys stay on
 # screen whichever step the user is on, and every dialog is fitted to the
 # terminal. TUI_BACKTITLE is set by tui/navigation.sh.
@@ -264,6 +314,15 @@ function tui_whiptail_run() {
         esac
       fi
     fi
+  fi
+
+  # A single choice is made on a menu, where Enter takes the entry that is
+  # highlighted. See tui_whiptail_radiolist_as_menu.
+  # (--scrolltext may have been put in front of the arguments since the indices
+  # were taken, so they are taken again.)
+  if [ "$list_height_index" -ge 0 ] && indices="$(tui_whiptail_size_indices args)"; then
+    read -r -a size_index <<<"$indices"
+    tui_whiptail_radiolist_as_menu args "${size_index[3]}"
   fi
 
   if [ -n "${TUI_BACKTITLE:-}" ]; then

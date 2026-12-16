@@ -4,6 +4,7 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-support/load"
     load "$HOME/shell-testing/test_helper/bats-assert/load"
 
+    load whiptail_menu.bash
     load ../../utils/constants.sh
 
     # TUI defaults used by the scripts
@@ -36,6 +37,7 @@ function setup() {
     # Minimal whiptail stub that validates list arguments and returns a selection.
     whiptail() {
         local args=("$@")
+        whiptail_menu_to_radiolist args
         local j k
         local dialog_type=""
         local dialog_title=""
@@ -1229,6 +1231,7 @@ EOF
 
     whiptail() {
         local args=("$@")
+        whiptail_menu_to_radiolist args
         local j k
         local dialog_type=""
         local dialog_title=""

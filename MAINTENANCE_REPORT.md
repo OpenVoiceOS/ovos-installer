@@ -1,4 +1,4 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for the HiveMind virtualenv install.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user the directories rootless podman looks in.
 
 # Maintenance report
 
@@ -15,6 +15,55 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
   refuses a release tag at or below v2.1.2 (checked: fails on the old pin), and
   `scripts/check_contracts.py` passes offline. **Not run:** a full satellite install.
 - AI: Claude Sonnet 5.5 made the change and ran the checks; a maintainer reviews the PR.
+
+## 2026-12-16 — Podman refuses a ~/.config that is not the user's
+
+- A first run on rootless podman failed on bestouff's host (uid 1005) with
+  `path "/home/ovos/.config" exists and it is not owned by the current user`. The
+  installer creates `~/.config/systemd/user` as root (`ovos_config`, "Create container
+  directories") and the parents come along, so `.config` ended up owned by root or by
+  uid 1000, and nothing gave it back.
+- [`podman-home-ownership.yml`](ansible/roles/ovos_containers/tasks/podman-home-ownership.yml)
+  gives the installer user `.config`, `.config/systemd`, `.config/systemd/user`,
+  `.local` and `.local/share`, before podman starts. Only those directories, not what is
+  inside them, and not on an uninstall.
+- Second failure on the same host: podman could not pull until `/var/tmp` was
+  `chmod 1777`. The installer never touches `/var/tmp`, but podman does: the image content
+  it copies and its temporary authentication file go there, as the user. The install now
+  checks, as the installer user, that it can write to `/var/tmp`
+  ([`podman-tmp-check.yml`](ansible/roles/ovos_containers/tasks/podman-tmp-check.yml)) and
+  stops before anything changes. Review round: the directory checked is the one
+  `podman info` reports (`image_copy_tmp_dir` of `containers.conf`), asked without `TMPDIR`
+  because the socket-activated service that pulls does not inherit it (measured), and after
+  the home directories are fixed because podman answers nothing before; `/var/tmp` only
+  when podman gives no answer, and it must be a directory the user can write to and
+  enter (a writable file or a directory without search permission fails). The message names
+  that directory and a setting that really moves it. The home directories keep their modes
+  (a private `~/.local` stays `0700`); only owners change.
+- Verification: a BATS case runs the task on a temporary home (directories exist, are the
+  user's, files inside are kept) and one checks it runs before the podman socket starts.
+  **Not run:** the actual change of owner from root to the user, which needs root; the
+  run on his host will show it.
+
+## 2026-12-16 — Single choices are menus: Enter takes the entry that is highlighted
+
+- A user chose "containers" every time and got a virtualenv install. The method screen
+  was a whiptail radiolist: the cursor starts on the first entry (containers) while the
+  mark sits on virtualenv, and Enter returns the marked entry, never the highlighted one.
+  Only Space moves the mark, and nothing on the screen says so. Measured with the real
+  whiptail in a pseudo terminal: highlighted containers + Enter returned `virtualenv`;
+  Space then Enter returned `containers`.
+- [`tui_whiptail_radiolist_as_menu`](tui/dialogs.sh) turns every `--radiolist` the screens
+  build into a `--menu` just before whiptail runs, with `--default-item` on the entry that
+  was ON, so the cursor starts there and Enter takes whatever is highlighted. Screens
+  (method, channel, profile, speech, tuning, language, the yes/no style ones) are unchanged
+  and still answer with the same tag. Measured: Enter keeps the default, Up+Enter returns
+  containers, Up Down Up Enter returns containers.
+- Tests: two walks through the real whiptail
+  ([`tui_whiptail.bats`](tests/bats/tui_whiptail.bats)): Up+Enter on the methods screen ends
+  with `method=containers`, Enter alone with `virtualenv`; the first fails with the
+  conversion switched off. The stub whiptail of the other TUI tests turns a menu call back
+  into the radiolist those tests describe ([`whiptail_menu.bash`](tests/bats/whiptail_menu.bash)).
 
 ## 2026-12-16 — bitstring 5 breaks hivemind installs
 

@@ -8,6 +8,7 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-support/load"
     load "$HOME/shell-testing/test_helper/bats-assert/load"
 
+    load whiptail_menu.bash
     load ../../utils/constants.sh
 
     export LOCALE="en-us"
@@ -54,6 +55,7 @@ function setup() {
     # one and with its first option otherwise.
     whiptail() {
         local args=("$@")
+        whiptail_menu_to_radiolist args
         local j
         local dialog_type=""
         local dialog_title=""
@@ -372,6 +374,7 @@ function rendered_titles() {
 
         whiptail() {
             local args=("$@")
+            whiptail_menu_to_radiolist args
             local j title=""
             for ((j = 0; j < ${#args[@]}; j++)); do
                 if [ "${args[$j]}" == "--title" ]; then
@@ -416,6 +419,7 @@ function rendered_titles() {
 
         whiptail() {
             local args=("$@")
+            whiptail_menu_to_radiolist args
             local j title=""
             for ((j = 0; j < ${#args[@]}; j++)); do
                 if [ "${args[$j]}" == "--title" ]; then
@@ -460,6 +464,7 @@ function rendered_titles() {
 
         whiptail() {
             local args=("$@")
+            whiptail_menu_to_radiolist args
             local j title=""
             for ((j = 0; j < ${#args[@]}; j++)); do
                 if [ "${args[$j]}" == "--title" ]; then

@@ -9,6 +9,17 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
   `contracts.yml` run uses `--fail-on-stale`, which compares the pin with the newest
   release tag, so it will report this pin as stale until it moves back to a tag.
 
+## 2026-12-16 — Radiolist Enter returned the marked entry
+
+- **Fixed:** every single-choice screen is shown as a menu, so Enter takes the highlighted
+  entry ([`tui/dialogs.sh`](tui/dialogs.sh) `tui_whiptail_radiolist_as_menu`; walks in
+  [`tui_whiptail.bats`](tests/bats/tui_whiptail.bats)). Before, a user who highlighted
+  "containers" and pressed Enter got a virtualenv install.
+- **Open:** the conversion happens for every `--radiolist` the screens build; a screen that
+  one day needs the radio marks (several marks on view, Space to change) has to use a
+  checklist or opt out. The scenario runs do not go through the TUI, so only the walks
+  above cover the real screen.
+
 ## 2026-12-16 — bitstring 5 breaks hivemind installs
 
 - **Fixed here, upstream already fixed in newer clients:** `hivemind-bus-client` 0.4.4
