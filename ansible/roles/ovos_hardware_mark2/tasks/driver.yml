@@ -32,18 +32,24 @@
     version: "{{ ovos_hardware_mark2_driver_version }}"
 
 # install.sh creates the source directory long before it is done, so only the marker
-# written after it succeeded says the driver is installed, for which board and commit.
+# written after it succeeded says the driver is installed, for which board and commit. An
+# uninstall that stopped midway leaves the marker without the DKMS module.
 - name: Check for a completely installed SJ201 driver
   ansible.builtin.stat:
-    path: "{{ ovos_hardware_mark2_driver_marker_path }}"
+    path: "{{ item }}"
+  loop:
+    - "{{ ovos_hardware_mark2_driver_marker_path }}"
+    - "{{ ovos_hardware_mark2_driver_dkms_tree }}"
   register: ovos_hardware_mark2_driver_installed
 
 - name: Build and install the SJ201 driver
-  when: not ovos_hardware_mark2_driver_installed.stat.exists
+  when: not (ovos_hardware_mark2_driver_installed.results | map(attribute='stat.exists') is all)
   block:
-    - name: Build the SJ201 device tree overlays
+    # install.sh removes the installed version before it builds, so the modules are built
+    # here first: a driver that does not build leaves the old one in place.
+    - name: Build the SJ201 modules and device tree overlays
       ansible.builtin.command:
-        cmd: make {{ ovos_hardware_mark2_driver_overlays[ovos_hardware_mark2_board] | map('regex_replace', '$', '.dtbo') | join(' ') }}
+        cmd: make modules {{ ovos_hardware_mark2_driver_overlays[ovos_hardware_mark2_board] | map('regex_replace', '$', '.dtbo') | join(' ') }}
         chdir: "{{ ovos_hardware_mark2_driver_src_path }}/driver"
       changed_when: true
 
@@ -55,6 +61,23 @@
         chdir: "{{ ovos_hardware_mark2_driver_src_path }}/driver"
       changed_when: true
       notify: Set Reboot
+
+    # install.sh builds for the running kernel and DKMS for each kernel that comes later.
+    # A newer kernel that waits for the reboot is neither.
+    - name: Find the other installed kernels
+      ansible.builtin.find:
+        paths: /lib/modules
+        patterns: "*-{{ ansible_facts.kernel.split('-') | last }}"
+        excludes: "{{ ansible_facts.kernel }}"
+        file_type: directory
+      register: ovos_hardware_mark2_other_kernels
+
+    - name: Build the SJ201 driver for the other installed kernels
+      ansible.builtin.command:
+        cmd: dkms install {{ ovos_hardware_mark2_driver_dkms_module }} -k {{ item }}
+      loop: "{{ ovos_hardware_mark2_other_kernels.files | map(attribute='path') | map('basename') | list }}"
+      when: ('/lib/modules/' ~ item ~ '/build/Makefile') is exists
+      changed_when: true
 
     - name: Record that the SJ201 driver is installed
       ansible.builtin.copy:
@@ -85,6 +108,12 @@
 
 - name: Include leds-audio.yml
   ansible.builtin.import_tasks: leds-audio.yml
+  when: ovos_hardware_mark2_board == 'rev10'
+
+# The ring of rev 6 does not use the GPIO lines of the on-board audio.
+- name: Include leds-audio-restore.yml
+  ansible.builtin.import_tasks: leds-audio-restore.yml
+  when: ovos_hardware_mark2_board == 'rev6'
 
 - name: Add the OVOS user to the gpio group
   ansible.builtin.user:
@@ -92,6 +121,6 @@
     groups: "{{ ovos_hardware_mark2_leds_group }}"
     append: true
 
-# After the install: a driver that does not build leaves the old one in place.
+# After the install, for the same reason.
 - name: Include old-drivers-remove.yml
   ansible.builtin.import_tasks: old-drivers-remove.yml

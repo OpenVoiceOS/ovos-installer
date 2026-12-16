@@ -41,7 +41,8 @@ ovos_hardware_mark2_vocalfusion_modules_dir: $DIR/modules
 ovos_hardware_mark2_vocalfusion_paths: ["$DIR/opt/xvf3510-flash", "$DIR/opt/init_tas5806"]
 YAML
     # A role default can be overridden by the caller, as the boot directory is here.
-    grep -q '^ovos_hardware_mark2_boot_directory:' "$DIR/extra.yml" 2>/dev/null ||
+    [ "${DETECT_BOOT:-false}" = true ] ||
+        grep -q '^ovos_hardware_mark2_boot_directory:' "$DIR/extra.yml" 2>/dev/null ||
         printf 'ovos_hardware_mark2_boot_directory: %s/boot\n' "$DIR" >>"$DIR/extra.yml"
     {
         printf '%s\n' "- hosts: localhost" "  gather_facts: false" \
@@ -137,6 +138,32 @@ REMOVE() { printf '    - ansible.builtin.import_tasks: %s/tasks/old-drivers-remo
         run find "$DIR/units" "$DIR/opt" -name '*sj201*'
         assert_output ""
     done
+}
+
+@test "mark2 driver: setup.sh --uninstall runs the uninstall of the role, after it finds the boot directory" {
+    # The playbook up to the next role, whose tasks need collections.
+    sed '/^    - role: ovos_installer$/,$d' "$ROLES/../site.yml" >"$DIR/site.yml"
+    run bash -c "ANSIBLE_ROLES_PATH='$ROLES' ansible-playbook -i localhost, '$DIR/site.yml' --tags uninstall --list-tasks \
+        | grep -o -E 'ovos_hardware_mark2 : (Set boot directory fact|Remove the SJ201 driver from DKMS|Remove Mark 2 runtime artifacts)'"
+    assert_output "$(printf 'ovos_hardware_mark2 : %s\n' 'Set boot directory fact' \
+        'Remove the SJ201 driver from DKMS' 'Remove Mark 2 runtime artifacts')"
+}
+
+@test "mark2 driver: an uninstall on its own edits /boot/firmware, not /boot" {
+    old_install sj201-leds sj201-rev10
+    mv "$DIR/boot" "$DIR/firmware"
+    mkdir -p "$DIR/boot/overlays"
+    mv "$DIR/firmware" "$DIR/boot/firmware"
+    printf '%s\n' "ovos_installer_boot_default_path: $DIR/boot" \
+        "ovos_installer_boot_firmware_path: $DIR/boot/firmware" >"$DIR/extra.yml"
+    DETECT_BOOT=true run_play '["tas5806"]' true "    - ansible.builtin.import_tasks: $ROLE/tasks/boot.yml
+$(REMOVE)"
+    assert_success
+    run grep '^dtoverlay=sj201' "$DIR/boot/firmware/config.txt"
+    assert_output dtoverlay=sj201-custom
+    run ls "$DIR/boot/firmware/overlays"
+    assert_output ""
+    assert [ ! -e "$DIR/boot/config.txt" ]
 }
 
 @test "mark2 driver: the uninstall knows every boot stage link of the driver" {

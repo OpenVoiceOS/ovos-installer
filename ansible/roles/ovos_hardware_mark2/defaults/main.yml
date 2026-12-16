@@ -3,6 +3,8 @@ ovos_hardware_mark2_eeprom_release: latest
 ovos_hardware_mark2_is_cleaning: "{{ ovos_installer_is_cleaning | default(ovos_installer_cleaning | default(false) | bool) | bool }}"
 ovos_hardware_mark2_kernel_headers_packages:
   - "{{ ovos_hardware_mark2_kernel_headers_package }}"
+  # The metapackage has the headers of the newest kernel only.
+  - "linux-headers-{{ ansible_facts.kernel }}"
   - dkms
   - device-tree-compiler
 ovos_hardware_mark2_package_marker_path: "{{ ovos_installer_package_tracking_dir }}/hardware-mark2.json"
@@ -31,7 +33,7 @@ ovos_hardware_mark2_eeprom_config_path: /etc/default/rpi-eeprom-update
 ovos_hardware_mark2_eeprom_update_cmd: rpi-eeprom-update -a
 # The kernel driver of the whole SJ201 board, 0.3.0a1.
 ovos_hardware_mark2_driver_repo_url: https://github.com/OpenVoiceOS/mycroft-sj201-dkms
-ovos_hardware_mark2_driver_version: 42904a288bbdafb03cfbc4c173cc549f79bae5dc
+ovos_hardware_mark2_driver_version: f00e688f436f232a58c26ae13ec3fdae51d0908c
 ovos_hardware_mark2_driver_src_path: "{{ ovos_hardware_mark2_working_dir }}/mycroft-sj201-dkms"
 ovos_hardware_mark2_driver_dkms_module: leds-sj201/1.0
 ovos_hardware_mark2_driver_dkms_tree: /var/lib/dkms/leds-sj201

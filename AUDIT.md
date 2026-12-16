@@ -4,9 +4,12 @@ Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the Dev
 
 ## 2026-12-16 — SJ201 kernel driver
 
-- **Fixed:** the uninstall left all VocalFusionDriver overlay files in the overlays directory.
-  The list of their paths had three names without a directory and three paths that ended in a
-  literal `\1`.
+- **Fixed:** `setup.sh --uninstall` ran no uninstall task of `ovos_hardware_mark2`, because the role
+  had no `uninstall` tag in [`site.yml`](ansible/site.yml).
+- **Fixed:** the uninstall of the role edited `/boot/config.txt`, because only the install looked
+  for `/boot/firmware`. Its list of overlay files was also wrong.
+- **Open:** `ovos_hardware_mark1` and `ovos_stage_ready` have no `uninstall` tag either.
+- **Open:** a run that fails after the driver install does not ask for the reboot on the next run.
 - **Open:** a driver update needs a new commit in `ovos_hardware_mark2_driver_version`
   ([`defaults/main.yml`](ansible/roles/ovos_hardware_mark2/defaults/main.yml)).
 

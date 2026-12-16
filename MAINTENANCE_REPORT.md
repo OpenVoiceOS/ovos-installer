@@ -12,6 +12,10 @@ Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the Dev
 - [`old-drivers-remove.yml`](ansible/roles/ovos_hardware_mark2/tasks/old-drivers-remove.yml)
   removes the old stack from an existing install after the new driver is installed. The
   uninstall runs the same file.
+- `setup.sh --uninstall` runs the uninstall of the role, and
+  [`boot.yml`](ansible/roles/ovos_hardware_mark2/tasks/boot.yml) finds the boot directory for it.
+- The role installs the headers of the running kernel, builds the modules before `install.sh`
+  removes the installed ones, and builds them for a newer kernel that waits for the reboot.
 - Both boards and the HiveMind satellite get `ovos-phal-plugin-sj201-leds`. The DevKit loses
   `ovos-PHAL[mk2dev]`: the kernel owns the I2C controller that its fan plugin wrote to.
 - The same file removes the LED-only version of the driver that #683 installed.
@@ -22,8 +26,11 @@ Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the Dev
 - Run on a DevKit (SJ201 rev 6, Debian 13, kernel 6.18) that had the VocalFusionDriver overlays,
   module file and a `sj201.service` put back: the driver tasks removed them, a repeat run changed
   nothing, and after a reboot the sound card, the amplifier, the LED ring, the fan control and the
-  buttons were there and the microphone stream ran. **Not run:** the role on a retail Mark II, the
-  complete installer, and the uninstall on a device. A retail Mark II with the same driver commit
+  buttons were there and the microphone stream ran.
+- Run in a Debian 13 container (amd64, real DKMS) with `site.yml` on an install of the old driver
+  and the LED-only driver: a failed build, the upgrade, a repeat run, an install after an
+  interrupted uninstall, and the uninstall. **Not run:** the role on a retail Mark II, the complete
+  installer, and the uninstall on a device. A retail Mark II with the same driver commit
   and overlays, installed by hand, works.
 
 ### Transparency Report
@@ -31,6 +38,7 @@ Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the Dev
 - **AI Model**: Claude Opus 5.5 (claude-opus-5-5)
 - **Actions Taken**: Replaced the driver stack, wrote the tests and docs, ran the role on a DevKit.
 - **Oversight**: Opened as a pull request for maintainer review.
+
 ## 2026-12-16 — SJ201 LED ring: review fixes
 
 - The driver is pinned to `492a40e`, the last LED-only commit. Its `dev` branch has since

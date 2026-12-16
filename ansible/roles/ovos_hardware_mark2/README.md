@@ -18,13 +18,17 @@ service has to run at boot:
 
 The role does these steps:
 
+- It installs the headers of the running kernel. A kernel that is no longer in the package archive
+  stops the role: update the system and reboot first.
 - It downloads the XVF3510 firmware to `/lib/firmware/sj201`.
-- It builds the overlays and runs the `install.sh` of the driver, which also installs the udev
-  rule and the units that show the boot stages on the ring.
-- It sets `dtparam=audio=off` in `config.txt`, and the uninstall sets back what was there.
+- It builds the modules and the overlays. Then it runs the `install.sh` of the driver, which also
+  installs the udev rule and the units that show the boot stages on the ring. A driver that does
+  not build leaves the old one in place.
+- It builds the modules for a newer kernel that waits for the reboot.
+- On rev 10 it sets `dtparam=audio=off` in `config.txt`, and the uninstall sets back what was there.
 - It adds the OVOS user to the `gpio` group, which can write to the LED files.
 - It removes VocalFusionDriver, `sj201.service` and the LED-only version of the driver after the
-  new driver is installed. A driver that does not build leaves the old one in place.
+  new driver is installed.
 
 `ovos-phal-plugin-sj201-leds` shows the state of OVOS on the ring. The driver needs a system
 that boots from `/boot/firmware`. A reboot loads it.
