@@ -1725,13 +1725,21 @@ print('constraint=' + cfg['global']['constraint'])
 }
 
 @test "containers_every_docker_module_task_uses_the_docker_host" {
-    local role="ansible/roles/ovos_containers/tasks"
-    local modules hosts
+    # Every role, not only ovos_containers: ovos_config runs docker_container_exec from
+    # its speech setup, and a task without the endpoint reaches the default Docker socket.
+    local file modules hosts checked=0
 
-    modules=$(grep -h -E "^  community\.docker\.[a-z_0-9]+:$" "$role"/*.yml | wc -l)
-    hosts=$(grep -h -c 'docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"' "$role"/*.yml | awk '{n += $1} END {print n}')
-    [ "$modules" -gt 0 ]
-    [ "$modules" -eq "$hosts" ]
+    for file in ansible/roles/*/tasks/*.yml ansible/roles/*/handlers/*.yml; do
+        modules=$(grep -c -E "^ *community\.docker\.[a-z_0-9]+:$" "$file" || true)
+        [ "$modules" -gt 0 ] || continue
+        hosts=$(grep -c 'docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"' "$file" || true)
+        if [ "$modules" -ne "$hosts" ]; then
+            echo "$file: $modules community.docker tasks, $hosts with docker_host" >&2
+            return 1
+        fi
+        checked=$((checked + modules))
+    done
+    [ "$checked" -ge 18 ]
 }
 
 @test "containers_git_refresh_and_compose_retry_budget_are_configurable" {
@@ -5728,4 +5736,46 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
     [ -n "$select_line" ]
     [ -n "$config_line" ]
     [ "$select_line" -lt "$config_line" ]
+}
+
+@test "containers_setup_passes_the_runtime_settings_only_when_they_are_set" {
+    local block
+
+    # The block of setup.sh that turns the environment into extra vars, run on its own.
+    block="$(sed -n '/^settings_extra_vars=()/,/^# Pass Home Assistant/p' setup.sh | sed '$d')"
+    [ -n "$block" ]
+
+    run bash -c "$block"'; printf "%s\n" "${#settings_extra_vars[@]}"'
+    assert_success
+    assert_output "0"
+
+    run env OVOS_INSTALLER_CONTAINER_RUNTIME=podman OVOS_INSTALLER_MESSAGEBUS_HOST=127.0.0.1 OVOS_INSTALLER_DOCKER_UID_STRICT=true \
+        bash -c "$block"'; printf "%s\n" "${settings_extra_vars[@]}"'
+    assert_success
+    assert_line "ovos_installer_container_runtime=podman"
+    assert_line "ovos_installer_messagebus_host=127.0.0.1"
+    assert_line "ovos_installer_container_docker_uid_strict=true"
+
+    run grep -F -q '"${settings_extra_vars[@]}"' setup.sh
+    assert_success
+}
+
+@test "containers_env_gives_the_message_bus_a_score_podman_may_set" {
+    local template="ansible/roles/ovos_containers/templates/docker/env.j2"
+
+    run grep -F "OVOS_MESSAGEBUS_OOM_SCORE_ADJ={{ env(ovos_containers_podman_oom_score_adj) }}" "$template"
+    assert_success
+    run grep -F "ovos_containers_runtime_selected | default('docker') == 'podman'" "$template"
+    assert_success
+}
+
+@test "containers_podman_enables_restart_fails_loudly_and_covers_unless_stopped" {
+    local file="ansible/roles/ovos_containers/tasks/runtime.yml"
+
+    run bash -c "grep -A8 -F 'name: podman-restart.service' '$file' | grep -F 'failed_when: false'"
+    assert_failure
+    run grep -F "podman-restart-decide.yml" "$file"
+    assert_success
+    run grep -F "restart-policy=unless-stopped" "$file"
+    assert_success
 }

@@ -28,6 +28,10 @@ ovos_containers_runtime: "{{ ovos_installer_container_runtime | default('auto') 
 ovos_containers_image_uid: 1000
 ovos_containers_docker_uid_strict: "{{ ovos_installer_container_docker_uid_strict | default(false) | bool }}"
 ovos_containers_podman_binary: podman
+# The score the compose files give the message bus (OVOS_MESSAGEBUS_OOM_SCORE_ADJ).
+ovos_containers_messagebus_oom_score_adj: -500
+# Where the "podman start" of the boot-time unit looks for containers to bring back.
+ovos_containers_podman_restart_dropin_dir: "{{ ovos_installer_user_home }}/.config/systemd/user/podman-restart.service.d"
 ovos_containers_podman_socket: "{{ ovos_containers_xdg_runtime_dir }}/podman/podman.sock"
 ovos_containers_podman_socket_timeout: 20
 ovos_containers_user_bus_environment:

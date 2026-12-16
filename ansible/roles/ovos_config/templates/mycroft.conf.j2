@@ -163,7 +163,7 @@
 {% endfor %}
 {% endif %}
   "websocket": {
-    "host": "{{ '0.0.0.0' if ovos_installer_method == "containers" else '127.0.0.1' }}",
+    "host": "{{ ovos_config_messagebus_host }}",
     "max_msg_size": 25
   },
 {% if _ovos_is_mark2_family %}

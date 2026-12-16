@@ -39,6 +39,31 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method 
   is not an option: measured on a built image, `/home/ovos` is mode 0700. CI: cases in
   `tests/bats/containers_runtime.bats`, and one on a real Docker Engine (skipped on a
   podman shim or uid 1000) showing uid 1000 cannot open another user's 0700 directory.
+- bestouff's review of e01b38cac:
+  - **Endpoint in other roles:** `ovos_config/tasks/speech.yml` ran `docker_container_exec`
+    without `docker_host`, so local speech setup went to the default Docker socket and
+    its suppressed failure fell back to public speech. It passes the endpoint now, and
+    `containers_every_docker_module_task_uses_the_docker_host` scans every role.
+  - **Restart at boot:** `podman-restart.service` of podman 4.3 to 5.7 starts only
+    `restart-policy=always`; 5.8 uses `should-start-on-boot=true` (checked in upstream
+    tags v4.3.1 to v5.8.0). The compose files use `unless-stopped`, so most hosts
+    (Ubuntu 24.04 has 4.9, Debian 13 has 5.4) did not get the containers back. The unit
+    is read after enabling it, a missing unit stops the install, and an older one gets a
+    drop-in (`10-ovos-unless-stopped.conf`) with both filters. Measured on podman 5.8:
+    `restart-policy=always` selects only the `always` container,
+    `restart-policy=unless-stopped` the other. **Not run:** an actual reboot.
+  - **OOM score:** the compose files give the message bus `oom_score_adj: -500`
+    (`OVOS_MESSAGEBUS_OOM_SCORE_ADJ`, OpenVoiceOS/ovos-docker#215). The installer sets it
+    to the score of the user's systemd manager under podman. **Not reproduced here:** on
+    this laptop -500 works through the real `podman.socket` (manager score 100); the
+    kernel rule that a process cannot go below its parent's is why it fails on his host.
+  - **Bus binding:** `ovos_installer_messagebus_host` (env `OVOS_INSTALLER_MESSAGEBUS_HOST`)
+    sets where the bus listens; the default is unchanged. `setup.sh` passes this and
+    `OVOS_INSTALLER_CONTAINER_RUNTIME` only when set: before, there was no way to set the
+    runtime from the wizard at all.
+  - **Not done:** running the whole OVOS stack under a non-1000 uid with the companion
+    mapping, a reboot without login, and an uninstall with unrelated containers around.
+    That needs the real images and a host; the checks above are decisions and mechanisms.
 - Verification: measured on this laptop (podman 5.8, compose 5.8) with a throwaway
   rootless API socket: `docker compose ps`, `docker_host_info` (with the uninstall's
   flags), `docker_compose_v2` up and down with the `x-podman` keys, and

@@ -152,13 +152,14 @@ function evaluate_defaults() {
   tasks:
     - name: Say what the defaults resolve to
       ansible.builtin.debug:
-        msg: "OWNER={{ ovos_config_container_dir_owner }}:{{ ovos_config_container_dir_group }} SOCKET={{ ovos_containers_docker_socket_path }}"
+        msg: "OWNER={{ ovos_config_container_dir_owner }}:{{ ovos_config_container_dir_group }} SOCKET={{ ovos_containers_docker_socket_path }} HOST={{ ovos_config_messagebus_host }}"
 YAML
     run ansible-playbook -i localhost, -c local "$STUBS/defaults.yml" -e "{
         \"repo\": \"$PWD\",
         \"ansible_become\": false,
         \"ovos_installer_uid\": 2345,
         \"ovos_installer_gid\": 2346,
+        \"ovos_installer_method\": \"containers\",
         $1
     }"
 }
@@ -190,7 +191,7 @@ YAML
     assert_success
     assert_output --partial "WARNING: Docker Engine runs the OVOS images as uid 1000"
     assert_output --partial "uid 2345"
-    assert_output --partial "ovos_installer_container_runtime=podman"
+    assert_output --partial "OVOS_INSTALLER_CONTAINER_RUNTIME=podman"
     assert_output --partial "RUNTIME=docker"
 }
 
@@ -242,4 +243,79 @@ YAML
     rm -rf "$dir"
     assert_failure
     assert_output --partial "Permission denied"
+}
+
+# run_tasks FILE JSON: play one task file of the role with these variables.
+function run_tasks() {
+    cat >"$STUBS/one.yml" <<YAML
+- hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Run the task file
+      ansible.builtin.include_role:
+        name: ovos_containers
+        tasks_from: $1
+    - name: Say what it decided
+      ansible.builtin.debug:
+        msg: "{{ $2 }}"
+YAML
+    run ansible-playbook -i localhost, -c local "$STUBS/one.yml" -e "{\"ansible_become\": false, $3}"
+}
+
+# After a reboot the user manager runs podman-restart.service. Podman 4.3 to 5.7 ship it
+# with "--filter restart-policy=always", which skips the unless-stopped of the compose
+# files; 5.8 and later use should-start-on-boot, which covers both.
+@test "containers runtime: the podman 4.x and 5.0-5.7 restart unit needs a drop-in" {
+    run_tasks podman-restart-decide.yml ovos_containers_podman_restart_dropin_required \
+        '"ovos_containers_podman_restart_unit": "[Service]\nExecStart=/usr/bin/podman start --all --filter restart-policy=always\n"'
+    assert_success
+    assert_output --regexp "msg: true\\b"
+}
+
+@test "containers runtime: the podman 5.8 restart unit already brings unless-stopped back" {
+    run_tasks podman-restart-decide.yml ovos_containers_podman_restart_dropin_required \
+        '"ovos_containers_podman_restart_unit": "[Service]\nExecStart=/usr/bin/podman start --all --filter should-start-on-boot=true\n"'
+    assert_success
+    assert_output --regexp "msg: false\\b"
+}
+
+@test "containers runtime: a missing restart unit stops the install with the reason" {
+    run_tasks podman-restart-decide.yml ovos_containers_podman_restart_dropin_required \
+        '"ovos_containers_podman_restart_unit": "", "ovos_installer_user": "zoé"'
+    assert_failure
+    assert_output --partial "podman-restart.service is not installed for user zoé"
+}
+
+# A container started by rootless podman cannot lower its OOM score below the one of the
+# user's systemd manager, so the message bus gets that score instead of -500.
+@test "containers runtime: the message bus takes the OOM score of the user's manager under rootless podman" {
+    run_tasks podman-oom-decide.yml ovos_containers_podman_oom_score_adj \
+        '"ovos_containers_user_manager_oom_score_adj": "200\n"'
+    assert_success
+    assert_output --regexp "msg: 200\\b"
+}
+
+@test "containers runtime: a manager score below -500 keeps -500, and an unreadable one means 0" {
+    run_tasks podman-oom-decide.yml ovos_containers_podman_oom_score_adj \
+        '"ovos_containers_user_manager_oom_score_adj": "-900"'
+    assert_success
+    assert_output --regexp "msg: -500\\b"
+
+    run_tasks podman-oom-decide.yml ovos_containers_podman_oom_score_adj '"unused": 1'
+    assert_success
+    assert_output --regexp "msg: 0\\b"
+}
+
+@test "containers runtime: the message bus listens on every interface for containers unless told otherwise" {
+    evaluate_defaults '"ovos_containers_runtime_selected": "podman"'
+    assert_success
+    assert_output --partial "HOST=0.0.0.0"
+
+    evaluate_defaults '"ovos_containers_runtime_selected": "podman", "ovos_installer_messagebus_host": "127.0.0.1"'
+    assert_success
+    assert_output --partial "HOST=127.0.0.1"
+
+    evaluate_defaults '"ovos_installer_method": "virtualenv"'
+    assert_success
+    assert_output --partial "HOST=127.0.0.1"
 }

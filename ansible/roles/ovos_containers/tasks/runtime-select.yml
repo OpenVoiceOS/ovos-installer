@@ -83,7 +83,7 @@
       audio socket of user "{{ ovos_installer_user | default('the installer user') }}"
       (uid {{ ovos_installer_uid | default('?') }}) is only open to that user, so the
       {{ ovos_containers_profile }} profile will run and hear nothing. Use rootless podman,
-      which maps your user onto the image user (ovos_installer_container_runtime=podman, or
+      which maps your user onto the image user (OVOS_INSTALLER_CONTAINER_RUNTIME=podman, or
       remove Docker), run the installer as uid {{ ovos_containers_image_uid }}, or use the
       server profile.
   changed_when: false

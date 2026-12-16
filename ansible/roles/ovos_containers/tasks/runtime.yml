@@ -55,7 +55,8 @@
         enabled: true
         state: started
 
-    # Containers with a restart policy come back after a reboot only with this unit.
+    # Containers with a restart policy come back after a reboot only with this unit,
+    # which the user manager runs at boot thanks to lingering.
     - name: Enable podman restart for the installer user
       become: true
       become_user: "{{ ovos_installer_user }}"
@@ -64,7 +65,108 @@
         name: podman-restart.service
         scope: user
         enabled: true
+      when: not (ovos_containers_is_cleaning | bool)
+
+    - name: Read the podman restart unit
+      become: true
+      become_user: "{{ ovos_installer_user }}"
+      environment: "{{ ovos_containers_user_bus_environment }}"
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - cat
+          - podman-restart.service
+      register: ovos_containers_podman_restart_cat
+      changed_when: false
       failed_when: false
+      when: not (ovos_containers_is_cleaning | bool)
+
+    - name: Check what the podman restart unit starts
+      ansible.builtin.include_tasks: podman-restart-decide.yml
+      vars:
+        ovos_containers_podman_restart_unit: "{{ ovos_containers_podman_restart_cat.stdout | default('') }}"
+      when: not (ovos_containers_is_cleaning | bool)
+
+    # Podman before 5.8 starts only restart-policy=always at boot; the compose files
+    # use unless-stopped. Add the second filter in a drop-in of the user's own.
+    - name: Find the podman binary
+      ansible.builtin.command:
+        argv:
+          - sh
+          - -c
+          - "command -v {{ ovos_containers_podman_binary }}"
+      register: ovos_containers_podman_path
+      changed_when: false
+      when:
+        - not (ovos_containers_is_cleaning | bool)
+        - ovos_containers_podman_restart_dropin_required | default(false) | bool
+
+    - name: Create the podman restart drop-in directory
+      ansible.builtin.file:
+        path: "{{ ovos_containers_podman_restart_dropin_dir }}"
+        state: directory
+        owner: "{{ ovos_installer_user }}"
+        group: "{{ ovos_installer_group }}"
+        mode: "0755"
+      when:
+        - not (ovos_containers_is_cleaning | bool)
+        - ovos_containers_podman_restart_dropin_required | default(false) | bool
+
+    - name: Start the unless-stopped containers at boot too
+      ansible.builtin.copy:
+        dest: "{{ ovos_containers_podman_restart_dropin_dir }}/10-ovos-unless-stopped.conf"
+        owner: "{{ ovos_installer_user }}"
+        group: "{{ ovos_installer_group }}"
+        mode: "0644"
+        content: |
+          # Written by ovos-installer: this podman starts only restart-policy=always at boot.
+          [Service]
+          ExecStart=
+          ExecStart={{ ovos_containers_podman_path.stdout }} start --all --filter restart-policy=always
+          ExecStart={{ ovos_containers_podman_path.stdout }} start --all --filter restart-policy=unless-stopped
+      register: ovos_containers_podman_restart_dropin
+      when:
+        - not (ovos_containers_is_cleaning | bool)
+        - ovos_containers_podman_restart_dropin_required | default(false) | bool
+
+    - name: Reload the user manager for the drop-in  # noqa: no-handler
+      become: true
+      become_user: "{{ ovos_installer_user }}"
+      environment: "{{ ovos_containers_user_bus_environment }}"
+      ansible.builtin.systemd_service:
+        scope: user
+        daemon_reload: true
+      when: ovos_containers_podman_restart_dropin is changed
+
+    # The message bus asks for a negative OOM score, which a container started by
+    # rootless podman is not allowed to lower to.
+    - name: Find the user's systemd manager
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - show
+          - --property=MainPID
+          - --value
+          - "user@{{ ovos_installer_uid }}.service"
+      register: ovos_containers_user_manager_pid
+      changed_when: false
+      failed_when: false
+      when: not (ovos_containers_is_cleaning | bool)
+
+    - name: Read the OOM score of the user's systemd manager
+      ansible.builtin.slurp:
+        src: "/proc/{{ ovos_containers_user_manager_pid.stdout | trim }}/oom_score_adj"
+      register: ovos_containers_user_manager_oom
+      failed_when: false
+      when:
+        - not (ovos_containers_is_cleaning | bool)
+        - (ovos_containers_user_manager_pid.stdout | default('') | trim) not in ['', '0']
+
+    - name: Pick the OOM score of the message bus under rootless podman
+      ansible.builtin.include_tasks: podman-oom-decide.yml
+      vars:
+        ovos_containers_user_manager_oom_score_adj: "{{ ovos_containers_user_manager_oom.content | default('MA==') | b64decode }}"
       when: not (ovos_containers_is_cleaning | bool)
 
     - name: Wait for the podman API socket

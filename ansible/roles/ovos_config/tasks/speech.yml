@@ -44,6 +44,8 @@
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_container_exec:
+    # Set by ovos_containers when podman is the runtime; empty means the Docker default.
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
     container: "{{ ovos_config_speech_containers[item.container] }}"
     argv:
       - python3

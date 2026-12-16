@@ -33,6 +33,13 @@ ovos_config_log_path: /var/log/ovos-installer.log
 ovos_config_ansible_log_path: /var/log/ovos-ansible.log
 ovos_config_ansible_dir: "{{ ovos_installer_user_home }}/.ansible"
 
+# Where the message bus listens. Containers listen on every interface (0.0.0.0), a
+# virtualenv on 127.0.0.1. On an internet-facing host set ovos_installer_messagebus_host
+# to 127.0.0.1: the compositions use host networking, so the services still reach it, and
+# remote clients come in through HiveMind instead of the bus.
+ovos_config_messagebus_host: >-
+  {{ ovos_installer_messagebus_host
+     | default('0.0.0.0' if ovos_installer_method == 'containers' else '127.0.0.1') }}
 # The images run as uid/gid 1000. Docker reads the bind mounts as that numeric id, so
 # they are owned by 1000. Rootless podman maps the installer user onto the image user
 # (userns_mode keep-id:uid=1000,gid=1000), so the files belong to the installer user.
