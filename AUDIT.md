@@ -1,4 +1,4 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for the HiveMind virtualenv install.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Close review comments left open on older pull requests.
 
 # Audit
 
@@ -8,6 +8,34 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for 
   ([`leds.yml`](ansible/roles/ovos_hardware_mark2/tasks/leds.yml)). Newer versions also own
   the audio hardware; taking them means replacing this role's audio setup.
 - **Open:** not run on a Mark II. The DevKit gets no LED plugin.
+
+## 2026-12-16 — Mark II boot splash
+
+- **Open:** `plymouth-quit.service` waits up to 120 s for an `ovos-shell` process while
+  plymouth still holds the display
+  ([`splash.yml`](ansible/roles/ovos_hardware_mark2/tasks/splash.yml)); not run on a Mark II.
+- **Fixed:** the uninstall restores the boot options and settings recorded before the splash
+  was installed.
+
+## 2026-12-16 — Older review comments
+
+- **Fixed:** German prompt spacing, Polish "Tuning", two tests weaker than they read:
+  [`code_quality.bats`](tests/bats/code_quality.bats),
+  [`hardware_detection.bats`](tests/bats/hardware_detection.bats).
+
+## 2026-12-16 — Parallel container creation on podman
+
+- **Fixed:** the installer's own `docker compose up` creating containers in parallel on podman,
+  see [`podman_serial_create.bats`](tests/bats/podman_serial_create.bats).
+- **Open:** a `docker compose up` run by hand on podman before 5.8.9 or 6.1.4 can still hit it,
+  and there is no CI job that installs with podman end to end.
+
+## 2026-12-16 — Shell init file edits
+
+- **Fixed:** `^PATH` / `^VIRTUAL_ENV` matching the user's own lines, see
+  [`virtualenv_shell_rc.bats`](tests/bats/virtualenv_shell_rc.bats).
+- **Open:** PATH lines that an earlier installer already overwrote or deleted cannot be
+  restored; no backup was kept.
 
 ## 2026-12-16 — Podman follow-ups from review
 

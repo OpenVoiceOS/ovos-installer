@@ -1,4 +1,4 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user the directories rootless podman looks in.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Close review comments left open on older pull requests.
 
 # Maintenance report
 
@@ -26,6 +26,81 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
   temporary `config.txt` (on, off, on again; second run unchanged; already off stays off).
   **Not run:** anything on a Mark II.
 - AI: Claude Sonnet 5.5 made the fix and ran the checks; a maintainer reviews the PR.
+
+## 2026-12-16 — Mark II boot splash: review fixes
+
+- The settings the splash changes (boot options, console, `disable_splash`, the tty1 login,
+  the Plymouth theme) are recorded first, and the removal puts back those values instead of
+  assuming defaults.
+- An initramfs rebuild that fails is noted and done on the next run, on install and removal.
+- The boot and shutdown waits match `ovos-gui-app` as well as `ovos-shell`.
+- Verification: [`mark2_splash.bats`](tests/bats/mark2_splash.bats). **Not run:** anything on
+  a Mark II.
+- AI: Claude Sonnet 5.5 made the fixes and ran the checks; a maintainer reviews the PR.
+
+## 2026-12-16 — Mark II boot splash: revert only what was installed
+
+- The revert ran on every install without the GUI, so it would strip `quiet splash` from
+  `cmdline.txt` and re-enable the tty1 login on a Mark II that never had the splash. It now
+  runs only when the OVOS theme is there.
+- The revert deleted the theme before asking `plymouth-set-default-theme` which theme is
+  set. The tool answers with a fallback for a theme whose files are gone, so the reset and
+  the initramfs rebuild were skipped. The theme is now deleted last.
+- Verification: [`mark2_splash.bats`](tests/bats/mark2_splash.bats) runs the real task files
+  for both cases. **Not run:** anything on a Mark II.
+- AI: Claude Sonnet 5.5 made the fixes and ran the checks; a maintainer reviews the PR.
+
+## 2026-12-16 — Review comments left open on older pull requests
+
+- German HiveMind prompts had double spaces (#418).
+- Polish says "Tuning" instead of "Strojenie", as a native speaker asked (#164).
+- The macOS gate test asserted the two halves of the condition separately (#608).
+- The `apt_ensure` mixed-packages test stubbed `dpkg-query` on the wrong argument and
+  asserted nothing about what was installed (#341).
+- Verification: `locales.bats` and the two affected tests.
+
+### Transparency Report
+
+- **AI Model**: Claude Sonnet 5.5
+- **Actions Taken**: Checked the open threads against `main` and fixed those still valid.
+- **Oversight**: Opened as a pull request for maintainer review.
+
+## 2026-12-16 — Containers created one at a time on podman
+
+- Rootless podman up to 5.8.8, and 6.0 to 6.1.3, can give containers created in parallel over
+  its socket an ID mapping with only the calling user in it (podman-container-tools/podman#29848),
+  and `docker compose up` creates in parallel. Reported by a user on rootless podman.
+- With podman, [`podman-create.yml`](ansible/roles/ovos_containers/tasks/podman-create.yml) pulls
+  the images and creates each service's container in its own call, and the `up` that follows
+  only starts them. Containers that an earlier run created and never started are replaced.
+  Docker runs the same tasks as before.
+- Verification: `bats tests/bats/podman_serial_create.bats` (11 tests),
+  `containers_runtime.bats`, `ansible-lint`, and runs against rootless podman 5.8.11 with
+  Docker Compose 5.8.1. The race itself was not reproduced locally; it is measured upstream.
+
+### Transparency Report
+
+- **AI Model**: Claude Sonnet 5.5
+- **Actions Taken**: Investigated the upstream issue, wrote the tasks, tests and docs.
+- **Oversight**: Opened as a pull request for maintainer review.
+
+## 2026-12-16 — The user's PATH lines in the shell init file
+
+- The virtualenv role matched its two lines in `~/.bashrc` (`~/.zshrc` on macOS) as `^PATH`
+  and `^VIRTUAL_ENV`. An install overwrote the user's last `PATH=` line and an uninstall
+  deleted every one. [`venv.yml`](ansible/roles/ovos_virtualenv/tasks/venv.yml) and
+  [`uninstall.yml`](ansible/roles/ovos_virtualenv/tasks/uninstall.yml) now match only the
+  lines the installer writes.
+- `VIRTUAL_ENV` was set to the `bin` directory. It is the virtualenv now, and the old line
+  is corrected on the next install and removed on uninstall. Raised in review on #405.
+- Verification: `bats tests/bats/virtualenv_shell_rc.bats` (6 tests, running the real tasks),
+  `virtualenv_uninstall.bats`, `uninstall_footprint.bats`, `ansible-lint`.
+
+### Transparency Report
+
+- **AI Model**: Claude Sonnet 5.5
+- **Actions Taken**: Reproduced the bug, narrowed the two regexps, wrote the tests.
+- **Oversight**: Opened as a pull request for maintainer review.
 
 ## 2026-12-16 — Review findings left open on the podman pull request (#696)
 
