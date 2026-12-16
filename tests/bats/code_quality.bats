@@ -5209,8 +5209,7 @@ FAKE
     ' .github/workflows/macos_ci.yml
     # The whole condition, values included. "matrix.feature_set" alone also passes for a
     # reversed test, or for a gate on a different feature set entirely.
-    assert_output --partial "matrix.feature_set == 'all'"
-    assert_output --partial "matrix.profile == 'ovos'"
+    assert_output --partial "if: matrix.feature_set == 'all' && matrix.profile == 'ovos'"
 
     # And that pair really is the leg that installs skills: the scenario step decides
     # skills from the same two values, so asserting the gate without asserting what the

@@ -1,6 +1,12 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Pin bitstring below 5 for the HiveMind virtualenv install.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Close review comments left open on older pull requests.
 
 # Audit
+
+## 2026-12-16 — Older review comments
+
+- **Fixed:** German prompt spacing, Polish "Tuning", two tests weaker than they read:
+  [`code_quality.bats`](tests/bats/code_quality.bats),
+  [`hardware_detection.bats`](tests/bats/hardware_detection.bats).
 
 ## 2026-12-16 — Podman follow-ups from review
 

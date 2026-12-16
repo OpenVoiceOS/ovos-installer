@@ -1,6 +1,21 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user the directories rootless podman looks in.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Close review comments left open on older pull requests.
 
 # Maintenance report
+
+## 2026-12-16 — Review comments left open on older pull requests
+
+- German HiveMind prompts had double spaces (#418).
+- Polish says "Tuning" instead of "Strojenie", as a native speaker asked (#164).
+- The macOS gate test asserted the two halves of the condition separately (#608).
+- The `apt_ensure` mixed-packages test stubbed `dpkg-query` on the wrong argument and
+  asserted nothing about what was installed (#341).
+- Verification: `locales.bats` and the two affected tests.
+
+### Transparency Report
+
+- **AI Model**: Claude Sonnet 5.5
+- **Actions Taken**: Checked the open threads against `main` and fixed those still valid.
+- **Oversight**: Opened as a pull request for maintainer review.
 
 ## 2026-12-16 — Review findings left open on the podman pull request (#696)
 
