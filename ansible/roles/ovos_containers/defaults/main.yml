@@ -132,6 +132,12 @@ ovos_containers_hivemind_docker_repo_url: >-
 ovos_containers_hivemind_docker_repo_branch: "{{ ovos_installer_hivemind_docker_repo_branch | default('dev') }}"
 ovos_containers_docker_image_tag: "{{ ovos_installer_docker_image_tag | default(ovos_installer_channel | default('testing')) }}"
 ovos_containers_docker_pull_policy: "{{ ovos_installer_docker_pull_policy | default('always') }}"
+# With podman the images are pulled before the containers are created one by one
+# (podman-create.yml), and "up" must not pull a newer one and recreate them in parallel.
+ovos_containers_compose_up_pull_policy: >-
+  {{ 'never'
+     if (ovos_containers_runtime_selected | default('docker')) == 'podman'
+     else ovos_containers_docker_pull_policy }}
 ovos_containers_docker_compose_remove_orphans: "{{ ovos_installer_docker_compose_remove_orphans | default(true) }}"
 ovos_containers_docker_compose_remove_images: "{{ ovos_installer_docker_compose_remove_images | default('all') }}"
 ovos_containers_docker_compose_remove_volumes: "{{ ovos_installer_docker_compose_remove_volumes | default(true) }}"

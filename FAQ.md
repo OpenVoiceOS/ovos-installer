@@ -1,4 +1,4 @@
-Last Edit: Codex (GPT-6) - 2026-10-09 - Motive: Address PR 666 reporting review and retain upstream terminal fixes.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Explain the serial container creation on podman.
 
 # Frequently asked questions
 
@@ -30,6 +30,15 @@ the descriptor, sanitizer or upload is unavailable; there is no raw-log fallback
 Standalone installations still ask before uploading. See [the contract](docs/automation.md#environment-variables),
 [handoff tests](tests/bats/error_report.bats) and
 [`sanitize()` tests](scripts/test_sanitize_error_log.py).
+
+## Why does the installer create podman containers one at a time?
+
+Rootless podman before 5.8.9, and 6.0 to 6.1.3, can give containers that are
+created in parallel a broken ID mapping, and they then never start.
+[`podman-create.yml`](ansible/roles/ovos_containers/tasks/podman-create.yml)
+creates each service's container before `docker compose up` starts them. Docker
+installs are unchanged. See
+[Troubleshooting](docs/troubleshooting.md#podman-containers-are-created-but-never-start).
 
 ## Why did the installer show empty squares before its messages?
 
