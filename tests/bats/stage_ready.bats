@@ -136,7 +136,8 @@ function wait_ready() {
     touch "$FAKE/units/ovos-core.service"
     FAKE_DOWN_CALLS=3 FAKE_ACTIVE="ovos-core.service" wait_ready --scope user
     assert_success
-    run wc -l <"$FAKE/systemctl.calls"
+    # grep -c, not wc -l: BSD wc pads the count with spaces, which assert_output reads as a difference.
+    run grep -c "" "$FAKE/systemctl.calls"
     assert_output 4
 }
 
