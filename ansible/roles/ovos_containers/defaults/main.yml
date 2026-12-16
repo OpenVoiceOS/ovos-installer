@@ -28,7 +28,8 @@ ovos_containers_runtime: "{{ ovos_installer_container_runtime | default('auto') 
 ovos_containers_image_uid: 1000
 ovos_containers_docker_uid_strict: "{{ ovos_installer_container_docker_uid_strict | default(false) | bool }}"
 ovos_containers_podman_binary: podman
-# containers.conf image_copy_tmp_dir: where rootless podman copies the image content it pulls.
+# Where rootless podman copies the image content it pulls when it cannot be asked
+# ("podman info" gives the real one, from containers.conf image_copy_tmp_dir or TMPDIR).
 ovos_containers_podman_image_tmp_dir: /var/tmp
 # Directories of the installer user's home that rootless podman and its systemd user
 # instance read; they are given to that user before podman starts (podman-home-ownership.yml).

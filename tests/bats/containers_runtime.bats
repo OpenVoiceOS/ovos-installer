@@ -445,7 +445,8 @@ YAML
 # what is checked is that every directory exists, is the user's and keeps its files.
 @test "containers runtime: the installer user gets the directories podman looks in, and keeps what is inside" {
     local home="$STUBS/home"
-    mkdir -p "$home/.config"
+    mkdir -p "$home/.config" "$home/.local/share"
+    chmod 0700 "$home/.local" "$home/.local/share"
     printf 'keep\n' >"$home/.config/mine.conf"
 
     run_tasks podman-home-ownership.yml "'done'" \
@@ -458,25 +459,80 @@ YAML
     done
     run cat "$home/.config/mine.conf"
     assert_output "keep"
+    # A private ~/.local stays private: the task changes owners, not modes.
+    [ "$(stat -c %a "$home/.local" 2>/dev/null || stat -f %Lp "$home/.local")" = "700" ]
+    [ "$(stat -c %a "$home/.local/share" 2>/dev/null || stat -f %Lp "$home/.local/share")" = "700" ]
 }
 
-# Rootless podman pulls through /var/tmp as the user: a /var/tmp that is not writable
-# makes every pull fail. Found on a hardened host that needed "chmod 1777 /var/tmp".
+# Rootless podman pulls through a temporary directory as the user (/var/tmp by default, or
+# what containers.conf image_copy_tmp_dir / TMPDIR says): one that is not usable makes every
+# pull fail. Found on a hardened host that needed "chmod 1777 /var/tmp". The directory is the
+# one "podman info" reports; TMPFAKE is the stand-in's answer.
+function tmp_check() {
+    cat >"$STUBS/podman-tmp" <<'STUB'
+#!/bin/sh
+[ "$1" = "info" ] && [ -n "$TMPFAKE" ] && printf '%s\n' "$TMPFAKE" && exit 0
+exit "${TMPFAKE_RC:-1}"
+STUB
+    chmod +x "$STUBS/podman-tmp"
+    run_tasks podman-tmp-check.yml "'done'" \
+        '"ovos_installer_user": "zoé", "ovos_containers_podman_binary": "'"$STUBS"'/podman-tmp"'"${1:+, $1}"
+}
+
 @test "containers runtime: podman stops early, with the fix, when it cannot write to its temporary directory" {
     mkdir -p "$STUBS/vartmp"
     chmod 0555 "$STUBS/vartmp"
-    run_tasks podman-tmp-check.yml "'done'" \
-        '"ovos_installer_user": "zoé", "ovos_containers_podman_image_tmp_dir": "'"$STUBS"'/vartmp"'
+    TMPFAKE="$STUBS/vartmp" tmp_check
     chmod 0755 "$STUBS/vartmp"
     if [ "$(id -u)" = "0" ]; then skip "root can write anywhere"; fi
     assert_failure
-    assert_output --partial "cannot write"
+    assert_output --partial "cannot create files"
     assert_output --partial "chmod 1777"
+    assert_output --partial "image_copy_tmp_dir"
+    assert_output --partial "$STUBS/vartmp"
 }
 
 @test "containers runtime: a writable temporary directory is fine for podman" {
     mkdir -p "$STUBS/vartmp"
-    run_tasks podman-tmp-check.yml "'done'" \
-        '"ovos_installer_user": "zoé", "ovos_containers_podman_image_tmp_dir": "'"$STUBS"'/vartmp"'
+    TMPFAKE="$STUBS/vartmp" tmp_check
     assert_success
+}
+
+# The directory is the one podman uses, not the installer's default: a /var/tmp that is
+# fine does not hide an image_copy_tmp_dir that is not.
+@test "containers runtime: the directory checked is the one podman reports" {
+    mkdir -p "$STUBS/vartmp" "$STUBS/mine"
+    chmod 0555 "$STUBS/mine"
+    TMPFAKE="$STUBS/mine" tmp_check '"ovos_containers_podman_image_tmp_dir": "'"$STUBS"'/vartmp"'
+    chmod 0755 "$STUBS/mine"
+    if [ "$(id -u)" = "0" ]; then skip "root can write anywhere"; fi
+    assert_failure
+    assert_output --partial "$STUBS/mine"
+}
+
+@test "containers runtime: without an answer from podman the default directory is checked" {
+    mkdir -p "$STUBS/vartmp"
+    chmod 0555 "$STUBS/vartmp"
+    TMPFAKE_RC=1 tmp_check '"ovos_containers_podman_image_tmp_dir": "'"$STUBS"'/vartmp"'
+    chmod 0755 "$STUBS/vartmp"
+    if [ "$(id -u)" = "0" ]; then skip "root can write anywhere"; fi
+    assert_failure
+    assert_output --partial "$STUBS/vartmp"
+}
+
+# A writable file, or a directory the user cannot enter, would pass "test -w" alone.
+@test "containers runtime: a regular file is not a temporary directory" {
+    : >"$STUBS/afile"
+    TMPFAKE="$STUBS/afile" tmp_check
+    assert_failure
+    assert_output --partial "cannot create files"
+}
+
+@test "containers runtime: a directory the user cannot enter is not a temporary directory" {
+    mkdir -p "$STUBS/noenter"
+    chmod 0666 "$STUBS/noenter"
+    TMPFAKE="$STUBS/noenter" tmp_check
+    chmod 0755 "$STUBS/noenter"
+    if [ "$(id -u)" = "0" ]; then skip "root can enter anywhere"; fi
+    assert_failure
 }
