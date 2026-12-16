@@ -13,6 +13,13 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Give the installer user th
   gives the installer user `.config`, `.config/systemd`, `.config/systemd/user`,
   `.local` and `.local/share`, before podman starts. Only those directories, not what is
   inside them, and not on an uninstall.
+- Second failure on the same host: podman could not pull until `/var/tmp` was
+  `chmod 1777`. The installer never touches `/var/tmp`, but podman does: the image content
+  it copies and its temporary authentication file go there, as the user. The install now
+  checks, as the installer user, that it can write to `/var/tmp`
+  ([`podman-tmp-check.yml`](ansible/roles/ovos_containers/tasks/podman-tmp-check.yml)) and
+  stops before anything changes, with `chmod 1777 /var/tmp` or `image_copy_tmp_dir` as the
+  way out. A case with a read-only directory fails without the check.
 - Verification: a BATS case runs the task on a temporary home (directories exist, are the
   user's, files inside are kept) and one checks it runs before the podman socket starts.
   **Not run:** the actual change of owner from root to the user, which needs root; the

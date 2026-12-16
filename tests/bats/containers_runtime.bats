@@ -459,3 +459,24 @@ YAML
     run cat "$home/.config/mine.conf"
     assert_output "keep"
 }
+
+# Rootless podman pulls through /var/tmp as the user: a /var/tmp that is not writable
+# makes every pull fail. Found on a hardened host that needed "chmod 1777 /var/tmp".
+@test "containers runtime: podman stops early, with the fix, when it cannot write to its temporary directory" {
+    mkdir -p "$STUBS/vartmp"
+    chmod 0555 "$STUBS/vartmp"
+    run_tasks podman-tmp-check.yml "'done'" \
+        '"ovos_installer_user": "zoé", "ovos_containers_podman_image_tmp_dir": "'"$STUBS"'/vartmp"'
+    chmod 0755 "$STUBS/vartmp"
+    if [ "$(id -u)" = "0" ]; then skip "root can write anywhere"; fi
+    assert_failure
+    assert_output --partial "cannot write"
+    assert_output --partial "chmod 1777"
+}
+
+@test "containers runtime: a writable temporary directory is fine for podman" {
+    mkdir -p "$STUBS/vartmp"
+    run_tasks podman-tmp-check.yml "'done'" \
+        '"ovos_installer_user": "zoé", "ovos_containers_podman_image_tmp_dir": "'"$STUBS"'/vartmp"'
+    assert_success
+}
