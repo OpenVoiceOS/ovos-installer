@@ -270,14 +270,14 @@ YAML
     run_tasks podman-restart-decide.yml ovos_containers_podman_restart_dropin_required \
         '"ovos_containers_podman_restart_unit": "[Service]\nExecStart=/usr/bin/podman start --all --filter restart-policy=always\n"'
     assert_success
-    assert_output --regexp "msg: true\\b"
+    assert_output --regexp "msg: true([^a-z0-9]|$)"
 }
 
 @test "containers runtime: the podman 5.8 restart unit already brings unless-stopped back" {
     run_tasks podman-restart-decide.yml ovos_containers_podman_restart_dropin_required \
         '"ovos_containers_podman_restart_unit": "[Service]\nExecStart=/usr/bin/podman start --all --filter should-start-on-boot=true\n"'
     assert_success
-    assert_output --regexp "msg: false\\b"
+    assert_output --regexp "msg: false([^a-z0-9]|$)"
 }
 
 @test "containers runtime: a missing restart unit stops the install with the reason" {
@@ -293,18 +293,18 @@ YAML
     run_tasks podman-oom-decide.yml ovos_containers_podman_oom_score_adj \
         '"ovos_containers_user_manager_oom_score_adj": "200\n"'
     assert_success
-    assert_output --regexp "msg: 200\\b"
+    assert_output --regexp "msg: 200([^a-z0-9]|$)"
 }
 
 @test "containers runtime: a manager score below -500 keeps -500, and an unreadable one means 0" {
     run_tasks podman-oom-decide.yml ovos_containers_podman_oom_score_adj \
         '"ovos_containers_user_manager_oom_score_adj": "-900"'
     assert_success
-    assert_output --regexp "msg: -500\\b"
+    assert_output --regexp "msg: -500([^a-z0-9]|$)"
 
     run_tasks podman-oom-decide.yml ovos_containers_podman_oom_score_adj '"unused": 1'
     assert_success
-    assert_output --regexp "msg: 0\\b"
+    assert_output --regexp "msg: 0([^a-z0-9]|$)"
 }
 
 @test "containers runtime: the message bus listens on every interface for containers unless told otherwise" {
@@ -402,7 +402,7 @@ YAML
     run_tasks podman-restart-decide.yml ovos_containers_podman_restart_dropin_required \
         "\"ovos_containers_podman_restart_unit\": \"$unit\""
     assert_success
-    assert_output --regexp "msg: true\\b"
+    assert_output --regexp "msg: true([^a-z0-9]|$)"
 }
 
 @test "containers runtime: once the vendor unit covers unless-stopped the drop-in is not needed, whatever is left of it" {
@@ -411,7 +411,7 @@ YAML
     run_tasks podman-restart-decide.yml ovos_containers_podman_restart_dropin_required \
         "\"ovos_containers_podman_restart_unit\": \"$unit\""
     assert_success
-    assert_output --regexp "msg: false\\b"
+    assert_output --regexp "msg: false([^a-z0-9]|$)"
 }
 
 @test "containers runtime: the message bus address is the wildcard or the loopback, the healthcheck probes localhost" {
