@@ -21,6 +21,11 @@ ovos_containers_debian_docker_gpg: >-
 # Container runtime: auto, docker or podman. auto picks podman when "docker" is only
 # a podman shim, or when there is no docker and podman is installed.
 ovos_containers_runtime: "{{ ovos_installer_container_runtime | default('auto') }}"
+# The images run as this uid. Docker Engine has no user mapping, so the audio socket of
+# another user (/run/user/<uid>/pulse, mode 0700) is out of its reach; the profiles with
+# audio stop early unless podman is used. Set to false to go on regardless.
+ovos_containers_image_uid: 1000
+ovos_containers_docker_uid_check: "{{ ovos_installer_container_docker_uid_check | default(true) | bool }}"
 ovos_containers_podman_binary: podman
 ovos_containers_podman_socket: "{{ ovos_containers_xdg_runtime_dir }}/podman/podman.sock"
 ovos_containers_podman_socket_timeout: 20

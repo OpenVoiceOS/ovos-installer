@@ -79,3 +79,23 @@
         )
       }}
   changed_when: false
+
+# Docker runs the image user (uid 1000) and cannot map another user onto it, as
+# rootless podman does. The server profile has no audio and does not care; the
+# others would install and then never hear anything. Stop before anything changes.
+- name: Require uid 1000 for Docker when the profile has audio
+  ansible.builtin.fail:
+    msg: >-
+      Docker Engine runs the OVOS images as uid {{ ovos_containers_image_uid }}, and the
+      audio socket of user "{{ ovos_installer_user | default('the installer user') }}"
+      (uid {{ ovos_installer_uid }}) is only open to that user, so the {{ ovos_containers_profile }}
+      profile would install and hear nothing. Use rootless podman, which maps your user onto
+      the image user (set ovos_installer_container_runtime=podman, or remove Docker), run the
+      installer as uid {{ ovos_containers_image_uid }}, or use the server profile.
+  when:
+    - ovos_containers_runtime_selected == 'docker'
+    - ovos_containers_docker_uid_check | bool
+    - not (ovos_containers_is_cleaning | bool)
+    - ovos_containers_profile != 'server'
+    - ovos_installer_uid is defined
+    - (ovos_installer_uid | int) != (ovos_containers_image_uid | int)

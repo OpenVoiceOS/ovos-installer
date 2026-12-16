@@ -68,7 +68,7 @@ function select_runtime() {
         \"ansible_become\": false,
         \"ovos_containers_docker_binary\": \"$docker\",
         \"ovos_containers_podman_binary\": \"$podman\",
-        \"ovos_containers_runtime\": \"${1:-auto}\"
+        \"ovos_containers_runtime\": \"${1:-auto}\"${EXTRA_VARS:+, $EXTRA_VARS}
     }"
 }
 
@@ -181,4 +181,63 @@ YAML
     evaluate_defaults '"ovos_containers_runtime_selected": "podman", "ovos_installer_container_runtime_uid": 4000, "ovos_installer_container_runtime_gid": 4001'
     assert_success
     assert_output --partial "OWNER=4000:4001"
+}
+
+# Docker Engine cannot map the installer user onto the image user (uid 1000), so with
+# another uid the audio socket is out of reach. The check runs before anything changes.
+@test "containers runtime: Docker with a uid other than 1000 stops early when the profile has audio" {
+    DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_user": "zoé"' select_runtime auto
+    assert_failure
+    assert_output --partial "Docker Engine runs the OVOS images as uid 1000"
+    assert_output --partial "uid 2345"
+    assert_output --partial "ovos_installer_container_runtime=podman"
+}
+
+@test "containers runtime: Docker with uid 1000 is fine" {
+    DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 1000' select_runtime auto
+    assert_success
+    assert_output --partial "RUNTIME=docker"
+}
+
+@test "containers runtime: podman with a uid other than 1000 is fine, that is what the mapping is for" {
+    DOCKER_VERSION="Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg." EXTRA_VARS='"ovos_installer_uid": 2345' select_runtime auto
+    assert_success
+    assert_output --partial "RUNTIME=podman"
+}
+
+@test "containers runtime: Docker with another uid is fine for the server profile, which has no audio" {
+    DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_profile": "server"' select_runtime auto
+    assert_success
+    assert_output --partial "RUNTIME=docker"
+}
+
+@test "containers runtime: an uninstall is never stopped by the uid check" {
+    DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_is_cleaning": true' select_runtime auto
+    assert_success
+}
+
+@test "containers runtime: the uid check can be switched off" {
+    DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_container_docker_uid_check": false' select_runtime auto
+    assert_success
+    assert_output --partial "RUNTIME=docker"
+}
+
+# The reason for the check, on a real Docker Engine (the CI runners have one, and run as
+# uid 1001): the image user cannot open a 0700 directory of another user, which is what
+# /run/user/<uid>/pulse is. Skipped where docker is missing, only a podman shim, or the
+# host user is uid 1000.
+@test "containers runtime: on a real Docker Engine, uid 1000 cannot open another user's 0700 directory" {
+    command -v docker >/dev/null 2>&1 || skip "docker is not installed"
+    docker --version 2>&1 | grep -qi podman && skip "docker is a podman shim"
+    docker info >/dev/null 2>&1 || skip "the Docker daemon is not reachable"
+    [ "$(id -u)" != "1000" ] || skip "the host user is uid 1000"
+
+    local dir
+    dir="$(mktemp -d)"
+    chmod 0700 "$dir"
+    # busybox is small; --pull=missing keeps a rerun offline-friendly.
+    run docker run --rm --pull=missing --user 1000:1000 -v "$dir:/d:ro" busybox ls /d
+    rm -rf "$dir"
+    assert_failure
+    assert_output --partial "Permission denied"
 }
