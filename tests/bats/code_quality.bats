@@ -5745,7 +5745,8 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
     block="$(sed -n '/^settings_extra_vars=()/,/^# Pass Home Assistant/p' setup.sh | sed '$d')"
     [ -n "$block" ]
 
-    run bash -c "$block"'; printf "%s\n" "${#settings_extra_vars[@]}"'
+    run env -u OVOS_INSTALLER_CONTAINER_RUNTIME -u OVOS_INSTALLER_MESSAGEBUS_HOST -u OVOS_INSTALLER_DOCKER_UID_STRICT \
+        bash -c "$block"'; printf "%s\n" "${#settings_extra_vars[@]}"'
     assert_success
     assert_output "0"
 
@@ -5793,5 +5794,14 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
     run grep -F "podman-userns.yml" ansible/roles/ovos_containers/tasks/composer.yml
     assert_success
     run grep -F "ovos_containers_runtime_selected == 'podman'" ansible/roles/ovos_containers/tasks/common.yml
+    assert_success
+}
+
+@test "containers_podman_boot_dropin_is_scoped_to_the_stack_and_removed_when_not_needed" {
+    local file="ansible/roles/ovos_containers/tasks/runtime.yml"
+
+    run grep -F -- "--filter label=com.docker.compose.project={{ ovos_containers_compose_project_name }}" "$file"
+    assert_success
+    run bash -c "grep -A6 -F 'name: Remove the boot drop-in that is not needed' '$file' | grep -F 'state: absent'"
     assert_success
 }

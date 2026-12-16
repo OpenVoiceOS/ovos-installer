@@ -104,7 +104,7 @@ sudo env DEBUG=true sh -c "$(curl -fsSL https://raw.githubusercontent.com/OpenVo
 | `REUSE_CACHED_ARTIFACTS` | Reuse cached downloads between runs, which speeds up repeated installs |
 | `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | Forwarded into the generated systemd or launchd services |
 | `OVOS_INSTALLER_CONTAINER_RUNTIME` | `auto` (default), `docker` or `podman`. `auto` uses rootless podman when `docker` is only a podman shim, or when there is no Docker and podman is installed; a real Docker Engine stays in use |
-| `OVOS_INSTALLER_MESSAGEBUS_HOST` | Address the message bus listens on. Containers listen on every interface (`0.0.0.0`) by default. On an internet-facing host use `127.0.0.1`: the services share the host network and still reach it, and remote clients connect through HiveMind instead of the bus |
+| `OVOS_INSTALLER_MESSAGEBUS_HOST` | Where the message bus listens: `0.0.0.0` (every interface, the default for containers) or `127.0.0.1`. Another address is refused, because the healthcheck of the containers probes `localhost` and would report a working bus as unhealthy. On an internet-facing host use `127.0.0.1`: the services share the host network and still reach it, and remote clients connect through HiveMind instead of the bus |
 | `OVOS_INSTALLER_DOCKER_UID_STRICT` | `true` stops a Docker install whose user is not uid 1000 and whose profile has audio, instead of warning. Docker cannot map your user onto the image user, so the audio socket stays out of reach; rootless podman maps it |
 
 ## Uninstalling non-interactively

@@ -1,0 +1,11 @@
+---
+# The server composition probes the bus on localhost, so an address of its own would
+# make a working bus report unhealthy: only the wildcard and the loopback are offered.
+- name: Assert the message bus address
+  ansible.builtin.assert:
+    that:
+      - ovos_config_messagebus_host in ['0.0.0.0', '127.0.0.1']
+    fail_msg: >-
+      ovos_installer_messagebus_host must be 0.0.0.0 (every interface) or 127.0.0.1
+      (this host only), not "{{ ovos_config_messagebus_host }}": the healthcheck of the
+      containers probes localhost.

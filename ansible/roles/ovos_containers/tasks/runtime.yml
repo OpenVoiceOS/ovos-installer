@@ -123,9 +123,15 @@
         - not (ovos_containers_is_cleaning | bool)
         - ovos_containers_podman_restart_dropin_required | default(false) | bool
 
-    - name: Start the unless-stopped containers at boot too
+    # Podman 5.8 and later start what should-start-on-boot says (unless-stopped included,
+    # and not what the user stopped). Podman before 5.8 knows no such mark: its unit starts
+    # restart-policy=always only, so the drop-in adds unless-stopped, limited to this
+    # compose project so that nothing else in the user's storage is touched. A container of
+    # the stack that was stopped by hand is started again at boot there; that is the
+    # difference with 5.8 and later.
+    - name: Start the unless-stopped containers of the stack at boot too
       ansible.builtin.copy:
-        dest: "{{ ovos_containers_podman_restart_dropin_dir }}/10-ovos-unless-stopped.conf"
+        dest: "{{ ovos_containers_podman_restart_dropin_dir }}/{{ ovos_containers_podman_restart_dropin_name }}"
         owner: "{{ ovos_installer_user }}"
         group: "{{ ovos_installer_group }}"
         mode: "0644"
@@ -134,11 +140,20 @@
           [Service]
           ExecStart=
           ExecStart={{ ovos_containers_podman_path.stdout }} start --all --filter restart-policy=always
-          ExecStart={{ ovos_containers_podman_path.stdout }} start --all --filter restart-policy=unless-stopped
+          ExecStart={{ ovos_containers_podman_path.stdout }} start --all --filter restart-policy=unless-stopped --filter label=com.docker.compose.project={{ ovos_containers_compose_project_name }}
       register: ovos_containers_podman_restart_dropin
       when:
         - not (ovos_containers_is_cleaning | bool)
         - ovos_containers_podman_restart_dropin_required | default(false) | bool
+
+    # Gone when this host's podman covers it itself (an upgrade to 5.8), and on uninstall:
+    # its ExecStart= lines would replace the vendor ones.
+    - name: Remove the boot drop-in that is not needed
+      ansible.builtin.file:
+        path: "{{ ovos_containers_podman_restart_dropin_dir }}/{{ ovos_containers_podman_restart_dropin_name }}"
+        state: absent
+      register: ovos_containers_podman_restart_dropin_removed
+      when: not (ovos_containers_podman_restart_dropin_required | default(false) | bool)
 
     - name: Reload the user manager for the drop-in  # noqa: no-handler
       become: true
@@ -147,7 +162,9 @@
       ansible.builtin.systemd_service:
         scope: user
         daemon_reload: true
-      when: ovos_containers_podman_restart_dropin is changed
+      when: >-
+        ovos_containers_podman_restart_dropin is changed
+        or ovos_containers_podman_restart_dropin_removed is changed
 
     # The message bus asks for a negative OOM score, which a container started by
     # rootless podman is not allowed to lower to.

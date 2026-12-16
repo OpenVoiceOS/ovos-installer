@@ -393,3 +393,48 @@ YAML
         '"ovos_containers_linger_path": "'"$STUBS"'/linger-zoe"'
     assert_success
 }
+
+# "systemctl --user cat" prints the vendor unit and then every drop-in, ours included:
+# only the vendor text says whether the drop-in is still needed.
+@test "containers runtime: our own drop-in does not hide that the vendor unit needs it" {
+    local unit
+    unit="[Service]\nExecStart=/usr/bin/podman start --all --filter restart-policy=always\n# /home/zoé/.config/systemd/user/podman-restart.service.d/10-ovos-unless-stopped.conf\n[Service]\nExecStart=\nExecStart=/usr/bin/podman start --all --filter restart-policy=unless-stopped\n"
+    run_tasks podman-restart-decide.yml ovos_containers_podman_restart_dropin_required \
+        "\"ovos_containers_podman_restart_unit\": \"$unit\""
+    assert_success
+    assert_output --regexp "msg: true\\b"
+}
+
+@test "containers runtime: once the vendor unit covers unless-stopped the drop-in is not needed, whatever is left of it" {
+    local unit
+    unit="[Service]\nExecStart=/usr/bin/podman start --all --filter should-start-on-boot=true\n# /home/zoé/.config/systemd/user/podman-restart.service.d/10-ovos-unless-stopped.conf\n[Service]\nExecStart=\nExecStart=/usr/bin/podman start --all --filter restart-policy=unless-stopped\n"
+    run_tasks podman-restart-decide.yml ovos_containers_podman_restart_dropin_required \
+        "\"ovos_containers_podman_restart_unit\": \"$unit\""
+    assert_success
+    assert_output --regexp "msg: false\\b"
+}
+
+@test "containers runtime: the message bus address is the wildcard or the loopback, the healthcheck probes localhost" {
+    run_ovos_config_tasks() {
+        cat >"$STUBS/cfg.yml" <<'YAML'
+- hosts: localhost
+  gather_facts: false
+  vars_files:
+    - "{{ repo }}/ansible/roles/ovos_config/defaults/main.yml"
+  tasks:
+    - name: Run the address assert
+      ansible.builtin.include_role:
+        name: ovos_config
+        tasks_from: assert-messagebus.yml
+YAML
+        run ansible-playbook -i localhost, -c local "$STUBS/cfg.yml" -e "{\"repo\": \"$PWD\", \"ansible_become\": false, \"ovos_installer_method\": \"containers\", $1}"
+    }
+
+    run_ovos_config_tasks '"ovos_installer_messagebus_host": "127.0.0.1"'
+    assert_success
+    run_ovos_config_tasks '"ovos_installer_x": 1'
+    assert_success
+    run_ovos_config_tasks '"ovos_installer_messagebus_host": "192.168.1.20"'
+    assert_failure
+    assert_output --partial "must be 0.0.0.0 (every interface) or 127.0.0.1"
+}

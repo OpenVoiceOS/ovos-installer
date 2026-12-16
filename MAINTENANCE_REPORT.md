@@ -80,6 +80,18 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method 
   - Tests in `containers_runtime.bats` for each, run against stand-in commands and
     fixtures. The `--check` one first passed for the wrong reason (the Docker uid warning
     contains the text `RUNTIME=podman`); removing the fix now fails it.
+- CodeRabbit, third round on #696:
+  - **Boot drop-in:** it started every `unless-stopped` container of the user's storage.
+    It is limited to the stack's compose project now (measured on podman 5.8: with the
+    label filter only the labelled container starts). It is removed when the vendor unit
+    covers `unless-stopped` (podman 5.8) and on uninstall, and the decision reads the
+    vendor text only (`systemctl --user cat` also prints our own drop-in). **Known
+    limit:** podman before 5.8 has no "stopped by the user" mark, so a container of the
+    stack stopped by hand starts again at boot there; 5.8 and later do not.
+  - **Bus address:** only `0.0.0.0` and `127.0.0.1` are accepted, because the server
+    composition probes `localhost:8181` and an address of its own would report a working
+    bus as unhealthy.
+  - The unset-settings test no longer inherits `OVOS_INSTALLER_*` from the environment.
 - Verification: measured on this laptop (podman 5.8, compose 5.8) with a throwaway
   rootless API socket: `docker compose ps`, `docker_host_info` (with the uninstall's
   flags), `docker_compose_v2` up and down with the `x-podman` keys, and

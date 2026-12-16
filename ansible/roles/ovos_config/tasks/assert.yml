@@ -25,3 +25,6 @@
       - ovos_config_geoip_url is match('^https?://')
     fail_msg: "GeoIP URL must be http(s): {{ ovos_config_geoip_url }}"
   when: ovos_config_geoip_enabled | bool
+
+- name: Include the message bus address assert
+  ansible.builtin.import_tasks: assert-messagebus.yml

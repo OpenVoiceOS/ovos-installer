@@ -32,6 +32,7 @@ ovos_containers_linger_path: "{{ ovos_installer_linger_path | default('/var/lib/
 # The score the compose files give the message bus (OVOS_MESSAGEBUS_OOM_SCORE_ADJ).
 ovos_containers_messagebus_oom_score_adj: -500
 # Where the "podman start" of the boot-time unit looks for containers to bring back.
+ovos_containers_podman_restart_dropin_name: 10-ovos-unless-stopped.conf
 ovos_containers_podman_restart_dropin_dir: "{{ ovos_installer_user_home }}/.config/systemd/user/podman-restart.service.d"
 ovos_containers_podman_socket: "{{ ovos_containers_xdg_runtime_dir }}/podman/podman.sock"
 ovos_containers_podman_socket_timeout: 20
