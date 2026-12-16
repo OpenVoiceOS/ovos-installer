@@ -42,7 +42,8 @@ ovos_config_messagebus_host: >-
      | default('0.0.0.0' if ovos_installer_method == 'containers' else '127.0.0.1') }}
 # The images run as uid/gid 1000. Docker reads the bind mounts as that numeric id, so
 # they are owned by 1000. Rootless podman maps the installer user onto the image user
-# (userns_mode keep-id:uid=1000,gid=1000), so the files belong to the installer user.
+# (userns_mode keep-id:uid=1000,gid=1000, written into the compose files by
+# ovos_containers/tasks/podman-userns.yml), so the files belong to the installer user.
 ovos_config_container_runtime_uid: >-
   {{ ovos_installer_container_runtime_uid
      | default(ovos_installer_uid

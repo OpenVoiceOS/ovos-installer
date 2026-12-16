@@ -64,6 +64,22 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Run the containers method 
   - **Not done:** running the whole OVOS stack under a non-1000 uid with the companion
     mapping, a reboot without login, and an uninstall with unrelated containers around.
     That needs the real images and a host; the checks above are decisions and mechanisms.
+- CodeRabbit's second review of #696 (all valid):
+  - **Pinned ovos-docker has no mapping:** `v2.2.0` still has plain `keep-id`, and merging
+    #215 does not move the pin. `podman-userns.yml` writes the mapping into the cloned
+    compose files for podman (idempotent, any pin), and the clone may discard that edit
+    on an update (`force`). Bump the pin once #215 is released.
+  - **Uninstall without compose:** the compose front end is required on install only.
+  - **`--check`:** the three version probes run in check mode (`check_mode: false`); a
+    skipped probe reads as rc=0 with no output, which made a podman shim look like
+    Docker. The podman endpoint is also set outside the mutating block.
+  - **Forced Docker over a podman shim** stops with the reason instead of skipping the
+    Docker setup and starting a `docker.service` that does not exist.
+  - **Lingering** is checked on its own file (`/var/lib/systemd/linger/<user>`): a live
+    bus does not prove it.
+  - Tests in `containers_runtime.bats` for each, run against stand-in commands and
+    fixtures. The `--check` one first passed for the wrong reason (the Docker uid warning
+    contains the text `RUNTIME=podman`); removing the fix now fails it.
 - Verification: measured on this laptop (podman 5.8, compose 5.8) with a throwaway
   rootless API socket: `docker compose ps`, `docker_host_info` (with the uninstall's
   flags), `docker_compose_v2` up and down with the `x-podman` keys, and

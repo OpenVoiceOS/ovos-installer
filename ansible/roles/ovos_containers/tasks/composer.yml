@@ -6,6 +6,10 @@
   tags:
     - always
 
+- name: Map the host user onto the image user for podman
+  ansible.builtin.include_tasks: podman-userns.yml
+  when: ovos_containers_runtime_selected == 'podman'
+
 - name: Generate .env file for docker-compose
   ansible.builtin.template:
     src: docker/env.j2

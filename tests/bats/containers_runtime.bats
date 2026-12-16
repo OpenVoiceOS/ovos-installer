@@ -64,7 +64,7 @@ function select_runtime() {
     local docker="$STUBS/docker" podman="$STUBS/podman"
     [ "${DOCKER_MISSING:-false}" = "true" ] && docker="$STUBS/no-such-docker"
     [ "${PODMAN_MISSING:-false}" = "true" ] && podman="$STUBS/no-such-podman"
-    run ansible-playbook -i localhost, -c local "$STUBS/select.yml" -e "{
+    run ansible-playbook "${@:2}" -i localhost, -c local "$STUBS/select.yml" -e "{
         \"ansible_become\": false,
         \"ovos_containers_docker_binary\": \"$docker\",
         \"ovos_containers_podman_binary\": \"$podman\",
@@ -103,10 +103,11 @@ function select_runtime() {
     assert_output --partial "RUNTIME=docker DOCKER_SETUP=True"
 }
 
-@test "containers runtime: ovos_containers_runtime=docker overrides the podman shim" {
-    DOCKER_VERSION="podman version 4.9.3" select_runtime docker
-    assert_success
-    assert_output --partial "RUNTIME=docker"
+@test "containers runtime: ovos_containers_runtime=docker over a podman shim stops, there is no Docker Engine behind it" {
+    DOCKER_VERSION="Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg." select_runtime docker
+    assert_failure
+    assert_output --partial "is podman-docker (a podman shim)"
+    assert_output --partial "OVOS_INSTALLER_CONTAINER_RUNTIME=podman"
 }
 
 @test "containers runtime: ovos_containers_runtime=podman overrides a real Docker Engine" {
@@ -192,7 +193,7 @@ YAML
     assert_output --partial "WARNING: Docker Engine runs the OVOS images as uid 1000"
     assert_output --partial "uid 2345"
     assert_output --partial "OVOS_INSTALLER_CONTAINER_RUNTIME=podman"
-    assert_output --partial "RUNTIME=docker"
+    assert_output --partial " RUNTIME=docker DOCKER_SETUP"
 }
 
 @test "containers runtime: the uid check stops the install when asked to" {
@@ -204,19 +205,19 @@ YAML
 @test "containers runtime: Docker with uid 1000 is fine" {
     DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 1000' select_runtime auto
     assert_success
-    assert_output --partial "RUNTIME=docker"
+    assert_output --partial " RUNTIME=docker DOCKER_SETUP"
 }
 
 @test "containers runtime: podman with a uid other than 1000 is fine, that is what the mapping is for" {
     DOCKER_VERSION="Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg." EXTRA_VARS='"ovos_installer_uid": 2345' select_runtime auto
     assert_success
-    assert_output --partial "RUNTIME=podman"
+    assert_output --partial " RUNTIME=podman DOCKER_SETUP"
 }
 
 @test "containers runtime: Docker with another uid is fine for the server profile, which has no audio" {
     DOCKER_VERSION="Docker version 27.3.1, build ce12230" EXTRA_VARS='"ovos_installer_uid": 2345, "ovos_installer_profile": "server", "ovos_installer_container_docker_uid_strict": true' select_runtime auto
     assert_success
-    assert_output --partial "RUNTIME=docker"
+    assert_output --partial " RUNTIME=docker DOCKER_SETUP"
     refute_output --partial "Docker Engine runs the OVOS images"
 }
 
@@ -318,4 +319,77 @@ YAML
     evaluate_defaults '"ovos_installer_method": "virtualenv"'
     assert_success
     assert_output --partial "HOST=127.0.0.1"
+}
+
+# --check skips "command" tasks unless they say otherwise; a skipped probe reads as rc=0
+# with no output, which made a podman shim look like Docker.
+@test "containers runtime: the selection is the same under --check" {
+    DOCKER_VERSION="Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg." \
+        EXTRA_VARS='"ovos_installer_uid": 2345' select_runtime auto --check
+    assert_success
+    assert_output --partial " RUNTIME=podman DOCKER_SETUP"
+}
+
+@test "containers runtime: under --check the Docker modules still point at the podman socket" {
+    cat >"$STUBS/check.yml" <<'YAML'
+- hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Run the runtime selection and the podman preparation
+      ansible.builtin.include_role:
+        name: ovos_containers
+        tasks_from: runtime.yml
+    - name: Say where the Docker modules go
+      ansible.builtin.debug:
+        msg: "HOST={{ ovos_containers_docker_host }}"
+YAML
+    DOCKER_VERSION="Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg." \
+        run ansible-playbook --check -i localhost, -c local "$STUBS/check.yml" -e "{
+        \"ansible_become\": false,
+        \"ovos_containers_docker_binary\": \"$STUBS/docker\",
+        \"ovos_containers_podman_binary\": \"$STUBS/podman\",
+        \"ovos_containers_xdg_runtime_dir\": \"/run/user/2345\"
+    }"
+    assert_success
+    assert_output --partial "HOST=unix:///run/user/2345/podman/podman.sock"
+}
+
+# The pinned ovos-docker release may predate the explicit mapping: the installer writes it.
+@test "containers runtime: podman gets the host user mapped onto the image user in every compose file" {
+    mkdir -p "$STUBS/compose"
+    printf 'x-podman: &podman\n  userns_mode: keep-id\n  init: true\nx-hardened: &hardened\n    userns_mode: keep-id\n' >"$STUBS/compose/docker-compose.yml"
+    printf 'services:\n  a:\n    userns_mode: host\n    image: x\n' >"$STUBS/compose/docker-compose.skills.yml"
+    # shellcheck disable=SC2016
+    printf 'x-podman: &podman\n  userns_mode: "keep-id:uid=${OVOS_USER_UID:-1000},gid=${OVOS_USER_GID:-1000}"\n' >"$STUBS/compose/docker-compose.server.yml"
+    printf 'userns_mode: keep-id\n' >"$STUBS/compose/notes.yml"
+
+    run_tasks podman-userns.yml ovos_containers_userns_files.files '"ovos_containers_composition_directory": "'"$STUBS"'/compose"'
+    assert_success
+
+    # shellcheck disable=SC2016
+    run grep -c 'userns_mode: "keep-id:uid=${OVOS_USER_UID:-1000},gid=${OVOS_USER_GID:-1000}"' "$STUBS/compose/docker-compose.yml"
+    assert_output "2"
+    run grep -c "keep-id$" "$STUBS/compose/docker-compose.yml"
+    assert_output "0"
+    run grep -F "userns_mode: host" "$STUBS/compose/docker-compose.skills.yml"
+    assert_success
+    run grep -F "userns_mode: keep-id" "$STUBS/compose/notes.yml"
+    assert_success
+
+    # A second run changes nothing.
+    run_tasks podman-userns.yml ovos_containers_userns_files.files '"ovos_containers_composition_directory": "'"$STUBS"'/compose"'
+    assert_success
+    assert_output --regexp "changed=0"
+}
+
+@test "containers runtime: rootless podman needs lingering, a live bus is not enough" {
+    run_tasks podman-linger.yml ovos_containers_linger_state.stat.exists \
+        '"ovos_containers_linger_path": "'"$STUBS"'/no-such-linger-file", "ovos_installer_user": "zoé"'
+    assert_failure
+    assert_output --partial "Lingering is not enabled for user zoé"
+
+    : >"$STUBS/linger-zoe"
+    run_tasks podman-linger.yml ovos_containers_linger_state.stat.exists \
+        '"ovos_containers_linger_path": "'"$STUBS"'/linger-zoe"'
+    assert_success
 }

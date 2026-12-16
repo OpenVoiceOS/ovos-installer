@@ -1,0 +1,17 @@
+---
+# Rootless podman starts the stack after a reboot, with nobody logged in, only through
+# the user manager that lingering keeps. Check the file systemd writes for it.
+- name: Check that lingering is enabled
+  ansible.builtin.stat:
+    path: "{{ ovos_containers_linger_path }}"
+  register: ovos_containers_linger_state
+  changed_when: false
+
+- name: Fail when lingering is not enabled
+  ansible.builtin.fail:
+    msg: >-
+      Lingering is not enabled for user {{ ovos_installer_user | default('the installer user') }},
+      so rootless podman would not start the stack after a reboot until someone logs in.
+      Run "loginctl enable-linger {{ ovos_installer_user | default('<user>') }}" and run the
+      installer again.
+  when: not (ovos_containers_linger_state.stat.exists | default(false) | bool)

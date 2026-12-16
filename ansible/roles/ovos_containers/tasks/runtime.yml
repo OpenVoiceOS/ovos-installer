@@ -21,10 +21,14 @@
           The community.docker modules reach podman through the docker CLI, so install
           podman, the podman-docker package and a compose provider (docker-compose),
           then run the installer again.
-      when: >-
-        (ovos_containers_podman_cli.rc | default(1)) != 0
-        or (ovos_containers_docker_cli.rc | default(1)) != 0
-        or (ovos_containers_docker_compose_cli.rc | default(1)) != 0
+      # An uninstall removes what it finds through the API socket, by label, and needs
+      # no compose: it must still work after the compose provider has been removed.
+      when:
+        - not (ovos_containers_is_cleaning | bool)
+        - >-
+          (ovos_containers_podman_cli.rc | default(1)) != 0
+          or (ovos_containers_docker_cli.rc | default(1)) != 0
+          or (ovos_containers_docker_compose_cli.rc | default(1)) != 0
 
     # The rootless API socket is socket-activated by the installer user's systemd
     # instance, which needs lingering and /run/user/<uid>.
@@ -34,6 +38,12 @@
         tasks_from: systemd-user-runtime.yml
       vars:
         ovos_services_manage_linger: "{{ not (ovos_containers_is_cleaning | bool) }}"
+
+    # A live bus is not lingering: with an open session the bus is there even when
+    # enabling lingering failed, and the stack would not start after a reboot.
+    - name: Require lingering for the installer user
+      ansible.builtin.include_tasks: podman-linger.yml
+      when: not (ovos_containers_is_cleaning | bool)
 
     - name: Require the user systemd bus for the podman socket
       ansible.builtin.fail:
@@ -174,7 +184,10 @@
         path: "{{ ovos_containers_podman_socket }}"
         timeout: "{{ ovos_containers_podman_socket_timeout }}"
 
-    - name: Point the Docker modules at the podman socket
-      ansible.builtin.set_fact:
-        ovos_containers_docker_host: "unix://{{ ovos_containers_podman_socket }}"
-      changed_when: false
+# Also under --check: the uninstall discovery (docker_host_info) must ask podman, not
+# whatever answers on the default Docker socket.
+- name: Point the Docker modules at the podman socket
+  ansible.builtin.set_fact:
+    ovos_containers_docker_host: "unix://{{ ovos_containers_podman_socket }}"
+  changed_when: false
+  when: ovos_containers_runtime_selected == 'podman'

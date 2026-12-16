@@ -5779,3 +5779,19 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
     run grep -F "restart-policy=unless-stopped" "$file"
     assert_success
 }
+
+@test "containers_podman_uninstall_does_not_need_the_compose_front_end" {
+    local file="ansible/roles/ovos_containers/tasks/runtime.yml"
+
+    # The "Require podman and the docker compose front end" task is skipped on uninstall:
+    # the cleanup removes by label through the API socket and must work without compose.
+    run bash -c "grep -A22 -F 'name: Require podman and the docker compose front end' '$file' | grep -F 'not (ovos_containers_is_cleaning | bool)'"
+    assert_success
+}
+
+@test "containers_podman_patches_the_compose_files_and_lets_the_clone_discard_it" {
+    run grep -F "podman-userns.yml" ansible/roles/ovos_containers/tasks/composer.yml
+    assert_success
+    run grep -F "ovos_containers_runtime_selected == 'podman'" ansible/roles/ovos_containers/tasks/common.yml
+    assert_success
+}

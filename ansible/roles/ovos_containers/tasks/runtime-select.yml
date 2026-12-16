@@ -9,6 +9,8 @@
   register: ovos_containers_docker_cli
   changed_when: false
   failed_when: false
+  # Read-only: it must run under --check too, or a podman shim looks like Docker.
+  check_mode: false
 
 - name: Detect Docker Compose v2 plugin
   ansible.builtin.command:
@@ -19,6 +21,8 @@
   register: ovos_containers_docker_compose_cli
   changed_when: false
   failed_when: false
+  # Read-only: it must run under --check too, or a podman shim looks like Docker.
+  check_mode: false
   when: ovos_containers_docker_cli.rc == 0
 
 - name: Detect podman
@@ -29,6 +33,8 @@
   register: ovos_containers_podman_cli
   changed_when: false
   failed_when: false
+  # Read-only: it must run under --check too, or a podman shim looks like Docker.
+  check_mode: false
 
 # podman-docker (and a podman symlinked as docker) answers "docker --version" and
 # "docker compose version", but there is no Docker Engine behind it: no docker
@@ -87,6 +93,19 @@
       remove Docker), run the installer as uid {{ ovos_containers_image_uid }}, or use the
       server profile.
   changed_when: false
+
+# runtime=docker over a podman shim has no Docker Engine to use, and the shim answers
+# every probe, so the Docker setup would be skipped and docker.service started in vain.
+- name: Refuse Docker when the docker command is only a podman shim
+  ansible.builtin.fail:
+    msg: >-
+      ovos_installer_container_runtime is "docker", but "{{ ovos_containers_docker_binary }}" is
+      podman-docker (a podman shim) and there is no Docker Engine behind it. Use podman
+      (OVOS_INSTALLER_CONTAINER_RUNTIME=podman, or leave it on auto), or remove
+      podman-docker and install Docker Engine first.
+  when:
+    - ovos_containers_runtime == 'docker'
+    - ovos_containers_docker_is_podman | bool
 
 - name: Determine whether Docker setup is required
   ansible.builtin.set_fact:
