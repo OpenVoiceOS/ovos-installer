@@ -8,6 +8,10 @@ Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the Dev
   had no `uninstall` tag in [`site.yml`](ansible/site.yml).
 - **Fixed:** the uninstall of the role edited `/boot/config.txt`, because only the install looked
   for `/boot/firmware`. Its list of overlay files was also wrong.
+- **Fixed:** a newer kernel got no driver when the ABI number is part of the kernel flavour in its
+  name (`6.1.0-rpi8-rpi-v8`), in [`driver.yml`](ansible/roles/ovos_hardware_mark2/tasks/driver.yml).
+- **Fixed:** the uninstall ignored a failed `dkms remove` and deleted the driver source that another
+  try needs, in [`uninstall.yml`](ansible/roles/ovos_hardware_mark2/tasks/uninstall.yml).
 - **Open:** `ovos_hardware_mark1` and `ovos_stage_ready` have no `uninstall` tag either.
 - **Open:** a run that fails after the driver install does not ask for the reboot on the next run.
 - **Open:** a driver update needs a new commit in `ovos_hardware_mark2_driver_version`

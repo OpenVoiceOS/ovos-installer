@@ -43,11 +43,12 @@
   register: ovos_hardware_mark2_driver_installed
 
 # DKMS builds for each kernel that comes later. A newer kernel that waits for the reboot
-# is already there.
+# is already there. Older kernel names have the ABI number before the flavour
+# (6.1.0-rpi7-rpi-v8), and it changes with each update, so it is not part of the match.
 - name: Find the installed kernels of this flavour
   ansible.builtin.find:
     paths: "{{ ovos_hardware_mark2_modules_dir }}"
-    patterns: "*-{{ ansible_facts.kernel | regex_replace('^[^-]+-', '') }}"
+    patterns: "*-{{ ansible_facts.kernel | regex_replace('^[^-]+-([a-z]*[0-9]+-)?', '') }}"
     file_type: directory
   register: ovos_hardware_mark2_kernels
 

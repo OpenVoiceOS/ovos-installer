@@ -1,10 +1,11 @@
 ---
-# Before the packages: dkms is one of them.
+# Before the packages: dkms is one of them. A failure stops the uninstall here, while the
+# source that dkms needs for another try is still there.
 - name: Remove the SJ201 driver from DKMS
   ansible.builtin.command:
     cmd: dkms remove {{ ovos_hardware_mark2_driver_dkms_module }} --all
     removes: "{{ ovos_hardware_mark2_driver_dkms_tree }}"
-  failed_when: false
+  changed_when: true
 
 - name: Load tracked kernel headers package ownership
   ansible.builtin.include_role:

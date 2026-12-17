@@ -224,7 +224,7 @@ $(REMOVE)"
 function run_driver() {
     local src="$DIR/driver-repo" kernel
     mkdir -p "$src/driver"
-    for kernel in 6.6.74+rpt-rpi-v8 6.12.47+rpt-rpi-v8 6.18.65+rpt-rpi-v8 6.18.65+rpt-rpi-2712; do
+    for kernel in ${KERNELS:-6.6.74+rpt-rpi-v8 6.12.47+rpt-rpi-v8 6.18.65+rpt-rpi-v8 6.18.65+rpt-rpi-2712}; do
         mkdir -p "$DIR/modules/$kernel/build"
         touch "$DIR/modules/$kernel/build/Makefile"
     done
@@ -263,7 +263,7 @@ YAML
     sed -E -e '/^ *(owner|group): root$/d' -e '/^- name: Add the OVOS user to the gpio group/,$d' \
         "$ROLE/tasks/driver.yml" >"$DIR/tasks/driver.yml"
     run_play "$1" false "    - ansible.builtin.import_tasks: $DIR/tasks/driver.yml
-      vars: { ansible_facts: { kernel: 6.12.47+rpt-rpi-v8 } }"
+      vars: { ansible_facts: { kernel: '${RUNNING:-6.12.47+rpt-rpi-v8}' } }"
 }
 
 @test "mark2 driver: a newer kernel gets the driver, an older one and another flavour do not" {
@@ -276,6 +276,16 @@ YAML
         'dkms install leds-sj201/1.0 -k 6.12.47+rpt-rpi-v8' 'dkms install leds-sj201/1.0 -k 6.18.65+rpt-rpi-v8')"
     run grep -E '^dtoverlay=sj201(-buttons-overlay)?$' "$DIR/boot/config.txt"
     assert_failure
+}
+
+@test "mark2 driver: a newer kernel with another ABI number in its name gets the driver" {
+    old_install
+    RUNNING=6.1.0-rpi7-rpi-v8 \
+        KERNELS="6.1.0-rpi6-rpi-v8 6.1.0-rpi7-rpi-v8 6.1.0-rpi8-rpi-v8 6.1.0-rpi8-rpi-2712" run_driver '["tas5806"]'
+    assert_success
+    run grep -E '^(make|dkms)' "$DIR/calls"
+    assert_output "$(printf '%s\n' 'make 6.1.0-rpi7-rpi-v8' 'make 6.1.0-rpi8-rpi-v8' \
+        'dkms install leds-sj201/1.0 -k 6.1.0-rpi7-rpi-v8' 'dkms install leds-sj201/1.0 -k 6.1.0-rpi8-rpi-v8')"
 }
 
 @test "mark2 driver: a driver that does not build for the next kernel changes nothing" {
@@ -362,6 +372,31 @@ YAML
     dkms="$(grep -n 'cmd: dkms remove' "$ROLE/tasks/uninstall.yml" | cut -d: -f1)"
     packages="$(grep -n 'Remove tracked kernel headers package' "$ROLE/tasks/uninstall.yml" | head -1 | cut -d: -f1)"
     assert [ "$dkms" -lt "$packages" ]
+}
+
+@test "mark2 driver: the uninstall stops when dkms cannot remove the driver" {
+    printf '%s\n' '#!/bin/sh' "echo \"dkms \$*\" >>$DIR/calls" 'exit 1' >"$DIR/bin/dkms"
+    chmod +x "$DIR/bin/dkms"
+    printf 'ovos_hardware_mark2_driver_dkms_tree: %s/dkms\n' "$DIR" >"$DIR/extra.yml"
+    # The first task of the uninstall, then one that stands for the removals after it.
+    awk '/^- name: Load tracked kernel headers package ownership/ { exit } { print }' \
+        "$ROLE/tasks/uninstall.yml" >"$DIR/dkms-remove.yml"
+    local tasks="    - ansible.builtin.import_tasks: $DIR/dkms-remove.yml
+    - ansible.builtin.file: { path: $DIR/cleaned, state: touch }"
+
+    mkdir "$DIR/dkms"
+    run_play '["tas5806"]' true "$tasks"
+    assert_failure
+    assert [ -e "$DIR/calls" ]
+    assert [ ! -e "$DIR/cleaned" ]
+
+    # Without a DKMS tree there is nothing to remove, and dkms is not called.
+    rmdir "$DIR/dkms"
+    rm "$DIR/calls"
+    run_play '["tas5806"]' true "$tasks"
+    assert_success
+    assert [ ! -e "$DIR/calls" ]
+    assert [ -e "$DIR/cleaned" ]
 }
 
 @test "mark2 driver: the driver is pinned and the downloads have checksums" {

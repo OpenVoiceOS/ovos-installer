@@ -42,6 +42,21 @@ Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the Dev
 - **Actions Taken**: Replaced the driver stack, wrote the tests and docs, ran the role on a DevKit.
 - **Oversight**: Opened as a pull request for maintainer review.
 
+## 2026-12-16 — SJ201 kernel driver: review fixes
+
+- [`driver.yml`](ansible/roles/ovos_hardware_mark2/tasks/driver.yml) leaves the ABI number out of the
+  kernel flavour, so `6.1.0-rpi8-rpi-v8` gets the driver while `6.1.0-rpi7-rpi-v8` runs.
+- [`uninstall.yml`](ansible/roles/ovos_hardware_mark2/tasks/uninstall.yml) stops when `dkms remove`
+  fails, before it deletes the driver source and the firmware.
+- Verification: one new test for each in [`mark2_driver.bats`](tests/bats/mark2_driver.bats), both
+  failing before the fix; `mark2_driver.bats` and `mark2_leds.bats` pass. Not run on a device.
+
+### Transparency Report
+
+- **AI Model**: Claude Sonnet 5.5 (claude-sonnet-5-5)
+- **Actions Taken**: Fixed the two open review findings and wrote their tests.
+- **Oversight**: Requested by the maintainer; CI and pull request review.
+
 ## 2026-12-16 — SJ201 LED ring: review fixes
 
 - The driver is pinned to `492a40e`, the last LED-only commit. Its `dev` branch has since
