@@ -1,6 +1,16 @@
-Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the DevKit to the SJ201 kernel driver.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-17 - Motive: Write the satellite identity with hivemind-bus-client 1.3.
 
 # Audit
+
+## 2026-12-17 — Satellite identity
+
+- **Fixed:** a fresh satellite install on alpha called `hivemind-client set-identity` without the
+  `--shared` that hivemind-bus-client 1.3 requires
+  ([`venv.yml`](ansible/roles/ovos_virtualenv/tasks/venv.yml),
+  [`composer.yml`](ansible/roles/ovos_containers/tasks/composer.yml)).
+- **Open:** the installer writes the identity file that every HiveMind application of the user
+  shares. hivemind-bus-client 1.3 wants one identity per application (`--app`), which the voice
+  satellite reads from hivemind-voice-sat 2.2.6a1.
 
 ## 2026-12-16 — SJ201 kernel driver
 
