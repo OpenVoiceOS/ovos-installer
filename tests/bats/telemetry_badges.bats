@@ -47,14 +47,3 @@ function render() {
     run grep -F "<title>installs reported: 4321</title>" "$WORK/docs/images/telemetry-badge-installs.svg"
     assert_success
 }
-
-@test "telemetry badges: the README shows the committed files and fetches nothing live" {
-    local badge
-    for badge in installs distributions countries; do
-        run grep -F "](docs/images/telemetry-badge-${badge}.svg)]" README.md
-        assert_success
-        [ -s "docs/images/telemetry-badge-${badge}.svg" ]
-    done
-    run grep -F "img.shields.io/badge/dynamic" README.md
-    assert_failure
-}

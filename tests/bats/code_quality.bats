@@ -3474,13 +3474,22 @@ YAML
     assert_success
 }
 
-@test "readme_telemetry_badges_point_at_the_public_summary" {
-    # A badge querying a path that no longer exists renders the word "invalid"
-    # in the README rather than failing anywhere visible to us.
-    run grep -F -q 'telemetry.smartgic.io%2Fovos-installer%2Fdashboard-summary' README.md
-    assert_success
+@test "readme_telemetry_badges_are_rendered_from_the_public_summary" {
+    # The badges are files in the repository, refreshed by the same script and
+    # workflow as the charts. A live one shows "inaccessible" when the fetch fails.
+    local badge
 
-    run grep -F -q 'meta.record_count' README.md
+    for badge in installs distributions countries; do
+        [ -f "docs/images/telemetry-badge-${badge}.svg" ] || { echo "missing telemetry-badge-${badge}.svg" >&2; return 1; }
+
+        run grep -F -q "docs/images/telemetry-badge-${badge}.svg" README.md
+        assert_success
+    done
+
+    run grep -F -q 'img.shields.io/badge/dynamic' README.md
+    assert_failure
+
+    run grep -F -q 'telemetry.smartgic.io/ovos-installer/dashboard-summary/' scripts/render_telemetry_charts.py
     assert_success
 }
 
