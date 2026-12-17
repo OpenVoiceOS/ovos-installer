@@ -1,16 +1,15 @@
 ---
 ovos_hardware_mark2_eeprom_release: latest
 ovos_hardware_mark2_is_cleaning: "{{ ovos_installer_is_cleaning | default(ovos_installer_cleaning | default(false) | bool) | bool }}"
-ovos_hardware_mark2_shell_executable: /bin/bash
-ovos_hardware_mark2_sudo_path: /usr/bin/sudo
 ovos_hardware_mark2_kernel_headers_packages:
   - "{{ ovos_hardware_mark2_kernel_headers_package }}"
+  # The metapackage has the headers of the newest kernel only.
+  - "linux-headers-{{ ansible_facts.kernel }}"
+  - dkms
+  - device-tree-compiler
 ovos_hardware_mark2_package_marker_path: "{{ ovos_installer_package_tracking_dir }}/hardware-mark2.json"
-ovos_hardware_mark2_vocalfusion_repo_url: https://github.com/OpenVoiceOS/VocalFusionDriver
-ovos_hardware_mark2_vocalfusion_branch: main
-ovos_hardware_mark2_vocalfusion_repo_force_sync: "{{ ovos_installer_mark2_vocalfusion_repo_force_sync | default(false) }}"
-ovos_hardware_mark2_vocalfusion_repo_refresh_interval: "{{ ovos_installer_mark2_vocalfusion_repo_refresh_interval | default(21600) }}"
-ovos_hardware_mark2_vocalfusion_cleanup_source: "{{ ovos_installer_mark2_vocalfusion_cleanup_source | default(false) }}"
+# SJ201 rev 6 (DevKit) has the ATtiny1614, rev 10 (retail Mark II) has not.
+ovos_hardware_mark2_board: "{{ 'rev6' if 'attiny1614' in (ovos_installer_i2c_devices | default([])) else 'rev10' }}"
 ovos_hardware_mark2_kernel_headers_package: >-
   {{
     'linux-headers-rpi-v8'
@@ -32,110 +31,123 @@ ovos_hardware_mark2_boot_config_path: >-
       | default(ovos_installer_boot_default_path | default('/boot')))) }}/config.txt
 ovos_hardware_mark2_eeprom_config_path: /etc/default/rpi-eeprom-update
 ovos_hardware_mark2_eeprom_update_cmd: rpi-eeprom-update -a
-ovos_hardware_mark2_vocalfusion_src_path: >-
-  {{ _ovos_hardware_mark2_vocalfusion_src_path | default('/usr/src/vocalfusion') }}
-ovos_hardware_mark2_vocalfusion_module_name: vocalfusion-soundcard
-ovos_hardware_mark2_vocalfusion_module_path: "/lib/modules/{{ ansible_facts.kernel }}/{{ ovos_hardware_mark2_vocalfusion_module_name }}.ko"
-ovos_hardware_mark2_vocalfusion_driver_dir: "{{ ovos_hardware_mark2_vocalfusion_src_path }}/driver"
-ovos_hardware_mark2_vocalfusion_make_cmd: >-
-  sudo make -j {{ ansible_facts.processor_count }}
-  KDIR=/lib/modules/{{ ansible_facts.kernel }}/build
-  all
-ovos_hardware_mark2_sj201_flash_tool: xvf3510-flash
-ovos_hardware_mark2_sj201_firmware_image: app_xvf3510_int_spi_boot_v4_2_0.bin
-ovos_hardware_mark2_sj201_post_init_script: init_tas5806
-ovos_hardware_mark2_sj201_runtime_path: /usr/local/bin:/usr/sbin:/usr/bin:/bin
-ovos_hardware_mark2_enable_uart_line: "enable_uart=1"
-ovos_hardware_mark2_vocalfusion_dtbo_overlays:
-  - sj201
-  - sj201-buttons-overlay
-  - sj201-rev10-pwm-fan-overlay
-ovos_hardware_mark2_pi5_suffix: "-pi5"
-ovos_hardware_mark2_pi5_model_match: "Raspberry Pi 5"
-ovos_hardware_mark2_modules_load_path: /etc/modules-load.d/vocalfusion.conf
-ovos_hardware_mark2_modules_load_content: |
-  {{ ovos_hardware_mark2_vocalfusion_module_name }}
-ovos_hardware_mark2_user_runtime_dir: "/run/user/{{ ovos_installer_uid }}"
-ovos_hardware_mark2_user_bus_environment:
-  XDG_RUNTIME_DIR: "{{ ovos_hardware_mark2_user_runtime_dir }}"
-  DBUS_SESSION_BUS_ADDRESS: "unix:path={{ ovos_hardware_mark2_user_runtime_dir }}/bus"
-ovos_hardware_mark2_sj201_venv_path: "{{ ovos_installer_user_home }}/.venvs/sj201"
-ovos_hardware_mark2_sj201_venv_command: "{{ ansible_facts.python.executable }} -m venv"
-ovos_hardware_mark2_sj201_venv_packages:
-  - Adafruit-Blinka
-  - smbus2
-  - RPi.GPIO
-  - gpiod
-ovos_hardware_mark2_sj201_downloads:
-  - url: >-
-      https://raw.githubusercontent.com/OpenVoiceOS/ovos-buildroot/0e464466194f58553af11c34f7435dba76ec70a3/buildroot-external/package/vocalfusion/xvf3510-flash
-    dest: "{{ ovos_hardware_mark2_sj201_flash_tool }}"
-  - url: >-
-      https://raw.githubusercontent.com/OpenVoiceOS/ovos-buildroot/c67d7f0b7f2a3eff5faab96d6adf7495e9b48b93/buildroot-external/package/vocalfusion/app_xvf3510_int_spi_boot_v4_2_0.bin
-    dest: "{{ ovos_hardware_mark2_sj201_firmware_image }}"
-  - url: https://raw.githubusercontent.com/MycroftAI/mark-ii-hardware-testing/main/utils/init_tas5806.py
-    dest: "{{ ovos_hardware_mark2_sj201_post_init_script }}"
-ovos_hardware_mark2_leds_repo_url: https://github.com/OpenVoiceOS/leds-sj201-dkms
-# The last commit of the LED-only driver (0.1.1a1). From fcedd5b on, the same repository
-# also boots the XVF3510 and drives the TAS5806, which this role does itself: moving this
-# pin means choosing one owner for the audio hardware.
-ovos_hardware_mark2_leds_version: 492a40e3caaaee7606743d158b407a88c67458b4
-ovos_hardware_mark2_leds_src_path: "{{ ovos_hardware_mark2_working_dir }}/leds-sj201-dkms"
-ovos_hardware_mark2_leds_driver_dir: "{{ ovos_hardware_mark2_leds_src_path }}/driver"
-ovos_hardware_mark2_leds_packages:
-  - dkms
-  - device-tree-compiler
-ovos_hardware_mark2_leds_dtbo: sj201-leds.dtbo
-ovos_hardware_mark2_leds_overlay_line: "dtoverlay=sj201-leds"
-ovos_hardware_mark2_leds_audio_off_line: "dtparam=audio=off"
-ovos_hardware_mark2_leds_audio_marker: "# ovos-installer: on-board audio turned off for the SJ201 LED ring"
-ovos_hardware_mark2_leds_group: gpio
-ovos_hardware_mark2_leds_dkms_module: leds-sj201/1.0
-ovos_hardware_mark2_leds_dkms_src_path: /usr/src/leds-sj201-1.0
-ovos_hardware_mark2_leds_stage_targets:
+# The kernel driver of the whole SJ201 board, 0.3.0a1.
+ovos_hardware_mark2_driver_repo_url: https://github.com/OpenVoiceOS/mycroft-sj201-dkms
+ovos_hardware_mark2_driver_version: f00e688f436f232a58c26ae13ec3fdae51d0908c
+ovos_hardware_mark2_driver_src_path: "{{ ovos_hardware_mark2_working_dir }}/mycroft-sj201-dkms"
+ovos_hardware_mark2_driver_dkms_module: leds-sj201/1.0
+ovos_hardware_mark2_driver_dkms_tree: /var/lib/dkms/leds-sj201
+ovos_hardware_mark2_driver_dkms_src_path: /usr/src/leds-sj201-1.0
+ovos_hardware_mark2_driver_marker_path: >-
+  {{ ovos_hardware_mark2_driver_dkms_src_path }}/.installed-{{ ovos_hardware_mark2_board }}-{{ ovos_hardware_mark2_driver_version }}
+ovos_hardware_mark2_driver_overlays:
+  rev10:
+    - sj201-leds
+    - sj201-rev10
+  rev6:
+    - sj201-rev6
+ovos_hardware_mark2_driver_stage_targets:
   - local-fs
   - sysinit
   - basic
   - network-online
   - multi-user
-ovos_hardware_mark2_leds_units:
+ovos_hardware_mark2_driver_stage_link_paths: >-
+  {{ ovos_hardware_mark2_driver_stage_targets
+     | map('regex_replace', '^(.*)$', ovos_hardware_mark2_systemd_system_dir ~ '/\1.target.wants/sj201-stage@\1.service')
+     | list }}
+# The image that the kernel sends to the XVF3510 at each boot.
+ovos_hardware_mark2_firmware_url: >-
+  https://raw.githubusercontent.com/OpenVoiceOS/ovos-buildroot/c67d7f0b7f2a3eff5faab96d6adf7495e9b48b93/buildroot-external/package/vocalfusion/app_xvf3510_int_spi_boot_v4_2_0.bin
+ovos_hardware_mark2_firmware_checksum: sha256:cfde2ac5174c7682414fa91f918346a3c57d495e7f6ddbfcbec5c222629bbf5a
+ovos_hardware_mark2_firmware_dir: /lib/firmware/sj201
+# Rev 10 has its fan on GPIO13, which the pwm-fan driver of the kernel drives. On rev 6
+# the SJ201 driver does it.
+ovos_hardware_mark2_fan_overlay: sj201-rev10-pwm-fan-overlay
+ovos_hardware_mark2_fan_overlay_url: >-
+  https://raw.githubusercontent.com/OpenVoiceOS/VocalFusionDriver/924326c9ddefce240800a5b9d69345b99f1c358f/sj201-rev10-pwm-fan-overlay.dtbo
+ovos_hardware_mark2_fan_overlay_checksum: sha256:633b3361709aef8dc0a4a6443d9ebb81a62a42a71a9adb807060348a683dadac
+ovos_hardware_mark2_wanted_overlays: >-
+  {{
+    []
+    if ovos_hardware_mark2_is_cleaning | bool
+    else ([ovos_hardware_mark2_fan_overlay] if ovos_hardware_mark2_board == 'rev10' else [])
+         + ovos_hardware_mark2_driver_overlays[ovos_hardware_mark2_board]
+  }}
+# The overlays of VocalFusionDriver and of the other board revision. Two drivers for the
+# XVF3510 make the audio fail.
+ovos_hardware_mark2_unwanted_overlays: >-
+  {{
+    (
+      ovos_hardware_mark2_vocalfusion_overlays
+      + [ovos_hardware_mark2_fan_overlay]
+      + (ovos_hardware_mark2_driver_overlays.values() | flatten)
+    )
+    | difference(ovos_hardware_mark2_wanted_overlays)
+  }}
+# VocalFusionDriver and the sj201.service that initialised the board from user space.
+ovos_hardware_mark2_vocalfusion_overlays:
+  - sj201
+  - sj201-pi5
+  - sj201-buttons-overlay
+  - sj201-buttons-overlay-pi5
+  - sj201-rev10-pwm-fan-overlay-pi5
+ovos_hardware_mark2_vocalfusion_module_file: vocalfusion-soundcard.ko
+ovos_hardware_mark2_modules_dir: /lib/modules
+ovos_hardware_mark2_vocalfusion_paths:
+  - /usr/src/vocalfusion
+  - /etc/modules-load.d/vocalfusion.conf
+  - "{{ ovos_installer_user_home }}/.venvs/sj201"
+  - "{{ ovos_hardware_mark2_working_dir }}/xvf3510-flash"
+  - "{{ ovos_hardware_mark2_working_dir }}/init_tas5806"
+  - "{{ ovos_hardware_mark2_working_dir }}/app_xvf3510_int_spi_boot_v4_2_0.bin"
+# The version of the SJ201 driver that had only the LED ring.
+ovos_hardware_mark2_leds_only_paths: >-
+  {{
+    [
+      ovos_hardware_mark2_working_dir ~ '/leds-sj201-dkms',
+      '/usr/local/sbin/sj201-leds-pattern',
+      '/etc/modprobe.d/sj201-leds.conf',
+    ]
+    + (
+      ovos_hardware_mark2_leds_only_units
+      | map('regex_replace', '^', ovos_hardware_mark2_systemd_system_dir ~ '/')
+      | list
+    )
+  }}
+ovos_hardware_mark2_leds_only_units:
   - sj201-leds-boot.service
   - sj201-leds-shutdown.service
-ovos_hardware_mark2_leds_stage_units: >-
-  {{ ovos_hardware_mark2_leds_stage_targets
-     | map('regex_replace', '^', 'sj201-leds-stage@')
-     | map('regex_replace', '$', '.service')
-     | list }}
-ovos_hardware_mark2_leds_stage_link_paths: >-
-  {{ ovos_hardware_mark2_leds_stage_targets
-     | zip(ovos_hardware_mark2_leds_stage_units)
-     | map('join', '.target.wants/')
-     | map('regex_replace', '^', ovos_hardware_mark2_systemd_system_dir ~ '/')
-     | list }}
+  - sj201-leds-stage@.service
+  - sysinit.target.wants/sj201-leds-boot.service
+  - shutdown.target.wants/sj201-leds-shutdown.service
+  - reboot.target.wants/sj201-leds-shutdown.service
+  - halt.target.wants/sj201-leds-shutdown.service
+  - poweroff.target.wants/sj201-leds-shutdown.service
+  - local-fs.target.wants/sj201-leds-stage@local-fs.service
+  - sysinit.target.wants/sj201-leds-stage@sysinit.service
+  - basic.target.wants/sj201-leds-stage@basic.service
+  - network-online.target.wants/sj201-leds-stage@network-online.service
+  - multi-user.target.wants/sj201-leds-stage@multi-user.service
+ovos_hardware_mark2_enable_uart_line: "enable_uart=1"
+ovos_hardware_mark2_user_runtime_dir: "/run/user/{{ ovos_installer_uid }}"
+ovos_hardware_mark2_user_bus_environment:
+  XDG_RUNTIME_DIR: "{{ ovos_hardware_mark2_user_runtime_dir }}"
+  DBUS_SESSION_BUS_ADDRESS: "unix:path={{ ovos_hardware_mark2_user_runtime_dir }}/bus"
+ovos_hardware_mark2_leds_audio_off_line: "dtparam=audio=off"
+ovos_hardware_mark2_leds_audio_marker: "# ovos-installer: on-board audio turned off for the SJ201 LED ring"
+ovos_hardware_mark2_leds_group: gpio
 ovos_hardware_mark2_sj201_unit_name: sj201.service
 ovos_hardware_mark2_systemd_system_dir: >-
   {{ ovos_installer_systemd_system_path | default('/etc/systemd/system') }}
-# Flashing the XVF3510 needs root. As a user unit it had to reach for sudo, which
-# a Raspberry Pi OS image written by Raspberry Pi Imager does not grant without a
-# password, so the unit failed on every boot and the microphone stayed silent.
-# Run it as a system unit instead: root to begin with, nothing to escalate.
 ovos_hardware_mark2_sj201_unit_path: "{{ ovos_hardware_mark2_systemd_system_dir }}/{{ ovos_hardware_mark2_sj201_unit_name }}"
-# Where the unit used to live, so an existing install stops running the copy that
-# cannot work.
+# Where the oldest installs have the unit.
 ovos_hardware_mark2_sj201_legacy_user_unit_path: "{{ ovos_hardware_mark2_systemd_user_dir }}/{{ ovos_hardware_mark2_sj201_unit_name }}"
-ovos_hardware_mark2_sj201_unit_mode: "0644"
-ovos_hardware_mark2_sj201_unit_restart_sec: 5s
 ovos_hardware_mark2_required_paths:
-  - path: "{{ ovos_hardware_mark2_sudo_path }}"
-    name: sudo binary
-  - path: "{{ ovos_hardware_mark2_shell_executable }}"
-    name: shell executable
   - path: "{{ ovos_hardware_mark2_boot_config_path }}"
     name: boot config
   - path: "{{ ovos_hardware_mark2_boot_overlays_dir }}"
     name: boot overlays directory
-  - path: "{{ ovos_hardware_mark2_modules_load_path | dirname }}"
-    name: modules-load directory
 ovos_hardware_mark2_backlight_overlay: "dtoverlay=rpi-backlight"
 ovos_hardware_mark2_touchscreen_overlays:
   - { overlay: "dtoverlay=vc4-kms-v3d", state: "absent" }
@@ -144,35 +156,8 @@ ovos_hardware_mark2_touchscreen_present_overlays:
   - "dtoverlay=vc4-fkms-v3d"
 ovos_hardware_mark2_boot_config_cleanup_lines: >-
   {{
-    [
-      ovos_hardware_mark2_enable_uart_line,
-      ovos_hardware_mark2_backlight_overlay,
-      ovos_hardware_mark2_leds_overlay_line,
-    ]
+    [ovos_hardware_mark2_enable_uart_line, ovos_hardware_mark2_backlight_overlay]
     + ovos_hardware_mark2_touchscreen_present_overlays
-    + (ovos_hardware_mark2_vocalfusion_dtbo_overlays | map('regex_replace', '^', 'dtoverlay=') | list)
-    + (
-      ovos_hardware_mark2_vocalfusion_dtbo_overlays
-      | map('regex_replace', '^', 'dtoverlay=')
-      | map('regex_replace', '$', ovos_hardware_mark2_pi5_suffix)
-      | list
-    )
-  }}
-ovos_hardware_mark2_overlay_cleanup_paths: >-
-  {{
-    [ovos_hardware_mark2_boot_overlays_dir ~ '/' ~ ovos_hardware_mark2_leds_dtbo]
-    + (
-      ovos_hardware_mark2_vocalfusion_dtbo_overlays
-      | map('regex_replace', '$', '.dtbo')
-      | list
-    )
-    + (
-      ovos_hardware_mark2_vocalfusion_dtbo_overlays
-      | map('regex_replace', '$', ovos_hardware_mark2_pi5_suffix ~ '.dtbo')
-      | list
-    )
-    | map('regex_replace', '^(.*)$', ovos_hardware_mark2_boot_overlays_dir ~ '/\\1')
-    | list
   }}
 # ovos-shell, the GUI, keeps memory it never gives back (#646), and a Raspberry Pi boots
 # with cgroup_disable=memory, so systemd cannot cap it. With the GUI on, a watchdog
@@ -193,23 +178,17 @@ ovos_hardware_mark2_gui_dropin_paths:
   user: "{{ ovos_hardware_mark2_systemd_user_dir }}/{{ ovos_hardware_mark2_gui_dropin_name }}"
 ovos_hardware_mark2_uninstall_paths:
   - "{{ ovos_hardware_mark2_working_dir }}"
-  - "{{ ovos_hardware_mark2_sj201_venv_path }}"
-  - "{{ ovos_hardware_mark2_sj201_unit_path }}"
-  - "{{ ovos_hardware_mark2_sj201_legacy_user_unit_path }}"
   - "{{ ovos_hardware_mark2_wireplumber_conf_dir }}/{{ ovos_hardware_mark2_wireplumber_profile_conf_src }}"
-  - "{{ ovos_hardware_mark2_modules_load_path }}"
   - "{{ ovos_hardware_mark2_gui_watchdog_unit_path }}"
   - "{{ ovos_hardware_mark2_gui_watchdog_path }}"
   - "{{ ovos_hardware_mark2_gui_dropin_paths.system }}"
   - "{{ ovos_hardware_mark2_gui_dropin_paths.user }}"
-  - "{{ ovos_hardware_mark2_vocalfusion_module_path }}"
-  - "{{ ovos_hardware_mark2_leds_dkms_src_path }}"
+  - "{{ ovos_hardware_mark2_driver_dkms_src_path }}"
+  - "{{ ovos_hardware_mark2_firmware_dir }}"
   - /etc/udev/rules.d/99-sj201-leds.rules
-  - /usr/local/sbin/sj201-leds-pattern
-  - /etc/modprobe.d/sj201-leds.conf
-  - "{{ ovos_hardware_mark2_systemd_system_dir }}/sj201-leds-boot.service"
-  - "{{ ovos_hardware_mark2_systemd_system_dir }}/sj201-leds-shutdown.service"
-  - "{{ ovos_hardware_mark2_systemd_system_dir }}/sj201-leds-stage@.service"
+  - "{{ ovos_hardware_mark2_systemd_system_dir }}/sj201-stage@.service"
+  - "{{ ovos_hardware_mark2_systemd_system_dir }}/sj201-stage-ready.service"
+  - "{{ ovos_hardware_mark2_systemd_system_dir }}/multi-user.target.wants/sj201-stage-ready.service"
 ovos_hardware_mark2_wireplumber_profile_conf_src: 90-sj201-profile.conf
 ovos_hardware_mark2_wireplumber_profile_conf_mode: "0644"
 # Boot and shutdown splash: the OVOS wave logo pulses on black from the initramfs until

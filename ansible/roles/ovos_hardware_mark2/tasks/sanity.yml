@@ -17,3 +17,11 @@
   loop: "{{ ovos_hardware_mark2_required_paths_stat.results }}"
   loop_control:
     label: "{{ item.item.name }}"
+
+- name: Assert that the Raspberry Pi boots from /boot/firmware
+  ansible.builtin.assert:
+    that:
+      - (ovos_hardware_mark2_boot_config_path | dirname) == '/boot/firmware'
+    fail_msg: >-
+      The SJ201 driver writes its overlays to /boot/firmware, and this system boots from
+      {{ ovos_hardware_mark2_boot_config_path | dirname }}.

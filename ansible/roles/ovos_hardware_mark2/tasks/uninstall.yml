@@ -1,4 +1,12 @@
 ---
+# Before the packages: dkms is one of them. A failure stops the uninstall here, while the
+# source that dkms needs for another try is still there.
+- name: Remove the SJ201 driver from DKMS
+  ansible.builtin.command:
+    cmd: dkms remove {{ ovos_hardware_mark2_driver_dkms_module }} --all
+    removes: "{{ ovos_hardware_mark2_driver_dkms_tree }}"
+  changed_when: true
+
 - name: Load tracked kernel headers package ownership
   ansible.builtin.include_role:
     name: ovos_installer
@@ -41,27 +49,6 @@
     state: stopped
   failed_when: false
 
-- name: Stop and disable SJ201 systemd unit
-  ansible.builtin.systemd_service:
-    name: "{{ ovos_hardware_mark2_sj201_unit_name }}"
-    enabled: false
-    state: stopped
-    daemon_reload: true
-  failed_when: false
-
-# Installs made before the unit moved out of the user scope still have it there.
-- name: Stop and disable the SJ201 unit left in the user scope
-  become: true
-  become_user: "{{ ovos_installer_user }}"
-  ansible.builtin.systemd_service:
-    name: "{{ ovos_hardware_mark2_sj201_unit_name }}"
-    enabled: false
-    state: stopped
-    scope: user
-    daemon_reload: true
-  environment: "{{ ovos_hardware_mark2_user_bus_environment }}"
-  failed_when: false
-
 - name: Check for an installed splash
   ansible.builtin.stat:
     path: "{{ ovos_hardware_mark2_splash_theme_dir }}"
@@ -70,19 +57,6 @@
 - name: Remove the Plymouth boot and shutdown splash
   ansible.builtin.include_tasks: splash-remove.yml
   when: ovos_hardware_mark2_splash_installed.stat.exists
-
-- name: Remove the LED ring DKMS module
-  ansible.builtin.command:
-    cmd: dkms remove {{ ovos_hardware_mark2_leds_dkms_module }} --all
-  changed_when: true
-  failed_when: false
-
-- name: Disable the LED ring systemd units
-  ansible.builtin.systemd_service:
-    name: "{{ item }}"
-    enabled: false
-  loop: "{{ ovos_hardware_mark2_leds_units + ovos_hardware_mark2_leds_stage_units }}"
-  failed_when: false
 
 - name: Include leds-audio-restore.yml
   ansible.builtin.import_tasks: leds-audio-restore.yml
@@ -95,18 +69,14 @@
   loop: "{{ ovos_hardware_mark2_boot_config_cleanup_lines }}"
   notify: Set Reboot
 
-- name: Remove copied Mark 2 boot overlay files
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  loop: "{{ ovos_hardware_mark2_overlay_cleanup_paths }}"
-  notify: Set Reboot
+- name: Include old-drivers-remove.yml
+  ansible.builtin.import_tasks: old-drivers-remove.yml
 
 - name: Remove Mark 2 runtime artifacts
   ansible.builtin.file:
     path: "{{ item }}"
     state: absent
-  loop: "{{ ovos_hardware_mark2_uninstall_paths + ovos_hardware_mark2_leds_stage_link_paths }}"
+  loop: "{{ ovos_hardware_mark2_uninstall_paths + ovos_hardware_mark2_driver_stage_link_paths }}"
   notify:
     - Reload Systemd
     - Run Depmod

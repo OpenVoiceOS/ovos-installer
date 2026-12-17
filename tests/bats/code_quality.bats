@@ -2039,11 +2039,9 @@ YAML
     rm -rf "$play" "$out"
 }
 
-@test "gui_and_mark2_git_refresh_are_throttled" {
+@test "gui_git_refresh_is_throttled" {
     local venv_defaults_file="ansible/roles/ovos_virtualenv/defaults/main.yml"
     local gui_tasks_file="ansible/roles/ovos_virtualenv/tasks/gui.yml"
-    local mark2_defaults_file="ansible/roles/ovos_hardware_mark2/defaults/main.yml"
-    local mark2_vocalfusion_file="ansible/roles/ovos_hardware_mark2/tasks/vocalfusion.yml"
 
     run grep -q "ovos_virtualenv_gui_repo_refresh_interval" "$venv_defaults_file"
     assert_success
@@ -2058,18 +2056,6 @@ YAML
     assert_success
 
     run grep -q "update: \"{{ _gui_repo_update_required | bool }}\"" "$gui_tasks_file"
-    assert_success
-
-    run grep -q "ovos_hardware_mark2_vocalfusion_repo_force_sync" "$mark2_defaults_file"
-    assert_success
-
-    run grep -q "ovos_hardware_mark2_vocalfusion_repo_refresh_interval" "$mark2_defaults_file"
-    assert_success
-
-    run grep -q "Check VocalFusion repository refresh marker" "$mark2_vocalfusion_file"
-    assert_success
-
-    run grep -q "update: \"{{ ovos_hardware_mark2_vocalfusion_repo_update | bool }}\"" "$mark2_vocalfusion_file"
     assert_success
 }
 
@@ -2115,7 +2101,7 @@ YAML
     run grep -F -q "Remove Mark 2 boot config lines" "$uninstall_file"
     assert_success
 
-    run grep -F -q "Remove copied Mark 2 boot overlay files" "$uninstall_file"
+    run grep -F -q "import_tasks: old-drivers-remove.yml" "$uninstall_file"
     assert_success
 
     run grep -F -q "Remove Mark 2 runtime artifacts" "$uninstall_file"
@@ -2422,7 +2408,8 @@ YAML
 @test "mark2_boot_config_changes_flag_reboot" {
     local defaults_file="ansible/roles/ovos_hardware_mark2/defaults/main.yml"
     local touchscreen_file="ansible/roles/ovos_hardware_mark2/tasks/touchscreen.yml"
-    local vocalfusion_file="ansible/roles/ovos_hardware_mark2/tasks/vocalfusion.yml"
+    local driver_file="ansible/roles/ovos_hardware_mark2/tasks/driver.yml"
+    local remove_file="ansible/roles/ovos_hardware_mark2/tasks/old-drivers-remove.yml"
     local uninstall_file="ansible/roles/ovos_hardware_mark2/tasks/uninstall.yml"
 
     run bash -c "grep -A5 -F -- \"- name: Add rpi-backlight DT overlay\" \"$touchscreen_file\" | grep -q -- \"notify: Set Reboot\""
@@ -2431,25 +2418,25 @@ YAML
     run bash -c "grep -A10 -F -- \"- name: Manage touchscreen, DevKit vs Mark II\" \"$touchscreen_file\" | grep -q -- \"notify: Set Reboot\""
     assert_success
 
-    run bash -c "grep -A15 -F -- \"- name: Copy DTBO files to boot overlays directory\" \"$vocalfusion_file\" | grep -q -- \"notify: Set Reboot\""
+    run bash -c "grep -A6 -F -- \"- name: Install the SJ201 driver\" \"$driver_file\" | grep -q -- \"notify: Set Reboot\""
     assert_success
 
-    run bash -c "grep -A10 -F -- \"- name: Manage sj201, buttons and PWM overlays\" \"$vocalfusion_file\" | grep -q -- \"notify: Set Reboot\""
+    run bash -c "grep -A5 -F -- \"- name: Enable the fan overlay\" \"$driver_file\" | grep -q -- \"notify: Set Reboot\""
     assert_success
 
     run grep -F -q 'ovos_hardware_mark2_enable_uart_line: "enable_uart=1"' "$defaults_file"
     assert_success
 
-    run bash -c "grep -A5 -F -- \"- name: Ensure UART is enabled for SJ201 initialization\" \"$vocalfusion_file\" | grep -q -- \"notify: Set Reboot\""
+    run bash -c "grep -A5 -F -- \"- name: Ensure UART is enabled for SJ201 initialization\" \"$driver_file\" | grep -q -- \"notify: Set Reboot\""
     assert_success
 
-    run bash -c "grep -A8 -F -- \"- name: Create modules-load config for vocalfusion\" \"$vocalfusion_file\" | grep -q -- \"notify: Set Reboot\""
+    run bash -c "grep -A7 -F -- \"- name: Remove the config lines of unused SJ201 overlays\" \"$remove_file\" | grep -q -- \"notify: Set Reboot\""
     assert_success
 
     run bash -c "grep -A8 -F -- \"- name: Remove Mark 2 boot config lines\" \"$uninstall_file\" | grep -q -- \"notify: Set Reboot\""
     assert_success
 
-    run bash -c "grep -A8 -F -- \"- name: Remove copied Mark 2 boot overlay files\" \"$uninstall_file\" | grep -q -- \"notify: Set Reboot\""
+    run bash -c "grep -A8 -F -- \"- name: Remove the unused SJ201 overlay files\" \"$remove_file\" | grep -q -- \"notify: Set Reboot\""
     assert_success
 }
 
@@ -2466,76 +2453,13 @@ YAML
     run grep -F -q 'dtoverlay=vc4-fkms-v3d' "$defaults_file"
     assert_success
 
-    # The unit is a system unit now (it needs root to flash the XVF3510 and had to
-    # call sudo to get there), so the uninstall stops it in the system scope...
-    run bash -c "grep -A8 -F -- \"- name: Stop and disable SJ201 systemd unit\" \"$uninstall_file\" | grep -F -q -- 'scope: user'"
-    assert_failure
-
-    # ...and still stops the copy an older install left in the user scope.
-    run bash -c "grep -A10 -F -- \"- name: Stop and disable the SJ201 unit left in the user scope\" \"$uninstall_file\" | grep -F -q -- 'scope: user'"
-    assert_success
-
     run bash -c "grep -A10 -F -- \"- name: Remove Mark 2 boot config lines\" \"$uninstall_file\" | grep -F -q -- 'ovos_hardware_mark2_boot_config_cleanup_lines'"
     assert_success
 
-    run bash -c "grep -A5 -F -- \"- name: Remove copied Mark 2 boot overlay files\" \"$uninstall_file\" | grep -F -q -- 'ovos_hardware_mark2_overlay_cleanup_paths'"
+    run grep -F -q "ansible.builtin.import_tasks: old-drivers-remove.yml" "$uninstall_file"
     assert_success
 
     run bash -c "grep -A10 -F -- \"- name: Remove Mark 2 runtime artifacts\" \"$uninstall_file\" | grep -F -q -- 'ovos_hardware_mark2_uninstall_paths'"
-    assert_success
-}
-
-@test "mark2_sj201_flash_runs_without_sudo" {
-    # Flashing the XVF3510 needs root. As a user unit it reached for sudo, and a
-    # Raspberry Pi OS image written by Raspberry Pi Imager grants no passwordless
-    # sudo, so the unit failed on every boot ("a password is required", restart
-    # counter climbing) and the SJ201 microphone returned silence. It is a system
-    # unit now: root to begin with, nothing to escalate.
-    local service_file="ansible/roles/ovos_hardware_mark2/templates/sj201.service.j2"
-    local defaults_file="ansible/roles/ovos_hardware_mark2/defaults/main.yml"
-    local vocalfusion_file="ansible/roles/ovos_hardware_mark2/tasks/vocalfusion.yml"
-
-    run grep -q "sudo" "$service_file"
-    assert_failure
-
-    run grep -q "WantedBy=multi-user.target" "$service_file"
-    assert_success
-
-    run bash -c "grep -F -- 'ovos_hardware_mark2_sj201_unit_path:' '$defaults_file' | grep -q -- 'ovos_hardware_mark2_systemd_system_dir'"
-    assert_success
-
-    # Installed as root, and enabled in the system scope rather than the user one.
-    run bash -c "grep -A8 -F -- '- name: Copy SJ201 systemd unit file' '$vocalfusion_file' | grep -q -- 'owner: root'"
-    assert_success
-
-    run bash -c "grep -A8 -F -- '- name: Enable SJ201 systemd unit' '$vocalfusion_file' | grep -q -- 'scope: user'"
-    assert_failure
-
-    # An install made before the move still has the unit that cannot work, in both
-    # the install path and the uninstall path.
-    run grep -q "ovos_hardware_mark2_sj201_legacy_user_unit_path" "$defaults_file"
-    assert_success
-
-    run grep -q "Stop and disable the SJ201 unit left in the user scope" "$vocalfusion_file"
-    assert_success
-
-    run bash -c "grep -A10 -F -- 'ovos_hardware_mark2_uninstall_paths:' '$defaults_file' | grep -q -- 'ovos_hardware_mark2_sj201_legacy_user_unit_path'"
-    assert_success
-}
-
-@test "mark2_sj201_service_includes_sbin_in_runtime_path" {
-    local defaults_file="ansible/roles/ovos_hardware_mark2/defaults/main.yml"
-    local service_file="ansible/roles/ovos_hardware_mark2/templates/sj201.service.j2"
-
-    run grep -q "ovos_hardware_mark2_sj201_runtime_path: /usr/local/bin:/usr/sbin:/usr/bin:/bin" "$defaults_file"
-    assert_success
-
-    # The runtime PATH is what this test is about; the unit runs as root now, so
-    # there is no sudo in front of it (see mark2_sj201_flash_runs_without_sudo).
-    run grep -F -q "ExecStart=/usr/bin/env PATH={{ ovos_hardware_mark2_sj201_runtime_path }}" "$service_file"
-    assert_success
-
-    run grep -F -q "ExecStartPost=/usr/bin/env PATH={{ ovos_hardware_mark2_sj201_runtime_path }}" "$service_file"
     assert_success
 }
 

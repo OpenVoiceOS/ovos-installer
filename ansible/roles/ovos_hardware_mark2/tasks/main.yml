@@ -4,6 +4,9 @@
   tags:
     - always
 
+- name: Include boot.yml
+  ansible.builtin.import_tasks: boot.yml
+
 - name: Include install tasks
   ansible.builtin.import_tasks: install.yml
   when: not (ovos_hardware_mark2_is_cleaning | bool)

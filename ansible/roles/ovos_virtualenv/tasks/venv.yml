@@ -262,6 +262,20 @@
     - not (ovos_virtualenv_is_cleaning | bool)
     - ovos_installer_enable_ggwave | bool
 
+# It drives the LED and fan controller of the DevKit from user space. The SJ201 kernel
+# driver owns that controller.
+- name: Remove the DevKit fan plugin that the SJ201 kernel driver replaces
+  become: true
+  become_user: "{{ ovos_installer_user }}"
+  moreati.uv.pip:
+    name: ovos-PHAL-plugin-mk2-fan-control
+    virtualenv: "{{ ovos_virtualenv_path }}"
+    state: absent
+  environment: "{{ ovos_virtualenv_uv_environment }}"
+  when:
+    - not (ovos_virtualenv_is_cleaning | bool)
+    - "'attiny1614' in (ovos_installer_i2c_devices | default([]))"
+
 - name: Install Open Voice OS in Python venv
   become: true
   become_user: "{{ ovos_installer_user }}"

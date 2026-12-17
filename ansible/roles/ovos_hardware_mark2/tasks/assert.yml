@@ -3,7 +3,7 @@
   ansible.builtin.assert:
     that:
       - ovos_hardware_mark2_working_dir | length > 0
-      - ovos_hardware_mark2_sj201_unit_path | length > 0
+      - ovos_hardware_mark2_board in ovos_hardware_mark2_driver_overlays
       - ovos_hardware_mark2_boot_config_path | length > 0
     fail_msg: "Invalid Mark 2 configuration."
 
@@ -14,7 +14,6 @@
     fail_msg: "Mark 2 path must be absolute: {{ item }}"
   loop:
     - "{{ ovos_hardware_mark2_working_dir }}"
-    - "{{ ovos_hardware_mark2_sj201_unit_path }}"
     - "{{ ovos_hardware_mark2_boot_config_path }}"
     - "{{ ovos_hardware_mark2_boot_overlays_dir }}"
     - "{{ ovos_hardware_mark2_package_marker_path }}"

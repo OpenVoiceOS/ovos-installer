@@ -1,6 +1,61 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Close review comments left open on older pull requests.
+Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the DevKit to the SJ201 kernel driver.
 
 # Maintenance report
+
+## 2026-12-16 — Mark II and DevKit on the SJ201 kernel driver
+
+- [`driver.yml`](ansible/roles/ovos_hardware_mark2/tasks/driver.yml) installs
+  `mycroft-sj201-dkms`, pinned to 0.3.0a1, for both boards. The kernel boots the XVF3510 and
+  drives the amplifier, the buttons and the LED ring, and the fan of the DevKit. The role no
+  longer builds VocalFusionDriver and has no `sj201.service`, no `~/.venvs/sj201` and no
+  flash script.
+- [`old-drivers-remove.yml`](ansible/roles/ovos_hardware_mark2/tasks/old-drivers-remove.yml)
+  removes the old stack from an existing install after the new driver is installed. The
+  uninstall runs the same file.
+- `setup.sh --uninstall` runs the uninstall of the role, and
+  [`boot.yml`](ansible/roles/ovos_hardware_mark2/tasks/boot.yml) finds the boot directory for it.
+- The role installs the headers of the running kernel, builds the modules before `install.sh`
+  removes the installed ones, and builds them for a newer kernel that waits for the reboot, if its
+  headers are installed. It removes the old driver directly after `install.sh`.
+- The tests put a stub `systemctl` and `sudo` first in `PATH`, so a run on a desktop does not ask
+  the system manager of the host.
+- Both boards and the HiveMind satellite get `ovos-phal-plugin-sj201-leds`. The DevKit loses
+  `ovos-PHAL[mk2dev]`: the kernel owns the I2C controller that its fan plugin wrote to.
+- The same file removes the LED-only version of the driver that #683 installed.
+- `dkms` and `device-tree-compiler` are tracked packages, so the uninstall removes them only if
+  the installer added them.
+- Verification: [`mark2_driver.bats`](tests/bats/mark2_driver.bats) and
+  [`mark2_leds.bats`](tests/bats/mark2_leds.bats) run the real task files; `ansible-lint`.
+- Run on a DevKit (SJ201 rev 6, Debian 13, kernel 6.18) that had the VocalFusionDriver overlays,
+  module file and a `sj201.service` put back: the driver tasks removed them, a repeat run changed
+  nothing, and after a reboot the sound card, the amplifier, the LED ring, the fan control and the
+  buttons were there and the microphone stream ran.
+- Run in a Debian 13 container (amd64, real DKMS) with `site.yml` on an install of the old driver
+  and the LED-only driver: a failed build, the upgrade, a repeat run, an install after an
+  interrupted uninstall, and the uninstall. **Not run:** the role on a retail Mark II, the complete
+  installer, and the uninstall on a device. A retail Mark II with the same driver commit
+  and overlays, installed by hand, works.
+
+### Transparency Report
+
+- **AI Model**: Claude Opus 5.5 (claude-opus-5-5)
+- **Actions Taken**: Replaced the driver stack, wrote the tests and docs, ran the role on a DevKit.
+- **Oversight**: Opened as a pull request for maintainer review.
+
+## 2026-12-16 — SJ201 kernel driver: review fixes
+
+- [`driver.yml`](ansible/roles/ovos_hardware_mark2/tasks/driver.yml) leaves the ABI number out of the
+  kernel flavour, so `6.1.0-rpi8-rpi-v8` gets the driver while `6.1.0-rpi7-rpi-v8` runs.
+- [`uninstall.yml`](ansible/roles/ovos_hardware_mark2/tasks/uninstall.yml) stops when `dkms remove`
+  fails, before it deletes the driver source and the firmware.
+- Verification: one new test for each in [`mark2_driver.bats`](tests/bats/mark2_driver.bats), both
+  failing before the fix; `mark2_driver.bats` and `mark2_leds.bats` pass. Not run on a device.
+
+### Transparency Report
+
+- **AI Model**: Claude Sonnet 5.5 (claude-sonnet-5-5)
+- **Actions Taken**: Fixed the two open review findings and wrote their tests.
+- **Oversight**: Requested by the maintainer; CI and pull request review.
 
 ## 2026-12-16 — SJ201 LED ring: review fixes
 

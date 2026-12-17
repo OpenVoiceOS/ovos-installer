@@ -1,13 +1,21 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Close review comments left open on older pull requests.
+Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the DevKit to the SJ201 kernel driver.
 
 # Audit
 
-## 2026-12-16 — SJ201 LED ring driver
+## 2026-12-16 — SJ201 kernel driver
 
-- **Open:** the driver is pinned to the last LED-only commit of `leds-sj201-dkms`
-  ([`leds.yml`](ansible/roles/ovos_hardware_mark2/tasks/leds.yml)). Newer versions also own
-  the audio hardware; taking them means replacing this role's audio setup.
-- **Open:** not run on a Mark II. The DevKit gets no LED plugin.
+- **Fixed:** `setup.sh --uninstall` ran no uninstall task of `ovos_hardware_mark2`, because the role
+  had no `uninstall` tag in [`site.yml`](ansible/site.yml).
+- **Fixed:** the uninstall of the role edited `/boot/config.txt`, because only the install looked
+  for `/boot/firmware`. Its list of overlay files was also wrong.
+- **Fixed:** a newer kernel got no driver when the ABI number is part of the kernel flavour in its
+  name (`6.1.0-rpi8-rpi-v8`), in [`driver.yml`](ansible/roles/ovos_hardware_mark2/tasks/driver.yml).
+- **Fixed:** the uninstall ignored a failed `dkms remove` and deleted the driver source that another
+  try needs, in [`uninstall.yml`](ansible/roles/ovos_hardware_mark2/tasks/uninstall.yml).
+- **Open:** `ovos_hardware_mark1` and `ovos_stage_ready` have no `uninstall` tag either.
+- **Open:** a run that fails after the driver install does not ask for the reboot on the next run.
+- **Open:** a driver update needs a new commit in `ovos_hardware_mark2_driver_version`
+  ([`defaults/main.yml`](ansible/roles/ovos_hardware_mark2/defaults/main.yml)).
 
 ## 2026-12-16 — Mark II boot splash
 
