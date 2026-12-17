@@ -1,6 +1,24 @@
-Last Edit: Claude (Opus 5.5) - 2026-12-16 - Motive: Move the Mark II and the DevKit to the SJ201 kernel driver.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-17 - Motive: Write the satellite identity with hivemind-bus-client 1.3.
 
 # Maintenance report
+
+## 2026-12-17 — Satellite identity with hivemind-bus-client 1.3
+
+- hivemind-bus-client 1.3 refuses to create the shared `_identity.json` without `--shared`, and the
+  alpha channel requires 1.3.1a1, so a fresh satellite install on alpha could not write its identity.
+- [`venv.yml`](ansible/roles/ovos_virtualenv/tasks/venv.yml) and
+  [`composer.yml`](ansible/roles/ovos_containers/tasks/composer.yml) pass `--shared` when
+  `hivemind-client --help` lists it. Older clients have no such option and are called as before.
+- Verification: [`satellite_identity.bats`](tests/bats/satellite_identity.bats) runs the real tasks
+  of both methods against both behaviours; `ansible-lint`. The virtualenv tasks were also run with
+  hivemind-bus-client 1.3.1a1 and 0.4.4, and both wrote the identity. **Not run:** a complete
+  satellite install against a hub.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.5, via Claude Code.
+- **Actions Taken:** reproduced the failure, wrote the change and its tests, and ran the checks above.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
 
 ## 2026-12-16 — Mark II and DevKit on the SJ201 kernel driver
 

@@ -518,23 +518,39 @@
   tags:
     - always
 
-- name: Generate _identity.json
+# hivemind-bus-client 1.3.0a1 and later write the shared _identity.json only with
+# --shared. Older releases have no such option and write that file by default.
+- name: Check whether hivemind-client has --shared
   become: true
   become_user: "{{ ovos_installer_user }}"
   ansible.builtin.command:
     argv:
       - hivemind-client
-      - set-identity
-      - --key
-      - "{{ ovos_installer_satellite_key }}"
-      - --password
-      - "{{ ovos_installer_satellite_password }}"
-      - --host
-      - "{{ ovos_installer_listener_host }}"
-      - --port
-      - "{{ ovos_installer_listener_port | default(5678) }}"
-      - --siteid
-      - "{{ ovos_installer_site_id | default('voice-sat-1') }}"
+      - --help
+  environment:
+    PATH: "{{ ovos_virtualenv_path }}/bin"
+    VIRTUAL_ENV: "{{ ovos_virtualenv_path }}"
+  register: ovos_virtualenv_hivemind_client_help
+  changed_when: false
+  when: ovos_installer_profile == "satellite"
+
+- name: Generate _identity.json
+  become: true
+  become_user: "{{ ovos_installer_user }}"
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['hivemind-client']
+        + (['--shared'] if '--shared' in (ovos_virtualenv_hivemind_client_help.stdout | default('')) else [])
+        + [
+          'set-identity',
+          '--key', ovos_installer_satellite_key | string,
+          '--password', ovos_installer_satellite_password | string,
+          '--host', ovos_installer_listener_host | string,
+          '--port', ovos_installer_listener_port | default(5678) | string,
+          '--siteid', ovos_installer_site_id | default('voice-sat-1') | string,
+        ]
+      }}
   environment:
     PATH: "{{ ovos_virtualenv_path }}/bin"
     VIRTUAL_ENV: "{{ ovos_virtualenv_path }}"
