@@ -3,9 +3,9 @@
 **Your own voice assistant, on your own hardware.** Open source,
 privacy-focused, and yours to change — on a Raspberry Pi, a Linux box, or a Mac.
 
-[![Installs reported](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Ftelemetry.smartgic.io%2Fovos-installer%2Fdashboard-summary%2F%3Finclude_records%3Dfalse&query=%24.meta.record_count&label=installs%20reported&color=2a78d6&style=flat-square)](https://telemetry.smartgic.io/ovos-installer/dashboard/)
-[![Distributions](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Ftelemetry.smartgic.io%2Fovos-installer%2Fdashboard-summary%2F%3Finclude_records%3Dfalse&query=%24.aggregates.os.length&label=distributions&color=1baf7a&style=flat-square)](https://telemetry.smartgic.io/ovos-installer/dashboard/)
-[![Countries](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Ftelemetry.smartgic.io%2Fovos-installer%2Fdashboard-summary%2F%3Finclude_records%3Dfalse&query=%24.aggregates.country.length&label=countries&color=4a3aa7&style=flat-square)](https://telemetry.smartgic.io/ovos-installer/dashboard/)
+[![Installs reported](docs/images/telemetry-badge-installs.svg)](https://telemetry.smartgic.io/ovos-installer/dashboard/)
+[![Distributions](docs/images/telemetry-badge-distributions.svg)](https://telemetry.smartgic.io/ovos-installer/dashboard/)
+[![Countries](docs/images/telemetry-badge-countries.svg)](https://telemetry.smartgic.io/ovos-installer/dashboard/)
 
 **New to OVOS? [Start with the setup wizard](https://start.openvoiceos.org).**
 Choose your device and preferences, then copy the command it gives you into your

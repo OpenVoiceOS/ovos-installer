@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Render the telemetry charts the README shows.
+"""Render the telemetry charts and badges the README shows.
 
 GitHub does not run JavaScript in a README, so the dashboard at
 https://telemetry.smartgic.io/ovos-installer/dashboard/ cannot be embedded.
 This fetches the same public summary the dashboard uses and renders plain SVG,
 which a workflow commits on a schedule. Light and dark variants are generated
 because GitHub picks between them with <picture>.
+
+The badges are rendered here too. A live badge needs shields.io to reach the
+telemetry server at the moment GitHub asks for it, and shows "inaccessible"
+when that fails.
 
 Usage:
     python3 scripts/render_telemetry_charts.py [--offline FILE]
@@ -170,6 +174,46 @@ def bar_chart(title, subtitle, bars, colour_key, theme, value_format):
     return "\n".join(parts) + "\n"
 
 
+# Label, value colour. The look is the flat-square badge of shields.io.
+BADGES = {
+    "installs": ("installs reported", "#2a78d6"),
+    "distributions": ("distributions", "#1baf7a"),
+    "countries": ("countries", "#4a3aa7"),
+}
+BADGE_FONT = "Verdana,Geneva,DejaVu Sans,sans-serif"
+BADGE_PAD = 6
+
+
+def badge_text_width(text):
+    """Approximate width of 11px Verdana. The SVG pins the text to this width."""
+    narrow = sum(1 for char in text if char in "fijlrt .,")
+    return round(6.6 * (len(text) - narrow) + 4.2 * narrow)
+
+
+def badge(label, value, colour):
+    """A two-part badge: the label on grey, the value on its colour."""
+    label_text, value_text = badge_text_width(label), badge_text_width(value)
+    label_width = label_text + 2 * BADGE_PAD
+    value_width = value_text + 2 * BADGE_PAD
+    width = label_width + value_width
+    name = escape(f"{label}: {value}")
+    return "\n".join([
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="20" '
+        f'role="img" aria-label="{name}">',
+        f"<title>{name}</title>",
+        '<g shape-rendering="crispEdges">',
+        f'<rect width="{label_width}" height="20" fill="#555"/>',
+        f'<rect x="{label_width}" width="{value_width}" height="20" fill="{colour}"/>',
+        "</g>",
+        f'<g fill="#fff" font-family="{BADGE_FONT}" font-size="11">',
+        f'<text x="{BADGE_PAD}" y="14" textLength="{label_text}">{escape(label)}</text>',
+        f'<text x="{label_width + BADGE_PAD}" y="14" textLength="{value_text}">'
+        f"{escape(value)}</text>",
+        "</g>",
+        "</svg>",
+    ]) + "\n"
+
+
 def write(path, content):
     previous = None
     if os.path.exists(path):
@@ -238,6 +282,15 @@ def main():
             svg = bar_chart(title, subtitle, bars, colour, theme, formatter)
             path = os.path.join(OUTPUT_DIR, f"{name}-{theme}.svg")
             changed |= write(path, svg)
+
+    badge_values = {
+        "installs": total,
+        "distributions": len(aggregates["os"]),
+        "countries": len(aggregates["country"]),
+    }
+    for key, (label, colour) in BADGES.items():
+        path = os.path.join(OUTPUT_DIR, f"telemetry-badge-{key}.svg")
+        changed |= write(path, badge(label, str(badge_values[key]), colour))
 
     print("changed" if changed else "no changes")
     return 0

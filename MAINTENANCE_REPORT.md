@@ -1,6 +1,21 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-17 - Motive: Write the satellite identity with hivemind-bus-client 1.3.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-17 - Motive: Serve the README telemetry badges from the repository.
 
 # Maintenance report
+
+## 2026-12-17 — Static README badges
+
+- The three telemetry badges of the README were live shields.io badges and showed "inaccessible"
+  when shields.io could not reach the telemetry server.
+  [`render_telemetry_charts.py`](scripts/render_telemetry_charts.py) now renders them as SVG next
+  to the charts, and the daily workflow commits them.
+- Verification: [`telemetry_badges.bats`](tests/bats/telemetry_badges.bats), and a render from the
+  live summary looked at as an image.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.5, via Claude Code.
+- **Actions Taken:** diagnosed the failing badges, wrote the change and its tests, and ran the checks above.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
 
 ## 2026-12-17 — Satellite identity with hivemind-bus-client 1.3
 
