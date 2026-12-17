@@ -1,6 +1,12 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-17 - Motive: Write the satellite identity with hivemind-bus-client 1.3.
+Last Edit: Claude (Sonnet 5.5) - 2026-12-17 - Motive: Serve the README telemetry badges from the repository.
 
 # Audit
+
+## 2026-12-17 — README badges
+
+- **Fixed:** the telemetry badges depended on a live fetch through shields.io and showed
+  "inaccessible" when it failed
+  ([`render_telemetry_charts.py`](scripts/render_telemetry_charts.py)).
 
 ## 2026-12-17 — Satellite identity
 
