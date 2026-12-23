@@ -32,9 +32,9 @@
       <string>{{ ovos_services_admin_tmp_path }}</string>
 {% endif %}
       <key>XDG_CONFIG_HOME</key>
-      <string>{{ '/var/root/.config' if item.scope == 'system' else ovos_installer_user_home + '/.config' }}</string>
+      <string>{{ ovos_services_admin_xdg_config_home if item.scope == 'system' else ovos_installer_user_home + '/.config' }}</string>
       <key>XDG_CACHE_HOME</key>
-      <string>{{ '/var/root/.cache' if item.scope == 'system' else ovos_installer_user_home + '/.cache' }}</string>
+      <string>{{ ovos_services_admin_xdg_cache_home if item.scope == 'system' else ovos_installer_user_home + '/.cache' }}</string>
 {% for env_key, env_value in (ovos_services_launchd_extra_environment | default({})).items() %}
 {% set _ovos_launchd_env_value = env_value | string | trim %}
 {% if (_ovos_launchd_env_value | length) > 0 %}

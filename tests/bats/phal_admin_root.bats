@@ -61,8 +61,13 @@ function render() {
     render Linux
     run grep -F "/home/tester" "$T/unit" "$T/wrapper"
     assert_failure
-    run grep -E '%h|XDG_|PYTHONPATH|EnvironmentFile' "$T/unit" "$T/wrapper"
+    run grep -E '%h|PYTHONPATH|EnvironmentFile' "$T/unit" "$T/wrapper"
     assert_failure
+    # What the service writes is removed with it.
+    run grep -x "Environment=XDG_CONFIG_HOME=/opt/ovos-phal-admin/xdg/config" "$T/unit"
+    assert_success
+    run grep -x "Environment=XDG_CACHE_HOME=/opt/ovos-phal-admin/xdg/cache" "$T/unit"
+    assert_success
     run grep -x "ExecStart=/opt/ovos-phal-admin/wrapper-ovos-phal-admin.sh" "$T/unit"
     assert_success
     run grep -x "exec /opt/ovos-phal-admin/venv/bin/ovos_PHAL_admin" "$T/wrapper"
@@ -84,6 +89,8 @@ function render() {
     assert_success
     run grep -F "<string>/var/log/ovos-phal-admin.log</string>" "$T/plist"
     assert_success
+    run grep -F "/var/root/." "$T/plist"
+    assert_failure
     run bash -n "$T/wrapper"
     assert_success
     run grep -A1 -F "<key>TMPDIR</key>" "$T/plist"

@@ -25,6 +25,10 @@ ovos_services_wrapper_template: virtualenv/wrapper-ovos-phal-admin.sh.j2
 ovos_services_admin_prefix: /opt/ovos-phal-admin
 ovos_services_admin_venv_path: "{{ ovos_services_admin_prefix }}/venv"
 ovos_services_admin_config_dir: /etc/ovos-phal-admin
+# What the service writes through XDG goes below the prefix, so an uninstall
+# removes it and root's own folders stay as they were.
+ovos_services_admin_xdg_config_home: "{{ ovos_services_admin_prefix }}/xdg/config"
+ovos_services_admin_xdg_cache_home: "{{ ovos_services_admin_prefix }}/xdg/cache"
 ovos_services_admin_config_path: "{{ ovos_services_admin_config_dir }}/mycroft.conf"
 # The service has its own temporary folder: below /run for systemd, which makes it
 # with RuntimeDirectory, and below the admin prefix for launchd.

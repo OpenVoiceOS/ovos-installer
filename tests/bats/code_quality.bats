@@ -4508,14 +4508,14 @@ function anchors_of() {
     assert_success
 }
 
-@test "launchd_system_scope_uses_root_cache_home" {
+@test "launchd_system_scope_uses_root_owned_homes" {
     run grep -q "'/var/root' if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
     assert_success
 
-    run grep -q "'/var/root/.cache' if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
+    run grep -q "ovos_services_admin_xdg_cache_home if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
     assert_success
 
-    run grep -q "'/var/root/.config' if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
+    run grep -q "ovos_services_admin_xdg_config_home if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
     assert_success
 }
 
