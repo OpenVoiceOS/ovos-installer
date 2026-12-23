@@ -28,6 +28,9 @@
   loop: "{{ ovos_services_user_runtime_dirs }}"
   when: ovos_installer_method == "virtualenv"
 
+- name: Include PHAL admin tasks
+  ansible.builtin.import_tasks: admin.yml
+
 - name: Include systemd backend tasks
   ansible.builtin.import_tasks: systemd.yml
   when:

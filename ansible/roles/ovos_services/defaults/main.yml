@@ -20,7 +20,32 @@ ovos_services_hivemind_client_ids: >-
   {{ ovos_services_hivemind_clients.stdout_lines | default([])
      | select('match', '^[0-9]+,') | map('split', ',') | map('first') | list }}
 ovos_services_wrapper_template: virtualenv/wrapper-ovos-phal-admin.sh.j2
-ovos_services_wrapper_path: /usr/local/bin/wrapper-ovos-phal-admin.sh
+# The PHAL admin service runs as root: its programs and settings are in root-owned
+# directories.
+ovos_services_admin_prefix: /opt/ovos-phal-admin
+ovos_services_admin_venv_path: "{{ ovos_services_admin_prefix }}/venv"
+ovos_services_admin_config_dir: /etc/ovos-phal-admin
+ovos_services_admin_config_path: "{{ ovos_services_admin_config_dir }}/mycroft.conf"
+ovos_services_admin_root_home: "{{ '/var/root' if (ansible_facts.system | default('')) == 'Darwin' else '/root' }}"
+ovos_services_admin_enabled: >-
+  {{ (ovos_installer_method | default('virtualenv')) == 'virtualenv' and ovos_services_is_desktop_profile | bool }}
+# ovos-PHAL-plugin-system is the one admin plugin the settings enable. setuptools is for
+# the channels whose ovos-plugin-manager imports pkg_resources.
+ovos_services_admin_packages: >-
+  {{ ['ovos-PHAL', ovos_installer_setuptools_package | default('setuptools<82')]
+     + ([] if (ansible_facts.system | default('')) == 'Darwin' else ['ovos-PHAL-plugin-system']) }}
+ovos_services_admin_uv_bin: >-
+  {{ ovos_installer_uv_bin
+     | default((ovos_installer_venv | default(ovos_installer_user_home + '/.venvs/ovos-installer', true)) + '/bin/uv', true) }}
+ovos_services_admin_python: "{{ ovos_installer_venv_python | default('3.11') }}"
+ovos_services_admin_constraints_url: >-
+  {{ ovos_virtualenv_constraints_url
+     | default('https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-'
+               + (ovos_installer_channel | default('testing')) + '.txt') }}
+ovos_services_admin_messagebus_host: >-
+  {{ ovos_config_messagebus_host | default(ovos_installer_messagebus_host | default('127.0.0.1')) }}
+ovos_services_wrapper_path: "{{ ovos_services_admin_prefix }}/wrapper-ovos-phal-admin.sh"
+ovos_services_legacy_wrapper_path: /usr/local/bin/wrapper-ovos-phal-admin.sh
 ovos_services_wrapper_mode: "0755"
 ovos_services_shell_path: /bin/bash
 ovos_services_combo_locks_dir: /tmp/combo_locks

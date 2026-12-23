@@ -104,8 +104,14 @@
 - name: Remove wrapper script
   become: true
   ansible.builtin.file:
-    path: "{{ ovos_services_wrapper_path }}"
+    path: "{{ item }}"
     state: absent
+  loop:
+    - "{{ ovos_services_legacy_wrapper_path }}"
+    - "{{ ovos_services_admin_prefix }}"
+    - "{{ ovos_services_admin_config_dir }}"
+    - /var/log/ovos-phal-admin.log
+    - /var/log/ovos-phal-admin.err
 
 # The directories, package-tracking records among them, are removed at the very end
 # by ovos_installer's uninstall: removing them here, first, meant the Homebrew

@@ -4,10 +4,13 @@ Description=Open Voice OS - PHAL Admin
 After=network-online.target
 
 [Service]
-Environment=XDG_CONFIG_HOME={{ ovos_installer_user_home }}/.config
-Environment=XDG_CACHE_HOME={{ ovos_installer_user_home }}/.cache
-WorkingDirectory={{ ovos_installer_user_home }}/.venvs/ovos
-ExecStart=/usr/local/bin/wrapper-ovos-phal-admin.sh
+# Root's settings, programs and temporary files only: nothing here is the user's.
+Environment=HOME={{ ovos_services_admin_root_home }}
+Environment=OVOS_DISTRIBUTION_CONFIG={{ ovos_services_admin_config_path }}
+WorkingDirectory={{ ovos_services_admin_prefix }}
+ExecStart={{ ovos_services_wrapper_path }}
+PrivateTmp=true
+NoNewPrivileges=true
 ExecReload=/usr/bin/kill -s HUP $MAINPID
 Restart=on-failure
 RestartSec={{ '1s' if ovos_installer_tuning | bool else '5s' }}

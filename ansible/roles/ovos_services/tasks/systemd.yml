@@ -103,6 +103,7 @@
             'restarted'
             if (ovos_config_configuration.changed | default(false)) | bool
                or (ovos_config_speech_configuration.changed | default(false)) | bool
+               or item.unit == ovos_services_admin_unit
             else 'started'
           }}
         ovos_installer_ovos_scope: "{{ ovos_installer_systemd_scope | default('user') }}"

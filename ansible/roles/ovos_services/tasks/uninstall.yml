@@ -29,10 +29,14 @@
   loop: "{{ ovos_services_uninstall_units }}"
   failed_when: false
 
-- name: Remove the PHAL admin wrapper script
+- name: Remove the PHAL admin virtualenv, settings and wrapper
   ansible.builtin.file:
-    path: "{{ ovos_services_wrapper_path }}"
+    path: "{{ item }}"
     state: absent
+  loop:
+    - "{{ ovos_services_legacy_wrapper_path }}"
+    - "{{ ovos_services_admin_prefix }}"
+    - "{{ ovos_services_admin_config_dir }}"
 
 - name: Remove OVOS systemd unit files
   ansible.builtin.file:
