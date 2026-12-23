@@ -26,6 +26,12 @@ ovos_services_admin_prefix: /opt/ovos-phal-admin
 ovos_services_admin_venv_path: "{{ ovos_services_admin_prefix }}/venv"
 ovos_services_admin_config_dir: /etc/ovos-phal-admin
 ovos_services_admin_config_path: "{{ ovos_services_admin_config_dir }}/mycroft.conf"
+# The service has its own temporary folder: below /run for systemd, which makes it
+# with RuntimeDirectory, and below the admin prefix for launchd.
+ovos_services_admin_runtime_name: ovos-phal-admin
+ovos_services_admin_tmp_path: >-
+  {{ (ovos_services_admin_prefix ~ '/tmp') if (ansible_facts.system | default('')) == 'Darwin'
+     else ('/run/' ~ ovos_services_admin_runtime_name) }}
 ovos_services_admin_root_home: "{{ '/var/root' if (ansible_facts.system | default('')) == 'Darwin' else '/root' }}"
 ovos_services_admin_enabled: >-
   {{ (ovos_installer_method | default('virtualenv')) == 'virtualenv' and ovos_services_is_desktop_profile | bool }}
@@ -48,7 +54,6 @@ ovos_services_wrapper_path: "{{ ovos_services_admin_prefix }}/wrapper-ovos-phal-
 ovos_services_legacy_wrapper_path: /usr/local/bin/wrapper-ovos-phal-admin.sh
 ovos_services_wrapper_mode: "0755"
 ovos_services_shell_path: /bin/bash
-ovos_services_combo_locks_dir: /tmp/combo_locks
 ovos_services_venv_path: >-
   {{ ovos_virtualenv_path
      | default(ovos_installer_ovos_venv_path

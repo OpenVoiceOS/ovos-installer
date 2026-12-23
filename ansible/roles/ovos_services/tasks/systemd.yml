@@ -8,6 +8,7 @@
         owner: root
         group: root
         mode: "{{ ovos_services_wrapper_mode }}"
+      register: ovos_services_admin_wrapper
       when: ovos_services_is_desktop_profile | bool
 
     - name: Ensure systemd user runtime is available
@@ -85,6 +86,7 @@
         mode: "{{ ovos_services_systemd_unit_mode }}"
         backup: true
       notify: "{{ ovos_installer_notify_scope }}"
+      register: ovos_services_units_written
       loop: "{{ ovos_services_unit_definitions }}"
       loop_control:
         label: "{{ item.unit }} ({{ item.scope }})"
@@ -95,6 +97,14 @@
 
     - name: Enable and start OVOS and/or HiveMind systemd units
       vars:
+        # A running admin service keeps its old programs and settings until a restart.
+        ovos_services_admin_changed: >-
+          {{ (ovos_services_admin_install.changed | default(false))
+             or (ovos_services_admin_config.changed | default(false))
+             or (ovos_services_admin_wrapper.changed | default(false))
+             or (ovos_services_units_written.results | default([])
+                 | selectattr('item.unit', 'equalto', ovos_services_admin_unit)
+                 | selectattr('changed') | list | length > 0) }}
         # Local speech rewrites mycroft.conf after the template, and by replacing it,
         # which running services do not notice: a run that switches to it, or changes
         # what it picked, restarts them too.
@@ -103,7 +113,7 @@
             'restarted'
             if (ovos_config_configuration.changed | default(false)) | bool
                or (ovos_config_speech_configuration.changed | default(false)) | bool
-               or item.unit == ovos_services_admin_unit
+               or (item.unit == ovos_services_admin_unit and ovos_services_admin_changed | bool)
             else 'started'
           }}
         ovos_installer_ovos_scope: "{{ ovos_installer_systemd_scope | default('user') }}"

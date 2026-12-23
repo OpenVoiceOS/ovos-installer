@@ -69,9 +69,11 @@ function render() {
     assert_success
     run grep -x "Environment=OVOS_DISTRIBUTION_CONFIG=/etc/ovos-phal-admin/mycroft.conf" "$T/unit"
     assert_success
-    # Linux needs no directory in the shared /tmp.
-    run grep -F "combo_locks" "$T/wrapper"
-    assert_failure
+    # The service has its own temporary folder.
+    run grep -x "RuntimeDirectory=ovos-phal-admin" "$T/unit"
+    assert_success
+    run grep -x "Environment=TMPDIR=/run/ovos-phal-admin" "$T/unit"
+    assert_success
 }
 
 @test "phal_admin_launchd_entry_and_wrapper_use_nothing_below_the_user_home" {
@@ -84,8 +86,8 @@ function render() {
     assert_success
     run bash -n "$T/wrapper"
     assert_success
-    run grep -E 'mkdir -p|chown -R' "$T/wrapper"
-    assert_failure
+    run grep -A1 -F "<key>TMPDIR</key>" "$T/plist"
+    assert_output --partial "<string>/opt/ovos-phal-admin/tmp</string>"
 }
 
 @test "phal_admin_settings_hold_what_the_service_needs" {
@@ -105,6 +107,37 @@ PY
     run grep -x 'ovos_services_wrapper_path: "{{ ovos_services_admin_prefix }}/wrapper-ovos-phal-admin.sh"' \
         ansible/roles/ovos_services/defaults/main.yml
     assert_success
+}
+
+@test "installer_warns_about_admin_settings_left_in_the_user_configuration" {
+    python3 - "$PWD/ansible/roles/ovos_config/tasks/install.yml" "$T/tasks.yml" <<'PY'
+import sys, yaml
+name = "Find settings for the PHAL admin service in the user's configuration"
+tasks = [t for t in yaml.safe_load(open(sys.argv[1])) if t.get("name") == name]
+assert len(tasks) == 1, tasks
+yaml.safe_dump(tasks, open(sys.argv[2], "w"), sort_keys=False)
+PY
+    cat >"$T/user.conf" <<'JSON'
+// a comment, as people write them
+{"websocket": {"host": "127.0.0.1", "port": 9999, "route": "/core"},
+ "PHAL": {"admin": {"ovos-PHAL-plugin-system": {"enabled": true, "reboot_script": "~/r.sh"},
+                    "other-plugin": {"enabled": true}}}}
+JSON
+    cat >"$T/warn.yml" <<YAML
+- hosts: localhost
+  gather_facts: false
+  vars:
+    ovos_installer_method: virtualenv
+    ovos_installer_profile: ovos
+    ovos_config_mycroft_conf_path: $T/user.conf
+    ovos_config_existing_conf:
+      content: "{{ lookup('file', '$T/user.conf') | b64encode }}"
+  tasks:
+    - ansible.builtin.import_tasks: $T/tasks.yml
+YAML
+    run ansible-playbook -i localhost, -c local "$T/warn.yml"
+    assert_success
+    assert_output --partial "PHAL.admin.ovos-PHAL-plugin-system.reboot_script, PHAL.admin.other-plugin, websocket.port."
 }
 
 # An uninstall removes both root-owned directories.

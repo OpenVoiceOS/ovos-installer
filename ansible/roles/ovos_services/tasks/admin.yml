@@ -23,6 +23,15 @@
         - "{{ ovos_services_admin_prefix }}"
         - "{{ ovos_services_admin_config_dir }}"
 
+    - name: Ensure the PHAL admin temporary folder exists (launchd)
+      ansible.builtin.file:
+        path: "{{ ovos_services_admin_tmp_path }}"
+        state: directory
+        owner: root
+        group: wheel
+        mode: "0700"
+      when: ansible_facts.system == 'Darwin'
+
     - name: Create the PHAL admin virtualenv
       ansible.builtin.command:
         argv:
@@ -49,6 +58,19 @@
       delay: "{{ ovos_installer_uv_install_delay | default(2) | int }}"
       when: not ansible_check_mode
 
+    # The plugin runs some actions in a child process of the user, which needs to
+    # read this virtualenv and its Python, whatever umask root has.
+    - name: Let the user read the PHAL admin virtualenv and Python
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        recurse: true
+        mode: u=rwX,go=rX
+      loop:
+        - "{{ ovos_services_admin_venv_path }}"
+        - "{{ ovos_services_admin_prefix }}/python"
+      when: not ansible_check_mode
+
     - name: Write the PHAL admin settings
       ansible.builtin.template:
         src: admin/mycroft.conf.j2
@@ -56,6 +78,7 @@
         owner: root
         group: "{{ 'wheel' if ansible_facts.system == 'Darwin' else 'root' }}"
         mode: "0644"
+      register: ovos_services_admin_config
 
 - name: Remove the wrapper of an earlier install
   become: true

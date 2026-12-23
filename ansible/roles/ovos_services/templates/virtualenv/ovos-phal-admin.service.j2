@@ -9,6 +9,10 @@ Environment=HOME={{ ovos_services_admin_root_home }}
 Environment=OVOS_DISTRIBUTION_CONFIG={{ ovos_services_admin_config_path }}
 WorkingDirectory={{ ovos_services_admin_prefix }}
 ExecStart={{ ovos_services_wrapper_path }}
+# The service has its own temporary folder.
+RuntimeDirectory={{ ovos_services_admin_runtime_name }}
+RuntimeDirectoryMode=0700
+Environment=TMPDIR={{ ovos_services_admin_tmp_path }}
 PrivateTmp=true
 NoNewPrivileges=true
 ExecReload=/usr/bin/kill -s HUP $MAINPID

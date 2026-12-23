@@ -10,9 +10,7 @@
   "PHAL": {
     "admin": {
       "ovos-PHAL-plugin-system": {
-{% if (ovos_installer_systemd_scope | default('user')) == 'user' %}
         "core_service_user": {{ ovos_installer_user | to_json }},
-{% endif %}
         "enabled": true
       }
     }

@@ -28,6 +28,8 @@
 {% if item.scope == 'system' %}
       <key>OVOS_DISTRIBUTION_CONFIG</key>
       <string>{{ ovos_services_admin_config_path }}</string>
+      <key>TMPDIR</key>
+      <string>{{ ovos_services_admin_tmp_path }}</string>
 {% endif %}
       <key>XDG_CONFIG_HOME</key>
       <string>{{ '/var/root/.config' if item.scope == 'system' else ovos_installer_user_home + '/.config' }}</string>
