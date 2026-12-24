@@ -5794,3 +5794,8 @@ assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowe
 '
     assert_success
 }
+
+@test "telemetry_verifies_the_server_certificate" {
+    run grep -x "ovos_telemetry_validate_certs: true" ansible/roles/ovos_telemetry/defaults/main.yml
+    assert_success
+}
