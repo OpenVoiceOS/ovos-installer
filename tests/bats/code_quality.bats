@@ -5794,3 +5794,41 @@ assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowe
 '
     assert_success
 }
+
+@test "mycroft_conf_gives_runtime_skill_installs_the_channel_constraints" {
+    local conf_file="ansible/roles/ovos_config/templates/mycroft.conf.j2"
+
+    run grep -F '"constraints": "{{ ovos_config_skills_constraints_url }}"' "$conf_file"
+    assert_success
+
+    run grep -F '"allow_alphas": {{ (ovos_installer_channel == '"'"'alpha'"'"') | lower }}' "$conf_file"
+    assert_success
+}
+
+@test "runtime_skill_constraints_address_renders_the_channel" {
+    if ! command -v ansible-playbook >/dev/null 2>&1; then
+        skip "ansible-playbook is not available"
+    fi
+    # Without the virtualenv role's address, as in a run that does not load it.
+    local play base
+    base="https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main"
+    play="$(mktemp "${BATS_TEST_TMPDIR:-/tmp}/render.XXXXXX.yml")"
+    cat >"$play" <<YAML
+- hosts: localhost
+  gather_facts: false
+  vars_files:
+    - $PWD/ansible/roles/ovos_config/defaults/main.yml
+  tasks:
+    - ansible.builtin.debug:
+        msg: "address={{ ovos_config_skills_constraints_url }}"
+YAML
+
+    run ansible-playbook -i localhost, -c local "$play" -e ovos_installer_channel=testing
+    assert_success
+    assert_output --partial "address=${base}/constraints-testing.txt"
+
+    run ansible-playbook -i localhost, -c local "$play" -e ovos_installer_channel=stable \
+        -e ovos_virtualenv_constraints_url=https://example.org/pins.txt
+    assert_success
+    assert_output --partial "address=https://example.org/pins.txt"
+}

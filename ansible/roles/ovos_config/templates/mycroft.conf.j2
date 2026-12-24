@@ -106,7 +106,8 @@
   "skills": {
     "installer": {
       "allow_pip": true,
-      "allow_alphas": true
+      "allow_alphas": {{ (ovos_installer_channel == 'alpha') | lower }},
+      "constraints": "{{ ovos_config_skills_constraints_url }}"
     }
   },
 {% endif %}
