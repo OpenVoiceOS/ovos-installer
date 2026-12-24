@@ -546,3 +546,19 @@ PY
     refute_output --partial "nothing depends on the internet"
     assert_output --partial "not a production service"
 }
+
+@test "locales_do_not_call_the_hivemind_server_a_hub" {
+    run grep -rniwE 'hub|concentrador' tui/locales
+    assert_output ""
+}
+
+@test "locales_quit_prompt_does_not_say_that_nothing_changed" {
+    # The installer installs packages and creates its virtualenv before the
+    # first screen, so the prompt asks the question and says how to come back.
+    local file content marks
+    for file in tui/locales/*/misc.sh; do
+        content="$(grep '^QUIT_CONTENT=' "$file")"
+        marks="$(printf '%s' "$content" | grep -oE '\.|\?|؟|।' | wc -l | tr -d ' ')"
+        [ "$marks" -eq 2 ] || { echo "$file: $content"; return 1; }
+    done
+}
