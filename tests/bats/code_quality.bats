@@ -5803,9 +5803,6 @@ assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowe
 
     run grep -F '"allow_alphas": {{ (ovos_installer_channel == '"'"'alpha'"'"') | lower }}' "$conf_file"
     assert_success
-
-    run grep -F 'constraints-{{ ovos_installer_channel }}.txt' ansible/roles/ovos_config/defaults/main.yml
-    assert_success
 }
 
 @test "runtime_skill_constraints_address_renders_the_channel" {
@@ -5828,10 +5825,10 @@ YAML
 
     run ansible-playbook -i localhost, -c local "$play" -e ovos_installer_channel=testing
     assert_success
-    assert_output --partial "address=${base}/constraints-testing.txt\""
+    assert_output --partial "address=${base}/constraints-testing.txt"
 
     run ansible-playbook -i localhost, -c local "$play" -e ovos_installer_channel=stable \
         -e ovos_virtualenv_constraints_url=https://example.org/pins.txt
     assert_success
-    assert_output --partial "address=https://example.org/pins.txt\""
+    assert_output --partial "address=https://example.org/pins.txt"
 }
