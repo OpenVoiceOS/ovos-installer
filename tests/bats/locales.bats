@@ -554,11 +554,16 @@ PY
 
 @test "locales_quit_prompt_does_not_say_that_nothing_changed" {
     # The installer installs packages and creates its virtualenv before the
-    # first screen, so the prompt asks the question and says how to come back.
-    local file content marks
-    for file in tui/locales/*/misc.sh; do
-        content="$(grep '^QUIT_CONTENT=' "$file")"
-        marks="$(printf '%s' "$content" | grep -oE '\.|\?|؟|।' | wc -l | tr -d ' ')"
-        [ "$marks" -eq 2 ] || { echo "$file: $content"; return 1; }
+    # first screen. Each entry is the start of the claim in one locale.
+    local claim
+    for claim in "en-us:Nothing has been installed" "ca-es:no s'ha instal" \
+        "da:endnu ikke installeret" "de-de:noch nichts installiert" \
+        "es-es:no se ha instalado" "eu-es:ez da ezer instalatu" \
+        "fr-fr:encore été installé" "gl-es:non se instalou" \
+        "hi-in:कुछ भी इंस्टॉल" "it-it:stato ancora installato" \
+        "kab-dz:yettwasbedden" "nl-nl:nog niets geïnstalleerd" \
+        "pl-pl:jeszcze zainstalowane" "pt-pt:foi instalado"; do
+        run grep -F "${claim#*:}" "tui/locales/${claim%%:*}/misc.sh"
+        assert_failure
     done
 }
