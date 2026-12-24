@@ -149,4 +149,5 @@ ovos_config_existing_logging: {}
 # Skills installed at runtime follow the same channel as the install itself.
 ovos_config_skills_constraints_url: >-
   {{ ovos_virtualenv_constraints_url
-     | default('https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-{{ ovos_installer_channel }}.txt') }}
+     | default('https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-'
+             ~ ovos_installer_channel ~ '.txt') }}
