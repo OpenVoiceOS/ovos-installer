@@ -53,4 +53,6 @@ if [ "$uninstall_choice" == "yes" ]; then
   export CONFIRM_UNINSTALL="true"
 else
   export CONFIRM_UNINSTALL="false"
+  # the answer on screen overrides --uninstall, which setup.sh also reads
+  export CONFIRM_UNINSTALL_CLI="false"
 fi
