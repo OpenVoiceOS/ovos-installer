@@ -6,7 +6,7 @@
     "back_button": "Atrás",
     "quit_button": "Salir",
     "quit_title": "Instalación de Open Voice OS - Salir",
-    "quit_content": "¿Seguro que quieres salir del instalador? Todavía no se ha instalado ni cambiado nada, y puedes volver a ejecutarlo cuando quieras.",
+    "quit_content": "¿Seguro que quieres salir del instalador? Puedes volver a ejecutarlo cuando quieras.",
     "nav_hint": "Atrás: pantalla anterior  -  sigue atrás para salir"
   },
   "channels.sh": {
@@ -43,7 +43,7 @@
   },
   "profiles.sh": {
     "title": "Instalación de Open Voice OS - Perfiles",
-    "content": "Para crear un sistema versátil y en red adecuado para muchas aplicaciones, existen tres fascinantes opciones:\n\n  - Open Voice OS Master: La experiencia clásica de Open Voice OS\n  - HiveMind Satellite: Componentes de audio de Open Voice OS conectados a HiveMind Listener\n  - HiveMind Listener: Hub para HiveMind Satellite, bots, etc. para conectarse\n  - Servidor: Open Voice OS Core y HiveMind Core únicamente, sin funciones de audio\n\nCada uno de estos perfiles ofrece características y capacidades únicas que pueden mejorar significativamente tu experiencia digital.\n\nLa única pregunta es qué perfil se adapta mejor a tus necesidades y preferencias.\n\nSelecciona un perfil:"
+    "content": "Para crear un sistema versátil y en red adecuado para muchas aplicaciones, existen tres fascinantes opciones:\n\n  - Open Voice OS Master: La experiencia clásica de Open Voice OS\n  - HiveMind Satellite: Componentes de audio de Open Voice OS conectados a HiveMind Listener\n  - HiveMind Listener: servidor al que se conectan HiveMind Satellite, bots, etc.\n  - Servidor: Open Voice OS Core y HiveMind Core únicamente, sin funciones de audio\n\nCada uno de estos perfiles ofrece características y capacidades únicas que pueden mejorar significativamente tu experiencia digital.\n\nLa única pregunta es qué perfil se adapta mejor a tus necesidades y preferencias.\n\nSelecciona un perfil:"
   },
   "satellite.sh": {
     "title_host": "Open Voice OS Installation - Satélite 1/4",

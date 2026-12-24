@@ -6,7 +6,7 @@
     "back_button": "Enrere",
     "quit_button": "Surt",
     "quit_title": "Instal·lació de l'Open VoiceOS - Sortida",
-    "quit_content": "Segur que voleu sortir de l'instal·lador? Encara no s'ha instal·lat ni modificat res, i podeu tornar a executar-lo quan vulgueu.",
+    "quit_content": "Segur que voleu sortir de l'instal·lador? Podeu tornar a executar-lo quan vulgueu.",
     "nav_hint": "Enrere: pantalla anterior  -  continueu enrere per sortir"
   },
   "channels.sh": {
@@ -43,7 +43,7 @@
   },
   "profiles.sh": {
     "title": "Instal·lació de l'Open Voice OS - Perfils",
-    "content": "Per a crear un sistema versàtil que sigui adequat per a moltes aplicacions, hi ha tres opcions interessants:\n\n  - Open Voice OS Master: l'experiència clàssica Open Voice OS\n  - HiveMind Satellite:  components d'àudio de l'Open Voice OS connectats a HiveMind Listener\n  - HiveMind Listener: concentrador per a HiveMind Satellite, bots, etc... per a  connectar-se\n  - Servidor: només Open Voice OS Core i HiveMind Core, sense funcions d'àudio\n\nCadascun d'aquests perfils ofereix funcions i capacitats úniques que podrien millorar considerablement la vostra experiència digital.\n\nLa pregunta és, quina s'adapta millor a les vostres necessitats i preferències?\n\nSeleccioneu un perfil:"
+    "content": "Per a crear un sistema versàtil que sigui adequat per a moltes aplicacions, hi ha tres opcions interessants:\n\n  - Open Voice OS Master: l'experiència clàssica Open Voice OS\n  - HiveMind Satellite:  components d'àudio de l'Open Voice OS connectats a HiveMind Listener\n  - HiveMind Listener: servidor al qual es connecten HiveMind Satellite, bots, etc.\n  - Servidor: només Open Voice OS Core i HiveMind Core, sense funcions d'àudio\n\nCadascun d'aquests perfils ofereix funcions i capacitats úniques que podrien millorar considerablement la vostra experiència digital.\n\nLa pregunta és, quina s'adapta millor a les vostres necessitats i preferències?\n\nSeleccioneu un perfil:"
   },
   "satellite.sh": {
     "title_host": "Instal·lació de l'Open VoiceOS - Satèl·lit 1/4",
