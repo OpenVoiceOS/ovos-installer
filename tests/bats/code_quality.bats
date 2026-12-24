@@ -1223,9 +1223,6 @@ print('constraint=' + cfg['global']['constraint'])
     assert_success
     run bash -c "grep -A4 -F -- \"- name: Look for anything in the OVOS virtualenv that is not the user's\" \"$file\" | grep -F -q -- '\"!\", \"-user\", \"{{ ovos_installer_user }}\"'"
     assert_success
-    # And the service stops leaving it.
-    run grep -q '^export PYTHONDONTWRITEBYTECODE=1$' ansible/roles/ovos_services/templates/virtualenv/wrapper-ovos-phal-admin.sh.j2
-    assert_success
 }
 
 @test "ovos_config_defaults_guard_ansible_facts_system_references" {
@@ -4511,14 +4508,14 @@ function anchors_of() {
     assert_success
 }
 
-@test "launchd_system_scope_uses_root_cache_home" {
+@test "launchd_system_scope_uses_root_owned_homes" {
     run grep -q "'/var/root' if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
     assert_success
 
-    run grep -q "'/var/root/.cache' if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
+    run grep -q "ovos_services_admin_xdg_cache_home if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
     assert_success
 
-    run grep -q "'/var/root/.config' if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
+    run grep -q "ovos_services_admin_xdg_config_home if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
     assert_success
 }
 

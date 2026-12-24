@@ -1,0 +1,132 @@
+---
+# The PHAL admin service runs as root. Everything it executes or reads is written
+# here, as root, into root-owned directories.
+- name: Install the PHAL admin virtualenv and settings
+  become: true
+  when: ovos_services_admin_enabled | bool
+  environment:
+    HOME: "{{ ovos_services_admin_root_home }}"
+    PATH: "{{ ovos_services_admin_uv_bin | dirname }}:/usr/bin:/bin:/usr/sbin:/sbin"
+    UV_CACHE_DIR: "{{ ovos_services_admin_prefix }}/uv-cache"
+    UV_PYTHON_INSTALL_DIR: "{{ ovos_services_admin_prefix }}/python"
+    UV_LINK_MODE: copy
+    UV_NO_CONFIG: "1"
+  block:
+    - name: Ensure the PHAL admin directories belong to root
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: "{{ 'wheel' if ansible_facts.system == 'Darwin' else 'root' }}"
+        mode: "0755"
+      loop:
+        - "{{ ovos_services_admin_prefix }}"
+        - "{{ ovos_services_admin_config_dir }}"
+
+    - name: Ensure the PHAL admin temporary folder exists (launchd)
+      ansible.builtin.file:
+        path: "{{ ovos_services_admin_tmp_path }}"
+        state: directory
+        owner: root
+        group: wheel
+        mode: "0700"
+      when: ansible_facts.system == 'Darwin'
+
+    - name: Create the PHAL admin virtualenv
+      ansible.builtin.command:
+        argv:
+          - "{{ ovos_services_admin_uv_bin }}"
+          - venv
+          - --python
+          - "{{ ovos_services_admin_python }}"
+          - --python-preference
+          - only-managed
+          - "{{ ovos_services_admin_venv_path }}"
+        creates: "{{ ovos_services_admin_venv_path }}/bin/python"
+
+    - name: Install ovos-PHAL and the admin plugins
+      moreati.uv.pip:
+        name: "{{ ovos_services_admin_packages }}"
+        virtualenv: "{{ ovos_services_admin_venv_path }}"
+        state: latest
+        extra_args: >-
+          --constraint {{ ovos_services_admin_constraints_url }}
+          {{ '--prerelease=if-necessary' if ovos_virtualenv_uv_allow_prerelease | default(ovos_installer_channel | default('testing') == 'alpha') | bool else '' }}
+      register: ovos_services_admin_install
+      until: ovos_services_admin_install is success
+      retries: "{{ ovos_installer_uv_install_retries | default(3) | int }}"
+      delay: "{{ ovos_installer_uv_install_delay | default(2) | int }}"
+      when: not ansible_check_mode
+
+    # The plugin runs some actions in a child process of the user, which needs to
+    # read this virtualenv and its Python, whatever umask root has.
+    - name: Let the user read the PHAL admin virtualenv and Python
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        recurse: true
+        mode: u=rwX,go=rX
+      loop:
+        - "{{ ovos_services_admin_venv_path }}"
+        - "{{ ovos_services_admin_prefix }}/python"
+      when: not ansible_check_mode
+
+    - name: Write the PHAL admin settings
+      ansible.builtin.template:
+        src: admin/mycroft.conf.j2
+        dest: "{{ ovos_services_admin_config_path }}"
+        owner: root
+        group: "{{ 'wheel' if ansible_facts.system == 'Darwin' else 'root' }}"
+        mode: "0644"
+      register: ovos_services_admin_config
+
+- name: Remove the wrapper of an earlier install
+  become: true
+  ansible.builtin.file:
+    path: "{{ ovos_services_legacy_wrapper_path }}"
+    state: absent
+
+# A change of profile or method must not leave an earlier admin service behind.
+- name: Remove a PHAL admin service this install does not use
+  become: true
+  when: not (ovos_services_admin_enabled | bool)
+  block:
+    - name: Look for an earlier PHAL admin service
+      ansible.builtin.stat:
+        path: >-
+          {{ (ovos_services_systemd_system_path ~ '/' ~ ovos_services_admin_unit)
+             if ovos_services_manager == 'systemd'
+             else (ovos_services_launchd_daemons_path ~ '/' ~ ovos_services_launchd_label_prefix ~ '.ovos-phal-admin.plist') }}
+      register: ovos_services_stale_admin
+
+    - name: Stop the earlier PHAL admin service (systemd)
+      ansible.builtin.systemd_service:
+        name: "{{ ovos_services_admin_unit }}"
+        enabled: false
+        state: stopped
+        scope: system
+      failed_when: false
+      when:
+        - ovos_services_manager == 'systemd'
+        - ovos_services_stale_admin.stat.exists
+
+    - name: Stop the earlier PHAL admin service (launchd)
+      community.general.launchd:
+        name: "{{ ovos_services_launchd_label_prefix }}.ovos-phal-admin"
+        plist: "{{ ovos_services_launchd_label_prefix }}.ovos-phal-admin.plist"
+        enabled: false
+        state: unloaded
+      failed_when: false
+      when:
+        - ovos_services_manager == 'launchd'
+        - ovos_services_stale_admin.stat.exists
+
+    - name: Remove the earlier PHAL admin service files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ ovos_services_stale_admin.stat.path | default(ovos_services_admin_config_path) }}"
+        - "{{ ovos_services_admin_prefix }}"
+        - "{{ ovos_services_admin_config_dir }}"
+      notify: "{{ 'Reload Systemd' if ovos_services_manager == 'systemd' else [] }}"

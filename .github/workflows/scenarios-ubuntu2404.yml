@@ -845,7 +845,7 @@ jobs:
           python3 -m venv "${GITHUB_WORKSPACE}/.ansible-replay"
           "${GITHUB_WORKSPACE}/.ansible-replay/bin/pip" install --quiet --upgrade pip
           "${GITHUB_WORKSPACE}/.ansible-replay/bin/pip" install --quiet \
-            "ansible==10.7.0" "docker==7.1.0" "requests==2.32.5"
+            "ansible==10.7.0" "docker==7.1.0" "requests==2.32.5" "uv>=0.12.0"
 
       - name: Assert key role idempotency
         shell: bash
@@ -887,6 +887,7 @@ jobs:
               ANSIBLE_CALLBACKS_ENABLED="profile_tasks,timer" \
               "$ansible_playbook_bin" -i 127.0.0.1, ansible/site.yml \
                 -e "ovos_installer_user=${USER}" \
+                -e "ovos_services_admin_uv_bin=${GITHUB_WORKSPACE}/.ansible-replay/bin/uv" \
                 -e "ovos_installer_group=$(id -gn)" \
                 -e "ovos_installer_uid=$(id -u)" \
                 -e "ovos_installer_user_home=${HOME}" \

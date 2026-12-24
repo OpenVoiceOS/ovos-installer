@@ -1,0 +1,18 @@
+{#- Every setting the PHAL admin service reads that the installer chooses. It is the
+    distribution layer of this one service, so /etc/mycroft/mycroft.conf overrides it. #}
+{
+  "log_level": "INFO",
+  "lang": {{ ovos_installer_locale | default('en-us') | to_json }},
+  "websocket": {
+    "host": {{ ovos_services_admin_messagebus_host | to_json }},
+    "max_msg_size": 25
+  },
+  "PHAL": {
+    "admin": {
+      "ovos-PHAL-plugin-system": {
+        "core_service_user": {{ ovos_installer_user | to_json }},
+        "enabled": true
+      }
+    }
+  }
+}
