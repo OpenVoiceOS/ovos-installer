@@ -5794,3 +5794,16 @@ assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowe
 '
     assert_success
 }
+
+@test "mycroft_conf_gives_runtime_skill_installs_the_channel_constraints" {
+    local conf_file="ansible/roles/ovos_config/templates/mycroft.conf.j2"
+
+    run grep -F '"constraints": "{{ ovos_config_skills_constraints_url }}"' "$conf_file"
+    assert_success
+
+    run grep -F '"allow_alphas": {{ (ovos_installer_channel == '"'"'alpha'"'"') | lower }}' "$conf_file"
+    assert_success
+
+    run grep -F 'constraints-{{ ovos_installer_channel }}.txt' ansible/roles/ovos_config/defaults/main.yml
+    assert_success
+}
