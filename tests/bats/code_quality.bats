@@ -5794,3 +5794,11 @@ assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowe
 '
     assert_success
 }
+
+@test "user_services_do_not_reload_with_a_signal_that_ends_them" {
+    # No service handles SIGHUP, so it ends the process, and systemd counts that
+    # as a clean exit that Restart=on-failure leaves alone.
+    local units="ansible/roles/ovos_services/templates/virtualenv"
+    run bash -c "grep -l '^ExecReload=.*HUP' $units/*.service.j2 | grep -v ovos-phal-admin"
+    assert_output ""
+}
