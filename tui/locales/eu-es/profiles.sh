@@ -4,7 +4,7 @@ Aplikazio askotarako egokia den sistema polifazetikoa sortzeko, hiru aukera inte
 
   - Open Voice OS Master: Open Voice OS esperientzia klasikoa
   - HiveMind Satellite: HiveMind Listener-era konektatutako Voice OS audio osagaiak ireki
-  - HiveMind Listener: HiveMind Satellite, bot-ak eta abarrentzako gunea konektatzeko
+  - HiveMind Listener: HiveMind Satellite, bot-ak eta abarrentzako zerbitzaria
   - Zerbitzaria: Open Voice OS Core eta HiveMind Core soilik, audio-funtziorik gabe
 
 Profil horietako bakoitzak zure esperientzia digitala asko hobetu dezaketen ezaugarri eta gaitasun bereziak eskaintzen ditu.

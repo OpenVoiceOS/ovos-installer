@@ -5312,7 +5312,7 @@ print(' '.join(out))
     # The directory is created before the CLI is ever called, so neither side has to.
     local dir_line cli_line
     dir_line="$(grep -n 'Ensure the HiveMind configuration directory exists' "$file" | cut -d: -f1)"
-    cli_line="$(grep -n 'Read the HiveMind clients from the hub database' "$file" | cut -d: -f1)"
+    cli_line="$(grep -n 'Read the HiveMind clients from the server database' "$file" | cut -d: -f1)"
     [ -n "$dir_line" ]
     [ -n "$cli_line" ]
     [ "$dir_line" -lt "$cli_line" ]
@@ -5321,12 +5321,12 @@ print(' '.join(out))
     assert_success
 
     # And the read retries, for what a service starting underneath it can still do.
-    run bash -c "grep -A14 -F -- 'Read the HiveMind clients from the hub database' '$file' | grep -q 'until: ovos_services_hivemind_clients is success'"
+    run bash -c "grep -A14 -F -- 'Read the HiveMind clients from the server database' '$file' | grep -q 'until: ovos_services_hivemind_clients is success'"
     assert_success
 
     # It stays fatal: a silent failure here grants nothing and reports success, which
     # is the thing this whole file exists to prevent.
-    run bash -c "grep -A14 -F -- 'Read the HiveMind clients from the hub database' '$file' | grep -q 'failed_when: false'"
+    run bash -c "grep -A14 -F -- 'Read the HiveMind clients from the server database' '$file' | grep -q 'failed_when: false'"
     assert_failure
 }
 

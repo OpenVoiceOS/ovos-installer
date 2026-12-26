@@ -6,7 +6,7 @@
     "back_button": "Volver",
     "quit_button": "Saír",
     "quit_title": "Instalación de Open Voice OS - Saír",
-    "quit_content": "Seguro que queres saír do instalador? Aínda non se instalou nin cambiou nada, e podes executalo de novo cando queiras.",
+    "quit_content": "Seguro que queres saír do instalador? Podes executalo de novo cando queiras.",
     "nav_hint": "Volver: pantalla anterior  -  continúa volvendo para saír"
   },
   "channels.sh": {
@@ -43,7 +43,7 @@
   },
   "profiles.sh": {
     "title": "Instalación de Open Voice OS - Perfís",
-    "content": "Para crear un sistema versátil que sexa adecuado para múltiples aplicacións, hai tres opcións dispoñibles:\n\n  - Open Voice OS Master: A experiencia clásica de Open Voice OS\n  - HiveMind Satellite: Compoñentes de audio de Open Voice OS conectados ao HiveMind Listener\n  - HiveMind Listener: Concentrador (hub) ao que se conectan HiveMind Satellite, bots etc.\n  - Servidor: Só Open Voice OS Core e HiveMind Core, sen funcións de audio\n\nCada perfil ofrece características e capacidades únicas que poden mellorar moito a túa experiencia dixital.\n\nA cuestión é: cal se axeita mellor ás túas necesidades e preferencias?\n\nSelecciona un perfil:"
+    "content": "Para crear un sistema versátil que sexa adecuado para múltiples aplicacións, hai tres opcións dispoñibles:\n\n  - Open Voice OS Master: A experiencia clásica de Open Voice OS\n  - HiveMind Satellite: Compoñentes de audio de Open Voice OS conectados ao HiveMind Listener\n  - HiveMind Listener: servidor ao que se conectan HiveMind Satellite, bots etc.\n  - Servidor: Só Open Voice OS Core e HiveMind Core, sen funcións de audio\n\nCada perfil ofrece características e capacidades únicas que poden mellorar moito a túa experiencia dixital.\n\nA cuestión é: cal se axeita mellor ás túas necesidades e preferencias?\n\nSelecciona un perfil:"
   },
   "satellite.sh": {
     "title_host": "Instalación de Open Voice OS - Satélite 1/4",
