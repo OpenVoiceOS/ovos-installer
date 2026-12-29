@@ -1,74 +1,74 @@
 {
   "misc.sh": {
-    "ok_button": "Uḍfiṛ",
+    "ok_button": "Akken",
     "yes_button": "Ih",
     "no_button": "Uhu",
     "back_button": "Tuɣalin",
     "quit_button": "Ffeɣ",
     "quit_title": "Asbeddi n Open Voice OS - Tuffɣa",
-    "quit_content": "Tebɣiḍ s tidet ad teffɣeḍ seg usbeddi? Ulac ayen yettwasbedden neɣ yettwabeddlen ar tura, tzemreḍ ad t-tesnekreḍ tikkelt nniḍen melmi tebɣiḍ.",
-    "nav_hint": "Tuɣalin: agdil yezrin  -  kemmel ɣer deffir akken ad teffɣeḍ"
+    "quit_content": "Tebɣiḍ s tidet ad teffɣeḍ seg usbeddi? Tzemreḍ ad t-tesnekreḍ tikkelt nniḍen melmi tebɣiḍ.",
+    "nav_hint": "Tuɣalin: agdil yezrin  -  uɣal ɣer deffir ugar akken ad teffɣeḍ"
   },
   "channels.sh": {
     "title": "Asbeddi n Open Voice OS - Ibuda n usbeddi",
-    "content": "Open Voice OS yesɛa sin n yibuda igejdanen n usuffeɣ:\n\n  - asenqed (yettwasemren)\n  - alfa (tama n usnulfu)\n\nAbadu n usenqed yettwasemren i tuget n yiseqdacen. Yegber timahilin timaynutin d yiselhiyen, yerna s wudem amatu yettwakal, maca yezmer ad yili deg-s kra n tuɣalin s deffir tikkwal.\n\nAbadu alfa d lqem armitan maḍi, yegber timahilin d yibeddilen ineggura i mazal deg usnefli. Yezmer ad ur yerkid ara yerna ur yettwasemren ara i useqdec n yal ass.\n\nTtxil-k fren abadu:"
+    "content": "Open Voice OS yesɛa sin n yibuda igejdanen n usuffeɣ:\n\n  - asenqed (yettwasmetren)\n  - alfa (tama n usnulfu)\n\nAbadu n usenqed yettwasmeter i tuget n yiseqdacen. Yegber timahilin timaynutin d yiselhiyen, yerna s wudem amatu yerked, maca zemren ad ilin deg-s kra n wuguren tikwal.\n\nAbadu alfa d lqem armitan maḍi, yegber timahilin d yibeddilen ineggura i mazal deg usnefli. Yezmer ad yili ur yerkid ara, daymi ur yettwasmeter ara i useqdec n yal ass.\n\nTtxil-k fren abadu:"
   },
   "detection.sh": {
-    "title": "Asbeddi Open Voice OS - Yettwaf",
-    "content": "Ttxil-k, ha-tan ddaw-a tilɣa-nni yettwafen.\n\n    - Anagraw n wammud:       ${DISTRO_LABEL:-}\n    - Iɣes:   ${KERNEL:-}\n    - RPi:      ${RASPBERRYPI_MODEL:-}\n    - Python:   $(echo \"${PYTHON:-}\" | awk '{ print $NF }')\n    - AVX/SIMD: ${CPU_IS_CAPABLE:-}\n    - Arrum: ${HARDWARE_DETECTED:-}\n    - Tawennaḍt tuhlist:     ${VENV_PATH:-}\n    - Aseqdac n umeslaw:    ${SOUND_SERVER:-}\n    - Aseqdac n ubeqqeḍ:  ${DISPLAY_DETECTED:-${DISPLAY_SERVER:-N/A}}",
+    "title": "Asbeddi n Open Voice OS - Tifin",
+    "content": "Ha-tent-in ddaw-a telɣa i d-yettwafen:\n\n    - Anagraw n wammud:       ${DISTRO_LABEL:-}\n    - Iɣes:   ${KERNEL:-}\n    - RPi:      ${RASPBERRYPI_MODEL:-}\n    - Python:   $(echo \"${PYTHON:-}\" | awk '{ print $NF }')\n    - AVX/SIMD: ${CPU_IS_CAPABLE:-}\n    - Arrum: ${HARDWARE_DETECTED:-}\n    - Tawennaḍt tuhlist:     ${VENV_PATH:-}\n    - Aqeddac n yimesli:    ${SOUND_SERVER:-}\n    - Aqeddac n ubeqqeḍ:  ${DISPLAY_DETECTED:-${DISPLAY_SERVER:-N/A}}",
     "hardware_confirmation_title": "Asbeddi n Open Voice OS - Asenqed n warrum",
-    "hardware_confirmation_mark2_content": "Yettwaf-d Raspberry Pi 4 akked ubeqqeḍ n umeslaw TAS5806.\\n\\nAya yezmer ad yili d Mycroft Mark II, maca kra n yiɣewwaren imezganen (HAT) zemren ad d-fkent assaɣ i icban wa.\\n\\nWarrum-a, d Mycroft Mark II s tidet?",
-    "hardware_confirmation_devkit_content": "Yettwaf-d Raspberry Pi 4 akked yibeqqḍen TAS5806 d attiny1614.\\n\\nAya yezmer ad yili d Mycroft DevKit, maca kra n yiɣewwaren imezganen (HAT) zemren ad d-fkent assaɣ i icban wa.\\n\\nWarrum-a, d Mycroft DevKit s tidet?",
-    "hardware_confirmation_generic_note": "Fren Uhu akken ad tkemmleḍ s webrid amatu n Raspberry Pi."
+    "hardware_confirmation_mark2_content": "Yettwaf-d Raspberry Pi 4 akked TAS5806 n yimesli.\\n\\nAya yezmer ad yili d Mycroft Mark II, maca kra n tkarḍiwin n tmerna (HAT) zemrent ad d-fkent assaɣ i icban wa.\\n\\nArrum-a d Mycroft Mark II s tidet?",
+    "hardware_confirmation_devkit_content": "Yettwaf-d Raspberry Pi 4 akked TAS5806 d attiny1614.\\n\\nAya yezmer ad yili d Mycroft DevKit, maca kra n tkarḍiwin n tmerna (HAT) zemrent ad d-fkent assaɣ i icban wa.\\n\\nArrum-a d Mycroft DevKit s tidet?",
+    "hardware_confirmation_generic_note": "Fren Uhu akken ad tkemmleḍ s wudem amatu n Raspberry Pi."
   },
   "features.sh": {
     "title": "Asbeddi n Open Voice OS - Timahilin",
-    "content": "Timeẓliyin ssilin amyager s taɣect, ad yili d afessas i lecɣal am usɣiw n uxxam, tiririt n telɣut, d usenqed n tiɣawsiwin timsirin s tiluddna n tutlayt tagmawant.\n\nTtxil-k fren timeẓliyin ara tesɣiw:",
-    "skill_description": "Aɛebbi n tizemmar n OVOS timezwura",
-    "extra_skill_description": "Aɛebbi n tzemmar timernan n OVOS",
+    "content": "Timahilin-a ssishilent amyager s taɣect, akken ad tizmireḍ ad tessefrekeḍ axxam, ad d-tawiḍ talɣut, yerna ad tsenqdeḍ ibenkan imiɣisen s tsunḍiwin n tutlayt tagamant.\n\nTtxil-k fren timahilin ara tremdeḍ:",
+    "skill_description": "Aɛebbi n tzemmar timezwura n OVOS",
+    "extra_skill_description": "Aɛebbi n tzemmar timernanin n OVOS",
     "gui_description": "Rmed OVOS GUI (Mark II/DevKit ɣef Debian Trixie)",
     "homeassistant_description": "Rmed tuqqna ɣer Home Assistant",
     "llm_description": "Rmed AI (LLM) i OVOS Persona"
   },
   "finish.sh": {
     "title": "Asbeddi n Open Voice OS - Tagara",
-    "content": "Asbeddi-nni yekfa akken iwata! 🎉\n\nAmalal-inek n taɣect yewjed ad yelḥi. Nefṛeḥ imi ay d-tesnirmeḍ tiɣawsiwin akked tzemmar n umalal-a n taɣect.\n\nMa yella tremdeḍ tamahilt n tmusniwin timezwura, tzemreḍ ad tebduḍ ad temmeslayeḍ akked umalal-ik s taɣect.\n\n- Azul a Mycroft, acḥal ssaɛa?\n- A Mycroft, anda i tewweḍ teẓɣelt?\n- A Mycroft, anwa i k-id-isnulfan?\n- A Mycroft, menhu i d Ada Lovelace?\n- A Mycroft, d acu ara d-yini Duke Nukem?\n\nIɣewwaren n umalal-ik zemren ad ttwabeddlen deg ufaylu n tawila n ${CONFIG_FILE:-}.\n\nMa teḥwajeḍ tallalt neɣ ileqman sya d asawen, ḥulfu i yiman-ik tzemreḍ ad ten-id-tnermseḍ. Faṛes tarmit-ik n Open Voice OS!",
-    "hivemind_satellite_note": "Agensa-a mazal ilaq ad as-yettwasireg ad immeslay, ɣef tmacint anida yettazzal umseflid n HiveMind deg ${HIVEMIND_HOST-}:${HIVEMIND_PORT:-5678}:\n\n  hivemind-core list-clients\n  hivemind-core allow-msg recognizer_loop:utterance <node-id>\n\nSeqdec list-clients akken ad d-tafeḍ Node ID i yesɛan tasarut n unekcum i yebdan s ${HIVEMIND_KEY_PREFIX-} - wagi d agensa-a. Skud mazal ur tefkiḍ ara tasiregt-a, ad yeqqen yerna ad yesentem timagit-is akken iwata, maca ayen akk ara d-yini ad yettwagi."
+    "content": "Asbeddi yekfa akken iwata! 🎉\n\nAmalal-ik n taɣect iheyya i useqdec. Nefṛeḥ imi ara d-tesnirmeḍ timahilin akked tzemmar n umalal-a n taɣect.\n\nMa tremdeḍ tamahilt n tzemmar timezwura, tzemreḍ ad tebduḍ ad temmeslayeḍ akked umalal-ik s taɣect:\n\n- Azul a Mycroft, acḥal ssaɛa?\n- A Mycroft, anda i tewweḍ teẓɣelt?\n- A Mycroft, anwa i k-id-isnulfan?\n- A Mycroft, anta i d Ada Lovelace?\n- A Mycroft, d acu ara d-yini Duke Nukem?\n\nIɣewwaren n umalal-ik zemren ad ttwabeddlen deg ufaylu n twila ${CONFIG_FILE:-}.\n\nMa teḥwaǧeḍ tallalt neɣ ileqman sya d asawen, ur ttsetḥi ara ad aɣ-d-tnermseḍ. Faṛes tarmit-ik n Open Voice OS!",
+    "hivemind_satellite_note": "Agensa-a mazal ilaq ad as-yettwasireg ad immeslay, ɣef tmacint anda yetteddu umseflid n HiveMind deg ${HIVEMIND_HOST-}:${HIVEMIND_PORT:-5678}:\n\n  hivemind-core list-clients\n  hivemind-core allow-msg recognizer_loop:utterance <node-id>\n\nSeqdec list-clients akken ad d-tafeḍ Node ID i yesɛan tasarut n unekcum ibeddun s ${HIVEMIND_KEY_PREFIX-} - wagi d agensa-a. Skud mazal ur tefkiḍ ara tasiregt-a, ad yeqqen yerna ad yessentem timagit-is akken iwata, maca ayen akk ara d-yini ad yettwagi."
   },
   "methods.sh": {
     "title": "Asbeddi n Open Voice OS - Tarrayin",
-    "content": "Akken ad tesbeddeḍ Open Voice OS, ɣur-k snat n tarrayin timezwura.\n\n    - Amsedday n imagbaren am Docker\n    - Naɣ asbeddi deg twennaḍt tuhlist n Python\n\nImagbaren ttaken-d aɛzal d usenfali afessas, ma d tawennaḍt tuhlist n Python tettak-d ugar n tiflellit d usenqed n usbeddi.\n\nMa tettwafren tarrayt n yimagbaren, Docker ad yettwasbedd s wudem awurman ma ulac-it deg unagraw.\n\nTtxil fren tarrayt n usebded:"
+    "content": "Akken ad tesbeddeḍ Open Voice OS, ɣur-k snat n tarrayin tigejdanin:\n\n    - Amsedday n yimagbaren am Docker\n    - Neɣ asbeddi deg twennaḍt tuhlist n Python\n\nImagbaren ttaken-d aɛzal d usebded afessas, ma d tawennaḍt tuhlist n Python tettak-d ugar n tlelli d usenqed ɣef usbeddi.\n\nMa tettwafren tarrayt n yimagbaren, Docker ad yettwasbedd s wudem awurman ma ulac-it deg unagraw.\n\nTtxil-k fren tarrayt n usbeddi:"
   },
   "profiles.sh": {
     "title": "Asbeddi n Open Voice OS - Imeɣna",
-    "content": "I wakken ad d-tesbeddeḍ anagraw amataṛ yettwafes i waṭas n yisemras, llant ṛebɛa n tferkitin yettɛejben:\n\n  - Open Voice OS Master: Tarmit tasimant n Open Voice OS\n  - HiveMind Satellite: Iferdisen n imesli n Open Voice OS yettwaqqnen ɣer HiveMind Listener\n  - HiveMind Listener: Ammas i HiveMind Satellite, iboten, d wayen nniḍen.. i wakken ad ttwaqqnen\n  - Aqeddac: Open Voice OS Core d HiveMind Core kan, ur yesɛi ara timeẓliyin n imesli\n\nYal amaɣnu seg yimeɣnasen-a yesɛa timeẓliyin d tezmara timsirin i yezmer ad yessnerni mliḥ tarmit-ik tamḍyant.\n\nAsteqsi d, anwa deg-sen i yettwafes i imeḍranen-ik d tferkit-ik?\n\nTtxil-k fren amaɣnu:"
+    "content": "I wakken ad d-tesbeddeḍ anagraw iwatan i waṭas n yiseqdacen, llant kuẓ (4) n yimeɣna imxalafen:\n\n  - Open Voice OS Master: Tarmit tasimant n Open Voice OS\n  - HiveMind Satellite: Iferdisen n yimesli n Open Voice OS yettwaqqnen ɣer HiveMind Listener\n  - HiveMind Listener: Aqeddac iɣer ttwaqqanen HiveMind Satellite, iboten, d wayen nniḍen\n  - Aqeddac: Open Voice OS Core d HiveMind Core kan, ur yesɛi ara timahilin n yimesli\n\nYal amaɣnu seg yimeɣna-a yesɛa timahilin d tzemmar timuzzigin i izemren ad snernint mliḥ tarmit-ik tumḍint.\n\nAnwa deg-sen i iwatan i yisraten-ik d warrum-ik?\n\nTtxil-k fren amaɣnu:"
   },
   "satellite.sh": {
     "title_host": "Asbeddi n Open Voice OS - Agensa 1/4",
     "title_port": "Asbeddi n Open Voice OS - Agensa 2/4",
     "title_key": "Asbeddi n Open Voice OS - Agensa 3/4",
     "title_password": "Asbeddi n Open Voice OS - Agensa 4/4",
-    "content": "S tuqqna ɣer umseflid n HiveMind, igensaten n HiveMind ad sɛun adduf ɣer uzeṭṭa n tmussniwin d tzemmar yebḍan, yesishel afares n umalal n taɣect.",
-    "content_host": "Ttxil, sekcem-d asenneftaɣ n umseflid HiveMind (DNS neɣ tansa IP):",
-    "content_port": "Ttxil, sekcem-d tawwurt n umseflid n HiveMind:",
-    "content_key": "Ttxil, sekcem-d tsarut n umesseflid n HiveMind yeqqnen ɣer ugensa-nni:",
-    "content_password": "Ttxil, sekcem-d awal n uɛeddi n umesseflid HiveMind yeqqnen ɣer ugensa-nni:"
+    "content": "S tuqqna ɣer umseflid n HiveMind, igensaten n HiveMind ad sɛun adaf ɣer uzeṭṭa n tzemmar yebḍan, ayen ara yessishlen timerna n umalal n taɣect.",
+    "content_host": "Ttxil-k sekcem-d asenneftaɣ n umseflid n HiveMind (DNS neɣ tansa IP):",
+    "content_port": "Ttxil-k sekcem-d tawwurt n umseflid n HiveMind:",
+    "content_key": "Ttxil-k sekcem-d tasarut n umseflid n HiveMind yeqqnen ɣer ugensa-a:",
+    "content_password": "Ttxil-k sekcem-d awal n uɛeddi n umseflid n HiveMind yeqqnen ɣer ugensa-a:"
   },
   "speech.sh": {
     "title": "Asbeddi n Open Voice OS - Taɣect",
-    "content": "Open Voice OS yettbeddil taɣect ɣer uḍris (aɛqal) yerna yeqqar-d tiririyin s taɣect (asuddes).\n\n  - local: tamacint-a s yiqeddacen izayazen d tallalt. Ad d-yessader timudmin n taɣect (seg yimiḍ n MB alamma d kra n GB). Ma yecceḍ uɛqal adigan neɣ ur d-yerri ara aḍris, asekles-nni ad yettwazen ɣer yiqeddacen izayazen. Ma ur yezmir ara ad yesbedd aɛqal neɣ asuddes adigan, aḥric-nni ad yesseqdec iqeddacen izayazen; amesbeddi ad d-yefk talɣut ɣef waya.\n  - public: iqeddacen n temɣiwant senfaren iseklasen-ik d tririyin n taɣect s Internet. Iqeddacen-a n tallalt ttwasefraken s lebɣi, mačči d ameẓlu n tfalit: zemren ad ẓẓayen neɣ ad ḥbesen melmi tebɣu tili.\n\nTtxil-k fren anida ara tettwasenfar taɣect:",
-    "local_description": "Tamacint-a s yiqeddacen izayazen d tallalt",
-    "public_description": "Iqeddacen izayazen (ẓriɣ zemren ad ḥbesen)"
+    "content": "Open Voice OS yettbeddil taɣect ɣer uḍris (aɛqal) yerna yeqqar-d tiririyin s taɣect (asuddes).\n\n  - local: ɣef tmacint-a s yiqeddacen izayazen i tallalt. Ad d-yessader timudmin n taɣect (seg kra n yimiḍiyen n MB alamma d kra n GB). Ma yecceḍ uɛqal adigan neɣ ur d-yerri ara aḍris, asekles-nni ad yettwazen ɣer yiqeddacen izayazen. Ma ur yezmir ara ad yesbedd aɛqal neɣ asuddes adigan, aḥric-nni ad yesseqdec iqeddacen izayazen; amsebded ad d-yefk talɣut ɣef waya.\n  - public: iqeddacen n temɣiwant ssefreken iseklasen-ik d tririyin n taɣect s Internet. Iqeddacen-a n tallalt ttwasefraken s lebɣi, mačči d ameẓlu yettwaḍemnen: zemren ad ẓẓayen neɣ ad ḥebsen deg yal akud.\n\nTtxil-k fren anda ara tettusefrek taɣect:",
+    "local_description": "Ɣef tmacint-a s yiqeddacen izayazen i tallalt",
+    "public_description": "Iqeddacen izayazen (ẓriɣ zemren ad ḥebsen)"
   },
   "summary.sh": {
     "title": "Asbeddi n Open Voice OS - Agzul",
-    "content": "Qrib ad tekfuḍ, ha-t-an ugzul n textiṛiyin i tgiḍ akken ad tesbeddeḍ anagraw n Open Voice OS\n\n    - Tarrayt:   ${METHOD:-}\n    - Lqem:  ${CHANNEL:-}\n    - Amaɣnu:  ${PROFILE:-}\n    - Tussniwin:  ${FEATURE_SKILLS_SUMMARY_STATE:-}\n    - Tussniwin timernanin:  ${FEATURE_EXTRA_SKILLS_SUMMARY_STATE:-}\n    - Home Assistant:  ${HOMEASSISTANT_SUMMARY_STATE:-}\n    - LLM:  ${LLM_SUMMARY_STATE:-}\n    - Taɣect: ${SPEECH_SUMMARY_STATE:-}\n    - Tamellit:   ${TUNING_SUMMARY_STATE:-}\n\nIfranen i d-yettwaxedmen deg ukala n usbeddi n Open Voice OS ttwafernen s ttawil akked ufeṣṣel i wakken ad yeddu unagraw-nneɣ akken i teḥwaǧeḍ.\n\nYettban-ak-d iṣeḥḥa ugzul-a? Ma ulac, fren ${BACK_BUTTON:-} akken ad tuɣaleḍ ɣer deffir ad tbeddleḍ.",
+    "content": "Qrib ad tekfuḍ, ha-t-an ugzul n yifranen i tgiḍ akken ad tesbeddeḍ anagraw n Open Voice OS:\n\n    - Tarrayt:   ${METHOD:-}\n    - Lqem:  ${CHANNEL:-}\n    - Amaɣnu:  ${PROFILE:-}\n    - Tizemmar:  ${FEATURE_SKILLS_SUMMARY_STATE:-}\n    - Tizemmar timernanin:  ${FEATURE_EXTRA_SKILLS_SUMMARY_STATE:-}\n    - Home Assistant:  ${HOMEASSISTANT_SUMMARY_STATE:-}\n    - LLM:  ${LLM_SUMMARY_STATE:-}\n    - Taɣect: ${SPEECH_SUMMARY_STATE:-}\n    - Tamellit:   ${TUNING_SUMMARY_STATE:-}\n\nIfranen i d-yettwaxedmen deg ukala n usbeddi n Open Voice OS ttwafernen s ttawil akked ufeṣṣel i wakken ad yeddu unagraw-ik akken i teḥwaǧeḍ.\n\nYettban-ak-d iṣeḥḥa ugzul-a? Ma mačči akken, fren ${BACK_BUTTON:-} akken ad tuɣaleḍ ɣer deffir ad tbeddleḍ.",
     "state_enabled": "d urmid",
     "state_disabled": "d arurmid",
-    "state_unsupported_profile": "yettawfran (ur yettwasefrek ara deg umaɣnu-a)",
-    "state_missing_url": "yettwafran (txuṣṣ URL; as yettwazgal)",
-    "state_missing_configuration": "yettwafran (txuṣṣ tawila; as yettwazgal)",
-    "speech_local": "ɣef tmacint-a s yiqeddacen izayazen d tallalt",
+    "state_unsupported_profile": "yettwafran (ur yelli ara deg umaɣnu-a)",
+    "state_missing_url": "yettwafran (txuṣṣ URL; ad yettwazgel)",
+    "state_missing_configuration": "yettwafran (txuṣṣ twila; ad yettwazgel)",
+    "speech_local": "ɣef tmacint-a s yiqeddacen izayazen i tallalt",
     "speech_public": "iqeddacen izayazen",
     "speech_public_hardware": "iqeddacen izayazen (adigan: Pi 5 s 8 GB neɣ ugar)",
     "speech_public_setup": "iqeddacen izayazen (adigan ulac-it dagi)",
@@ -76,30 +76,30 @@
   },
   "telemetry.sh": {
     "title": "Asbeddi n Open Voice OS - Aktili",
-    "content": "Ma tferneḍ ad tebḍuḍ yid-neɣ isefka n tilumṭa, ad teturarḍ amur axatar deg uttekki s telɣut tusligt yesɛan azal, i ɣ-yettmaggaren ad negzu ugar tirmitin n yiseqdacen yerna ad nesselhu tamellit n useɣẓan-nneɣ.\n\nIsefka-nnek n tilumṭa gebren talɣut telqayen ɣef wamek ixeddem useɣẓan deg tignatin tilawin. Isefka-a ttwaleqḍen s wudem udrig, s uḥraz n tbaḍnit-inek d tuffra-inek.\n\nTalɣut i nettleqḍu tettɛawan-aɣ ad nafen uguren i yezmer ad d-ilin, ad nesselhu timeẓliyin, yerna ad nesseḍmen tarmit n useqdec irekden ugar, ifazen ugar i yal yiwen.\n\nI ugar n telɣut ɣef yisefka i nettelqeḍ, ttxil-k rzu ɣer: https://github.com/OpenVoiceOS/ovos-installer/tree/main/docs/telemetry.md\n\nAleqḍ-a n yisefka ad yili kan deg ukala n usbeddi.\n\nTqebleḍ ad tebḍuḍ yid-neɣ isefka udrigen?"
+    "content": "Ma tferneḍ ad tebḍuḍ yid-neɣ isefka n tilumṭa, ad turareḍ amur axatar deg uttekki s telɣut yesɛan azal i ɣ-yettɛawanen ad negzu ugar tirmitin n yiseqdacen yerna ad nesselhu tamellit n useɣẓan-nneɣ.\n\nIsefka-ik n tilumṭa gebren talɣut lqayen ɣef wamek ixeddem useɣẓan deg tignatin n tidet. Isefka-a ttwaleqḍen s wudem udrig, s uḥraz n tbaḍnit-ik d tuffra-ik.\n\nTalɣut i nettelqeḍ tettɛawan-aɣ ad naf uguren i izemren ad d-ilin, ad nesselhu timahilin, yerna ad nesseḍmen tarmit n useqdec irekden ugar, ifazen ugar i yal yiwen.\n\nI ugar n telɣut ɣef yisefka i nettelqeḍ, ttxil-k rzu ɣer: https://github.com/OpenVoiceOS/ovos-installer/tree/main/docs/telemetry.md\n\nAlqaḍ-a n yisefka ad yili kan deg ukala n usbeddi.\n\nTqebleḍ ad tebḍuḍ yid-neɣ isefka udrigen?"
   },
   "tuning.sh": {
     "title": "Asbeddi n Open Voice OS - Tamellit",
-    "content": "Open Voice OS yettak-d amaɣnu n yiɣewwaten i yibenkan n wanaw Raspberry Pi, akken ad yettwasmeskel unagraw n wammud s wudem ifazen akk i usebded n Open Voice OS.\n\nIswi n ukala-a n yiɣewwaren ad yesselhu tamellit, ad yesneqes aseqdec n yiɣbula, yerna ad yeḍmen tarmit n useqdac irekden ugar.\n\nSnes iɣewwaren i Raspberry Pi (yettwasmetren) ?"
+    "content": "Open Voice OS yettak-d amaɣnu n yiɣewwaren i yibenkan n Raspberry Pi, akken ad yettwaseggem unagraw n wammud s wudem ifazen akk i usbeddi n Open Voice OS.\n\nIswi n yiɣewwaren-a d aselhu n tmellit, asenqes n useqdec n yiɣbula, d uḍman n tarmit n useqdec irekden ugar.\n\nAd nesnes iɣewwaren i Raspberry Pi (yettwasmetren)?"
   },
   "overclock.sh": {
-    "title": "Asbeddi n Open Voice OS - Nnig n temrilt",
-    "content": "Asali n tazzla n CPU/GPU yessalay tasnamurt-nsen i tmellit tafellayt, maca yezmer ad yessenqes arkad yerna ad yessali taẓɣelt.\n\nAyen yettwasran:\n- Assemmeḍ urmid (aseffaḍ n tẓɣelt/amarway) d tazzla n wuzuf yelhan\n- Tala n tnezmert irekden iwatan i umudil-ik Pi\n- Sefqed tizesɣal yerna ḥbes ma yella asenqes n tazzla neɣ iɣelluyen\n\nTilufa:\n- Ales asenker s ugacur, tilufa n imesli, tixṣarin n yisefka\n- Aseqdec afellay n tnezmert d usenqes n teɣzi n tmeddurt\n\nOpen Voice OS ur yelli ara d amasay ɣef kra n wuguren icudden ɣer usali n tazzla.\n\nAd tremdeḍ asali n tazzla?"
+    "title": "Asbeddi n Open Voice OS - Asali n tazzla (Overclock)",
+    "content": "Asali n tazzla n CPU/GPU yessalay tazzla-nsen i tmellit tafellayt, maca yezmer ad yessenqes arkad yerna ad yessali taẓɣelt.\n\nAyen yettwasran:\n- Assemmeḍ urmid (amessammiḍ/amarway) d tikli n waḍu yelhan\n- Tala n tnezmert irekden iwatan i umudil-ik Pi\n- Sefqed tiẓɣal yerna ḥbes ma yella usenqes n tazzla neɣ iɣelluyen\n\nTilufa:\n- Allus n usenker s ugacur, uguren n yimesli, tixṣarin n yisefka\n- Aseqdec afellay n tnezmert d usenqes n teɣzi n tmeddurt\n\nOpen Voice OS ur yettili ara d amasay ɣef kra n wuguren icudden ɣer usali n tazzla.\n\nAd tremdeḍ asali n tazzla?"
   },
   "uninstall.sh": {
     "title": "Asbeddi n Open Voice OS - Tukksa n usbeddi",
-    "content": "Tettwaf-d tummant yellan yakan n Open Voice OS.\n\nAcku Docker d PipeWire zemren llan ttwasbedden deg unagraw neɣ s ufus, amsebdad ur itekkes ara ikemmusen-a.\n\n  - docker-ce\n  - docker-compose-plugin\n  - docker-ce-rootless-extras\n  - docker-buildx-plugin\n  - pipewire\n  - pipewire-alsa\n\nTebɣiḍ ad tekkseḍ asbeddi n Open Voice OS?"
+    "content": "Tettwaf-d tummant yellan yakan n Open Voice OS.\n\nAcku Docker d PipeWire zemren ad ilin ttwasbedden deg unagraw neɣ s ufus, amsebded ur ittekkes ara ikemmusen-a:\n\n  - docker-ce\n  - docker-compose-plugin\n  - docker-ce-rootless-extras\n  - docker-buildx-plugin\n  - pipewire\n  - pipewire-alsa\n\nTebɣiḍ ad tekkseḍ asbeddi n Open Voice OS?"
   },
   "update.sh": {
-    "title": "Asbeddi n Open Voice OS - Amucceḍ",
-    "content": "Tettwaf-d tumant yellan yakan n Open Voice OS/HiveMind.\n\nAleqqem n tumant-ik n Open Voice OS neɣ HiveMind yellan yakan ɣer lqem aneggaru yesseḍmay ad teqqimeḍ deg uqerru s timeẓliyin tinafellaḍin, ileqqman ixataren n tɣellist, aseggem n tuccḍiwin, d useggem n temlilt.\n\nAya ur yesnerni kan tawuri d tarmit n useqdec s wudem amatu, maca yesseḍmay daɣen amṣada akked yimseddiyen d yifecka ineggura, ad yeǧǧ anagraw-ik arkad, aɣelsan, yerna iheyya i yimal.\n\nTebɣiḍ ad tleqqmeḍ Open Voice OS ɣer lqem aneggaru?"
+    "title": "Asbeddi n Open Voice OS - Aleqqem",
+    "content": "Tettwaf-d tummant yellan yakan n Open Voice OS/HiveMind.\n\nAleqqem n tummant-ik n Open Voice OS neɣ HiveMind yellan yakan ɣer lqem aneggaru yeḍḍmen ad teqqimeḍ deg uqerru s tmahilin timaynutin, ileqqman ixataren n tɣellist, aseggem n tuccḍiwin, d useggem n tmellit.\n\nAya ur yessnernay ara kan tawuri d tarmit n useqdec s wudem amatu, maca yeḍḍmen daɣen amṣada akked yimsedduyen d yifecka ineggura, ad yeǧǧ anagraw-ik d urkid, d aɣelsan, yerna iheyya i yimal.\n\nTebɣiḍ ad tleqqmeḍ Open Voice OS ɣer lqem aneggaru?"
   },
   "usage_telemetry.sh": {
     "title": "Asbeddi n Open Voice OS - Tidaddanin n useqdec",
-    "content": "S ufran-ik beṭṭu n yisefka n useqdec, ad tiliḍ d amettekki axatar deg wussisen-nneɣ i usnerni n tawuri d tarmit n useqdec n useɣẓan-nneɣ. Isefka ara aɣ-tefkeḍ ad qqimen d udrigen yerna sɛan azal axatar i wakken ad aɣ-ɛiwnen ad nesseggem amṣada n tmeɣriwin, i wakken ad naf tuccḍiwin n unagraw, yerna ad nefren igayen ifazen ɣef yisnefliyen n yimal.\n\nI uttekki-k, ad ak-nmud talɣut yesɛan azal ɣef tikliwin n useqdec, timeɣriwin yecḍen, d tesleḍt yudsen s ufakan amyagraw. Talɣut-a tezmer ad k-tɛiwen ad tseggmeḍ amallal akken ad iwatem ugar i yimeḍranen-ik uzzigen, ad yeǧǧ tarmit n useqdec d tumert yerna d tamellilt ugar.\n\nI ugar n telɣut ɣef usken n yisefka d tferkitin n usader, ttxil-k rzu ɣer uwwur-nneɣ n yisefka yeldin: https://metrics.openvoiceos.pt\n\nNefka azal i uttekki-k yerna nessaram ad ternuḍ yid-neɣ i usnulfu n tarmit n useɣẓan ifazen i yal yiwen!\n\nTqebleḍ ad tebḍuḍ yid-neɣ isefka udrigen?"
+    "content": "Ma tferneḍ ad tebḍuḍ yid-neɣ isefka n useqdec, ad tiliḍ d amettekki axatar deg wussisen-nneɣ i usnerni n twuri d tarmit n useqdec n useɣẓan-nneɣ. Isefka ara aɣ-tefkeḍ ad qqimen d udrigen yerna sɛan azal axatar i wakken ad aɣ-ɛiwnen ad nesseggem amṣada n tzemmar, ad naf tuccḍiwin n unagraw, yerna ad nefren ifranen ifazen i yisnefliyen n yimal.\n\nI uttekki-k, ad ak-nmud talɣut yesɛan azal ɣef tikliwin n useqdec, tizemmar yecḍen, d tesleḍt tamatut. Talɣut-a tezmer ad k-tɛiwen ad tseggmeḍ amalal akken ad iwatem ugar i yisraten-ik uzzigen, ad yeǧǧ tarmit n useqdec tefsus yerna d tamellilt ugar.\n\nI ugar n telɣut ɣef usken n yisefka d tferkitin n usader, ttxil-k rzu ɣer uwwur-nneɣ n yisefka yeldin: https://metrics.openvoiceos.pt\n\nNefka azal i uttekki-k yerna nessaram ad ternuḍ yid-neɣ i usnulfu n tarmit n useɣẓan ifazen i yal yiwen!\n\nTqebleḍ ad tebḍuḍ yid-neɣ isefka udrigen?"
   },
   "welcome.sh": {
     "title": "Asbeddi n Open Voice OS - Ansuf",
-    "content": "Azul, ansuf yis-wen ɣer usbeddi n Open Voice OS!\n\nNefṛeḥ imi i ad ak-nesken Open Voice OS, amalal aɣectan n uɣbalu yeldin, win i yettbeddilen abrid ideg nettemlili akked tetiknulujit.\n\nAsebded n unagraw n Open Voice OS fessus am waman, yerna ad yeldi amaḍal n tzemmar i usenqed s taɣect. Ama telliḍ seg wid iḥemlen tteknulujit neɣ tettnadiḍ kan ad tesselḥuḍ lecɣal-ik n yal ass, ha-t-an ihi da Open Voice OS akken ad awen-yessishil tudert-nwen.\n\nBdu asbeddi tura, teǧǧeḍ taɣect-ik ad k-id-tmel sya d asawen imal n tetiknulujit!🌟"
+    "content": "Azul, ansuf yis-k ɣer usbeddi n Open Voice OS!\n\nNefṛeḥ imi ara ak-nesken Open Voice OS, amalal aɣectan n uɣbalu yeldin, win i yettbeddilen abrid ideg nettemlili akked tteknulujit.\n\nAsbeddi n unagraw n Open Voice OS fessus am waman, yerna ad yeldi amaḍal n tzemmar i usenqed s taɣect. Ama telliḍ seg wid iḥemlen tteknulujit neɣ tettnadiḍ kan ad tesselḥuḍ lecɣal-ik n yal ass, ha-t-an ihi da Open Voice OS akken ad ak-yessishil tudert-ik.\n\nBdu asbeddi tura, teǧǧeḍ taɣect-ik ad ak-d-tmel abrid ɣer yimal n tteknulujit! 🌟"
   }
 }
