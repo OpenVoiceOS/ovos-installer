@@ -21,6 +21,51 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Install ansible-core only.
 - **Actions Taken:** measured both installs, wrote the change and its tests.
 - **Oversight:** requested by the maintainer; the pull request is for human review.
 
+## 2026-12-31 — Faster playbook
+
+- The two `ip-api.com` lookups (timezone, telemetry country) give up after two tries of 5 seconds.
+  With the 30-second default and 5 retries, an unanswered lookup held one CI install for 197 of its
+  320 seconds before it used the system timezone.
+- Pipelining was set under `[ssh_connection]`, which the local connection does not read. It is under
+  `[connection]` in [`ansible.cfg`](ansible.cfg).
+- The task files of the Mark II, containers, virtualenv and tuning roles are included, not imported,
+  so a machine that does not need them skips one include instead of every task. Variables and
+  handlers of the first three roles stay in scope as before.
+- On macOS the restart handlers reload each service instead of using `restarted`, which reloads,
+  starts again and sleeps 5 seconds per service (22 seconds of a CI server install).
+- Verification: `ansible-lint`, the role and workflow tests, and the CI installs of the pull request.
+  **Not measured:** a Raspberry Pi.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** profiled the CI installs, wrote the changes and their tests.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
+
+## 2026-12-31 — Faster, cheaper CI
+
+- BATS test files now run side by side, one per CPU
+  ([`shell_testing.yml`](.github/workflows/shell_testing.yml),
+  [`macos_ci.yml`](.github/workflows/macos_ci.yml)). Run one at a time the suite took 18 minutes on
+  Linux and 21 on macOS. For this, tests no longer share fixed paths in `/tmp` and no longer delete
+  and restore the helpers in `utils/`.
+- GitHub runs five macOS jobs at a time. A pull request now takes four instead of five: BATS runs on
+  macos-26 only, and on both versions on `main`. `ansible-lint` runs once, on Linux, from the root.
+- The seven syntax-check jobs are one job ([`linting.yml`](.github/workflows/linting.yml)).
+- The Arch workflow ran twice for a branch of this repository; its `push` is now limited to `main`.
+- Closing or merging a pull request cancels its runs
+  ([`cancel_on_close.yml`](.github/workflows/cancel_on_close.yml)).
+- The Linux install matrix no longer runs for a change of tests only, and the Linux BATS suite now
+  also runs for a change under `ansible/`, which many of its tests read.
+- Verification: `actionlint`, the workflow tests in
+  [`code_quality.bats`](tests/bats/code_quality.bats), and the CI run of the pull request.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** measured the job and test durations from CI logs, wrote the changes and their tests.
+- **Oversight:** requested by the maintainer, who asked for the pull requests to be merged when ready.
+
 ## 2026-12-17 — Static README badges
 
 - The three telemetry badges of the README were live shields.io badges and showed "inaccessible"

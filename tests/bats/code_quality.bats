@@ -5,13 +5,8 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-assert/load"
     load ../../utils/constants.sh
     load ../../utils/common.sh
-    LOG_FILE=/tmp/ovos-installer.log
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer.log"
     RASPBERRYPI_MODEL="N/A"
-    DETECT_SOUND_BACKUP=""
-    if [ -f "utils/detect_sound.py" ]; then
-        DETECT_SOUND_BACKUP="$(mktemp)"
-        cp "utils/detect_sound.py" "$DETECT_SOUND_BACKUP"
-    fi
 }
 
 # Test printf migration from echo -e
@@ -130,8 +125,6 @@ function setup() {
     # Call detect_sound directly (not with run) to test variable setting
     detect_sound
     assert_equal "${SOUND_SERVER}" "PulseAudio"
-
-    rm -f "utils/detect_sound.py"
     unset python3
 }
 
@@ -2071,7 +2064,7 @@ YAML
     run grep -q "Stop Mark 2 install flow while cleaning" "$tasks_file"
     assert_failure
 
-    run grep -F -q "ansible.builtin.import_tasks: install.yml" "$tasks_file"
+    run grep -F -q "ansible.builtin.include_tasks: install.yml" "$tasks_file"
     assert_success
 
     run grep -F -q "when: not (ovos_hardware_mark2_is_cleaning | bool)" "$tasks_file"
@@ -4642,7 +4635,7 @@ function anchors_of() {
     for runner in macos-15 macos-26; do
         run grep -F -q -- "\"runner\":\"${runner}\"" .github/workflows/macos_ci.yml
         assert_success
-        run grep -E -q -- "^          - ${runner}$" .github/workflows/macos_ci.yml
+        run grep -F -q -- "'bats_runners=[\"macos-26\",\"macos-15\"]" .github/workflows/macos_ci.yml
         assert_success
     done
 }
@@ -4722,12 +4715,6 @@ function anchors_of() {
 
 function teardown() {
     rm -f "$LOG_FILE"
-    if [ -n "$DETECT_SOUND_BACKUP" ]; then
-        cp "$DETECT_SOUND_BACKUP" "utils/detect_sound.py"
-        rm -f "$DETECT_SOUND_BACKUP"
-    else
-        rm -f "utils/detect_sound.py"
-    fi
     unset RUN_AS RUN_AS_UID SUDO_USER SUDO_UID USER_ID SOUND_SERVER
 }
 
@@ -4833,10 +4820,10 @@ function teardown() {
     assert_success
 
     local constraints_line packages_line
-    constraints_line="$(command grep -n "import_tasks: constraints.yml" "$main" | cut -d: -f1)"
-    packages_line="$(command grep -n "import_tasks: packages.yml" "$main" | cut -d: -f1)"
+    constraints_line="$(command grep -n "include_tasks: constraints.yml" "$main" | cut -d: -f1)"
+    packages_line="$(command grep -n "include_tasks: packages.yml" "$main" | cut -d: -f1)"
 
-    [ -n "$constraints_line" ] || { echo "constraints.yml is never imported" >&2; return 1; }
+    [ -n "$constraints_line" ] || { echo "constraints.yml is never included" >&2; return 1; }
     [ "$constraints_line" -lt "$packages_line" ] || {
         echo "constraints.yml ($constraints_line) must be imported before packages.yml ($packages_line)" >&2
         return 1
@@ -5848,4 +5835,90 @@ PY
     assert_success
     run grep -F -q "\"ansible-core==${version}\"" .github/workflows/scenarios-ubuntu2404.yml
     assert_success
+}
+
+@test "pipelining_applies_to_the_local_connection_the_playbook_uses" {
+    run awk '/^\[/ { section = $0 } /^pipelining *= *True/ { print section }' ansible.cfg
+    assert_output "[connection]"
+}
+
+@test "geo_lookups_give_up_quickly_when_the_service_does_not_answer" {
+    # 6 attempts of 30 seconds held an install for three minutes.
+    local role
+    for role in timezone telemetry; do
+        run python3 - "$role" <<'PY'
+import sys, yaml
+role = sys.argv[1]
+prefix = "ovos_timezone" if role == "timezone" else "ovos_telemetry_geoip"
+variables = yaml.safe_load(open(f"ansible/roles/ovos_{role}/vars/main.yml"))
+worst = (variables[f"{prefix}_retries"] + 1) * variables[f"{prefix}_timeout"] \
+    + variables[f"{prefix}_retries"] * variables[f"{prefix}_delay"]
+assert worst <= 15, worst
+tasks = open(f"ansible/roles/ovos_{role}/tasks/main.yml").read()
+assert f'timeout: "{{{{ {prefix}_timeout }}}}"' in tasks
+PY
+        assert_success
+    done
+}
+
+@test "tuning_include_carries_the_tag_of_every_role_it_brings_in" {
+    # A dynamic include that lacks a tag is not run under it, and its roles with it.
+    run python3 - <<'PY'
+import yaml
+base = "ansible/roles/ovos_installer/tasks"
+include = next(t for t in yaml.safe_load(open(f"{base}/main.yml")) if t["name"] == "Include tuning.yml")
+assert include["ansible.builtin.include_tasks"] == "tuning.yml", include
+inner = {tag for task in yaml.safe_load(open(f"{base}/tuning.yml")) for tag in task["tags"]}
+missing = (inner | {"uninstall"}) - set(include["tags"])
+assert not missing, missing
+PY
+    assert_success
+}
+
+
+@test "launchd_restarts_do_not_wait_five_seconds_for_each_service" {
+    local handlers="ansible/roles/ovos_services/handlers/main.yml"
+    run grep -c -F "state: \"{{ 'reloaded' if ovos_services_launchd_run_at_load | bool else 'restarted' }}\"" "$handlers"
+    assert_success
+    assert_output "2"
+    # Reloading only restarts a service because it starts on load.
+    run grep -q -x "ovos_services_launchd_run_at_load: true" ansible/roles/ovos_services/defaults/main.yml
+    assert_success
+}
+
+@test "bats_files_share_no_fixed_paths_so_they_can_run_in_parallel" {
+    # CI runs the test files side by side. A fixed path in /tmp that two of them
+    # write, or a tracked file one removes and restores, makes them fail at random.
+    run grep -nE '^[[:space:]]*(export )?[A-Z_]+(FILE|PATH|HOME|RELEASE)="?/tmp/[A-Za-z0-9._-]+"?$' tests/bats/*.bats
+    assert_failure
+
+    run grep -nE '^[[:space:]]*rm .*utils/detect_(sound|display)\.py' tests/bats/*.bats
+    assert_failure
+
+    # BATS_TMPDIR is /tmp itself, shared by every file; BATS_TEST_TMPDIR is not.
+    run bash -c "grep -nE '\\$\\{?BATS_TMPDIR' tests/bats/*.bats | grep -v mktemp"
+    assert_output ""
+
+    # A locale added to the checkout is seen by the tests that walk tui/locales.
+    run awk '/^@test/ { scratch = 0 } /scratch_checkout/ { scratch = 1 }
+             /mkdir -p "\$SCRATCH_LOCALE_DIR"/ && !scratch { print FNR }' tests/bats/tui_lists.bats
+    assert_output ""
+
+    run grep -F -q -- "--no-parallelize-within-files" .github/workflows/shell_testing.yml
+    assert_success
+    run grep -F -q -- "--no-parallelize-within-files" .github/workflows/macos_ci.yml
+    assert_success
+}
+
+@test "closing_a_pull_request_cancels_the_runs_of_every_pull_request_workflow" {
+    local workflow name
+    for workflow in .github/workflows/*.yml; do
+        grep -q '^  pull_request:' "$workflow" || continue
+        [ "$workflow" = ".github/workflows/cancel_on_close.yml" ] && continue
+        name="$(sed -n 's/^name: //p' "$workflow")"
+        run grep -F -x -- "          - ${name}" .github/workflows/cancel_on_close.yml
+        assert_success
+        run grep -F -q 'group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}' "$workflow"
+        assert_success
+    done
 }

@@ -13,6 +13,8 @@
         status_code: "{{ ovos_timezone_status_codes }}"
         return_content: true
         headers: "{{ ovos_timezone_headers }}"
+        # the default is 30 seconds, which the retries multiply
+        timeout: "{{ ovos_timezone_timeout }}"
       register: ovos_timezone_detected
       until: ovos_timezone_detected.status == ovos_timezone_expected_status
       retries: "{{ ovos_timezone_retries }}"

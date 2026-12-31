@@ -13,12 +13,12 @@ setup() {
     load ../../utils/scenario.sh
 
     # Set up test environment
-    export LOG_FILE="/tmp/ovos-installer-test.log"
-    export YQ_BINARY_PATH="/tmp/yq-test"
+    export LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer-test.log"
+    export YQ_BINARY_PATH="$BATS_TEST_TMPDIR/yq-test"
     export SCENARIO_NAME="scenario.yaml"
 
     # Create a test scenario file
-    export SCENARIO_PATH="/tmp/test-scenario.yaml"
+    export SCENARIO_PATH="$BATS_TEST_TMPDIR/test-scenario.yaml"
 
     # Clean up any existing test artifacts
     rm -f "$LOG_FILE" "$YQ_BINARY_PATH" "$SCENARIO_PATH"
@@ -112,7 +112,7 @@ teardown() {
         esac
     }
     function curl() {
-        printf '%s\n' "$*" > /tmp/ovos-curl-args
+        printf '%s\n' "$*" > "$BATS_TEST_TMPDIR/ovos-curl-args"
         touch "$YQ_BINARY_PATH"
         return 0
     }
@@ -122,11 +122,11 @@ teardown() {
     assert_success
     assert [ -x "$YQ_BINARY_PATH" ]
 
-    run cat /tmp/ovos-curl-args
+    run cat "$BATS_TEST_TMPDIR/ovos-curl-args"
     assert_success
     assert_output --partial "yq_linux_arm"
 
-    rm -f /tmp/ovos-curl-args
+    rm -f "$BATS_TEST_TMPDIR/ovos-curl-args"
     unset -f uname curl
     unset ARCH
 }
@@ -149,7 +149,7 @@ teardown() {
 }
 
 @test "detect_scenario_with_valid_scenario" {
-    export RUN_AS_HOME="/tmp/test-home"
+    export RUN_AS_HOME="$BATS_TEST_TMPDIR/test-home"
     mkdir -p "$RUN_AS_HOME/.config/ovos-installer"
 
     # Create a valid scenario file
@@ -193,7 +193,7 @@ EOF
 }
 
 @test "detect_scenario_with_invalid_scenario" {
-    export RUN_AS_HOME="/tmp/test-home-invalid"
+    export RUN_AS_HOME="$BATS_TEST_TMPDIR/test-home-invalid"
     mkdir -p "$RUN_AS_HOME/.config/ovos-installer"
 
     # Create an invalid scenario file
@@ -272,7 +272,7 @@ EOF
 
 @test "wsl2_requirements_wsl2_with_systemd" {
     export KERNEL="microsoft"
-    export WSL_FILE="/tmp/wsl-test.conf"
+    export WSL_FILE="$BATS_TEST_TMPDIR/wsl-test.conf"
 
     # Create WSL config with systemd enabled
     echo -e "[boot]\nsystemd=true" > "$WSL_FILE"
@@ -286,7 +286,7 @@ EOF
 
 @test "wsl2_requirements_wsl2_without_systemd" {
     export KERNEL="microsoft"
-    export WSL_FILE="/tmp/wsl-test.conf"
+    export WSL_FILE="$BATS_TEST_TMPDIR/wsl-test.conf"
 
     # Create WSL config without systemd
     echo -e "[boot]\ncommandline=quiet" > "$WSL_FILE"
@@ -328,7 +328,7 @@ EOF
     # load() ran constants.sh inside setup(), where declare made the
     # allow-lists local; re-declare them here so in_array can see them
     source "$BATS_TEST_DIRNAME"/../../utils/constants.sh
-    export SCENARIO_PATH="/tmp/test-scenario-gui.yaml"
+    export SCENARIO_PATH="$BATS_TEST_TMPDIR/test-scenario-gui.yaml"
     cat <<EOF >"$SCENARIO_PATH"
 uninstall: false
 method: containers
@@ -368,7 +368,7 @@ EOF
     # load() ran constants.sh inside setup(), where declare made the
     # allow-lists local; re-declare them here so in_array can see them
     source "$BATS_TEST_DIRNAME"/../../utils/constants.sh
-    export SCENARIO_PATH="/tmp/test-scenario-gui-on.yaml"
+    export SCENARIO_PATH="$BATS_TEST_TMPDIR/test-scenario-gui-on.yaml"
     echo "placeholder" >"$SCENARIO_PATH"
     cat <<'EOF' >"$YQ_BINARY_PATH"
 #!/usr/bin/env bash
@@ -398,7 +398,7 @@ EOF
     # load() ran constants.sh inside setup(), where declare made the
     # allow-lists local; re-declare them here so in_array can see them
     source "$BATS_TEST_DIRNAME"/../../utils/constants.sh
-    export SCENARIO_PATH="/tmp/test-scenario-channel.yaml"
+    export SCENARIO_PATH="$BATS_TEST_TMPDIR/test-scenario-channel.yaml"
     echo "placeholder" >"$SCENARIO_PATH"
     cat <<'EOF' >"$YQ_BINARY_PATH"
 #!/usr/bin/env bash
@@ -429,7 +429,7 @@ EOF
     # load() ran constants.sh inside setup(), where declare made the
     # allow-lists local; re-declare them here so in_array can see them
     source "$BATS_TEST_DIRNAME"/../../utils/constants.sh
-    export SCENARIO_PATH="/tmp/test-scenario-uninstall.yaml"
+    export SCENARIO_PATH="$BATS_TEST_TMPDIR/test-scenario-uninstall.yaml"
     echo "placeholder" >"$SCENARIO_PATH"
 
     local value

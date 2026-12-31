@@ -1,37 +1,43 @@
 ---
+# Task files that a whole kind of machine never runs are included, not imported: a
+# false condition then skips one include, not every task in the file.
 - name: Include assert.yml
   ansible.builtin.import_tasks: assert.yml
   tags:
     - always
 
 - name: Include constraints.yml
-  ansible.builtin.import_tasks: constraints.yml
+  ansible.builtin.include_tasks: constraints.yml
   when: not (ovos_virtualenv_is_cleaning | bool)
 
 - name: Include packages.yml
-  ansible.builtin.import_tasks: packages.yml
+  ansible.builtin.include_tasks: packages.yml
   when: not (ovos_virtualenv_is_cleaning | bool)
 
 - name: Include gui.yml
-  ansible.builtin.import_tasks: gui.yml
+  ansible.builtin.include_tasks: gui.yml
   when:
     - not (ovos_virtualenv_is_cleaning | bool)
     - ovos_installer_feature_gui | bool
     - ovos_virtualenv_is_desktop_profile | bool
 
 - name: Include venv.yml
-  ansible.builtin.import_tasks: venv.yml
+  ansible.builtin.include_tasks: venv.yml
   when: not (ovos_virtualenv_is_cleaning | bool)
 
 - name: Include bus.yml
-  ansible.builtin.import_tasks: bus.yml
+  ansible.builtin.include_tasks: bus.yml
   when:
     - ansible_facts.system in ['Linux', 'Darwin']
     - ovos_installer_profile != 'satellite'
     - not (ovos_virtualenv_is_cleaning | bool)
 
 - name: Include uninstall tasks
-  ansible.builtin.import_tasks: uninstall.yml
+  ansible.builtin.include_tasks:
+    file: uninstall.yml
+    apply:
+      tags:
+        - uninstall
   when: ovos_virtualenv_is_cleaning | bool
   tags:
     - uninstall
