@@ -1,6 +1,19 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make CI faster and cheaper.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Shorten the macOS queue.
 
 # Maintenance report
+
+## 2026-12-31 — Fewer macOS jobs
+
+- A push to `main` runs the same four macOS jobs as a pull request. The whole grid runs nightly.
+- A pull request uninstalls in one of its three scenarios instead of all of them.
+- Draft pull requests take no macOS runner.
+- Verification: [`ci_macos.bats`](tests/bats/ci_macos.bats) and the CI of the pull request.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** measured queue and run times of recent CI jobs, changed the workflow.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
 
 ## 2026-12-31 — Faster, cheaper CI
 

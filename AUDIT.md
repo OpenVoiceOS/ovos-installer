@@ -1,6 +1,11 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make CI faster and cheaper.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Shorten the macOS queue.
 
 # Audit
+
+## 2026-12-31 — macOS queue
+
+- **Open:** macOS 15 BATS, the alpha and macOS 15 uninstalls and three scenarios are only covered
+  nightly, so a break there shows up after the merge.
 
 ## 2026-12-31 — CI duration
 
