@@ -7,7 +7,7 @@ function setup() {
 }
 
 @test "function_bash_runtime_major_version_returns_detected_major" {
-    local fake_dir="${BATS_TMPDIR}/bash-major"
+    local fake_dir="${BATS_TEST_TMPDIR}/bash-major"
     local fake_bash="${fake_dir}/bash"
     mkdir -p "$fake_dir"
     cat <<'EOF' >"$fake_bash"
@@ -24,7 +24,7 @@ EOF
 }
 
 @test "function_resolve_bash_runtime_uses_path_candidate_on_linux" {
-    local fake_dir="${BATS_TMPDIR}/linux-bash"
+    local fake_dir="${BATS_TEST_TMPDIR}/linux-bash"
     local fake_bash="${fake_dir}/bash"
     mkdir -p "$fake_dir"
     cat <<'EOF' >"$fake_bash"
@@ -48,7 +48,7 @@ EOF
 }
 
 @test "function_resolve_bash_runtime_fails_when_version_is_too_old" {
-    local fake_dir="${BATS_TMPDIR}/old-bash"
+    local fake_dir="${BATS_TEST_TMPDIR}/old-bash"
     local fake_bash="${fake_dir}/bash"
     mkdir -p "$fake_dir"
     cat <<'EOF' >"$fake_bash"
@@ -72,7 +72,7 @@ EOF
 }
 
 @test "function_resolve_bash_runtime_prefers_macos_candidates_over_path" {
-    local fake_dir="${BATS_TMPDIR}/darwin-bash"
+    local fake_dir="${BATS_TEST_TMPDIR}/darwin-bash"
     local path_bash="${fake_dir}/path/bash"
     local brew_first="${fake_dir}/brew-first/bash"
     local brew_second="${fake_dir}/brew-second/bash"

@@ -5,7 +5,7 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-assert/load"
     load ../../utils/constants.sh
     load ../../utils/common.sh
-    LOG_FILE=/tmp/ovos-installer.log
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer.log"
     RUN_AS="testuser"
     RASPBERRYPI_MODEL="N/A"
 }
@@ -31,8 +31,8 @@ function mock_curl_touch_output() {
 
 # Test avrdude setup function
 @test "function_setup_avrdude_file_creation" {
-    AVRDUDE_BINARY_PATH=/tmp/test_avrdude
-    AVRDUDE_CONFIG_PATH=/tmp/test_avrdude.conf
+    AVRDUDE_BINARY_PATH="$BATS_TEST_TMPDIR/test_avrdude"
+    AVRDUDE_CONFIG_PATH="$BATS_TEST_TMPDIR/test_avrdude.conf"
     RUN_AS_HOME="$(mktemp -d /tmp/ovos-installer-bats.XXXXXX)"
 
     function detect_libgpiod_abi() {
@@ -62,8 +62,8 @@ function mock_curl_touch_output() {
 }
 
 @test "function_setup_avrdude_existing_file_removal" {
-    AVRDUDE_BINARY_PATH=/tmp/test_avrdude
-    AVRDUDE_CONFIG_PATH=/tmp/test_avrdude.conf
+    AVRDUDE_BINARY_PATH="$BATS_TEST_TMPDIR/test_avrdude"
+    AVRDUDE_CONFIG_PATH="$BATS_TEST_TMPDIR/test_avrdude.conf"
     RUN_AS_HOME="$(mktemp -d /tmp/ovos-installer-bats.XXXXXX)"
 
     # Create existing file
@@ -94,8 +94,8 @@ function mock_curl_touch_output() {
 }
 
 @test "function_detect_mark1_device_skips_unusable_avrdude" {
-    AVRDUDE_BINARY_PATH=/tmp/test_avrdude
-    AVRDUDE_CONFIG_PATH=/tmp/test_avrdude.conf
+    AVRDUDE_BINARY_PATH="$BATS_TEST_TMPDIR/test_avrdude"
+    AVRDUDE_CONFIG_PATH="$BATS_TEST_TMPDIR/test_avrdude.conf"
     RUN_AS_HOME="$(mktemp -d /tmp/ovos-installer-bats.XXXXXX)"
     DETECTED_DEVICES=()
     : >"$LOG_FILE"
@@ -197,8 +197,8 @@ EOF
 }
 
 @test "function_setup_avrdude_fails_without_supported_artifact" {
-    AVRDUDE_BINARY_PATH=/tmp/test_avrdude
-    AVRDUDE_CONFIG_PATH=/tmp/test_avrdude.conf
+    AVRDUDE_BINARY_PATH="$BATS_TEST_TMPDIR/test_avrdude"
+    AVRDUDE_CONFIG_PATH="$BATS_TEST_TMPDIR/test_avrdude.conf"
     RUN_AS_HOME="$(mktemp -d /tmp/ovos-installer-bats.XXXXXX)"
     : >"$LOG_FILE"
 
@@ -221,8 +221,8 @@ EOF
 }
 
 @test "function_setup_avrdude_uses_selected_bundle_without_legacy_fallback" {
-    AVRDUDE_BINARY_PATH=/tmp/test_avrdude
-    AVRDUDE_CONFIG_PATH=/tmp/test_avrdude.conf
+    AVRDUDE_BINARY_PATH="$BATS_TEST_TMPDIR/test_avrdude"
+    AVRDUDE_CONFIG_PATH="$BATS_TEST_TMPDIR/test_avrdude.conf"
     RUN_AS_HOME="$(mktemp -d /tmp/ovos-installer-bats.XXXXXX)"
     : >"$LOG_FILE"
 

@@ -5,8 +5,8 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-assert/load"
     load ../../utils/constants.sh
     load ../../utils/common.sh
-    LOG_FILE=/tmp/ovos-installer.log
-    OS_RELEASE=/tmp/os-release
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer.log"
+    OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
     # Stub package managers to avoid real system calls
     function apt_ensure() { return 0; }
     function dnf() { return 0; }

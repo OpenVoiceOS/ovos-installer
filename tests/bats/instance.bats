@@ -5,7 +5,7 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-assert/load"
     load ../../utils/constants.sh
     load ../../utils/common.sh
-    LOG_FILE=/tmp/ovos-installer.log
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer.log"
     RUN_AS_HOME="/home/testuser"
 }
 
@@ -35,7 +35,7 @@ function setup() {
 @test "function_detect_existing_instance_ignores_unrelated_ovos_containers" {
     # Standalone ovos-tts-server / ovos-stt-server containers are not an
     # instance the installer deployed, see issue #561.
-    RUN_AS_HOME="$BATS_TMPDIR/testuser4"
+    RUN_AS_HOME="$BATS_TEST_TMPDIR/testuser4"
     function uname() {
         if [[ "$1" == "-s" ]]; then
             echo "Linux"
@@ -61,7 +61,7 @@ function setup() {
 }
 
 @test "function_detect_existing_instance_detects_hivemind_compose_project" {
-    RUN_AS_HOME="$BATS_TMPDIR/testuser4"
+    RUN_AS_HOME="$BATS_TEST_TMPDIR/testuser4"
     function uname() {
         if [[ "$1" == "-s" ]]; then
             echo "Linux"
@@ -85,7 +85,7 @@ function setup() {
 
 @test "function_detect_existing_instance_detects_unlabelled_legacy_names" {
     # Started outside compose, so no project label to match on.
-    RUN_AS_HOME="$BATS_TMPDIR/testuser4"
+    RUN_AS_HOME="$BATS_TEST_TMPDIR/testuser4"
     function uname() {
         if [[ "$1" == "-s" ]]; then
             echo "Linux"
@@ -168,7 +168,7 @@ function setup() {
 }
 
 @test "function_detect_existing_instance_venv_exists" {
-    RUN_AS_HOME="$BATS_TMPDIR/testuser"
+    RUN_AS_HOME="$BATS_TEST_TMPDIR/testuser"
     run mkdir -p "$RUN_AS_HOME/.venvs/ovos/bin"
     run touch "$RUN_AS_HOME/.venvs/ovos/pyvenv.cfg"
     run touch "$RUN_AS_HOME/.venvs/ovos/bin/ovos-core"
@@ -186,7 +186,7 @@ function setup() {
 }
 
 @test "function_detect_existing_instance_venv_non_exists" {
-    RUN_AS_HOME="$BATS_TMPDIR/testuser2"
+    RUN_AS_HOME="$BATS_TEST_TMPDIR/testuser2"
     function docker() {
         return 0
     }
@@ -235,7 +235,7 @@ function teardown() {
 }
 
 @test "function_detect_existing_instance_reports_unreachable_container_runtime" {
-    RUN_AS_HOME="$BATS_TMPDIR/testuser3"
+    RUN_AS_HOME="$BATS_TEST_TMPDIR/testuser3"
     function uname() {
         if [[ "$1" == "-s" ]]; then
             echo "Linux"
@@ -261,7 +261,7 @@ function teardown() {
 }
 
 @test "function_detect_existing_instance_warns_when_container_runtime_is_unreachable" {
-    RUN_AS_HOME="$BATS_TMPDIR/testuser3"
+    RUN_AS_HOME="$BATS_TEST_TMPDIR/testuser3"
     function uname() {
         if [[ "$1" == "-s" ]]; then
             echo "Linux"
@@ -287,7 +287,7 @@ function teardown() {
 }
 
 @test "function_detect_existing_instance_does_not_warn_when_runtimes_answer" {
-    RUN_AS_HOME="$BATS_TMPDIR/testuser3"
+    RUN_AS_HOME="$BATS_TEST_TMPDIR/testuser3"
     function uname() {
         if [[ "$1" == "-s" ]]; then
             echo "Linux"

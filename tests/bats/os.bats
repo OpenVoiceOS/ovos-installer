@@ -5,9 +5,9 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-assert/load"
     load ../../utils/constants.sh
     load ../../utils/common.sh
-    LOG_FILE="$BATS_TMPDIR/ovos-installer.log"
-    OS_RELEASE="$BATS_TMPDIR/os-release"
-    WSL_FILE="$BATS_TMPDIR/wsl.conf"
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer.log"
+    OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+    WSL_FILE="$BATS_TEST_TMPDIR/wsl.conf"
     cat <<EOF >"$OS_RELEASE"
 VERSION="39 (Workstation Edition)"
 VERSION_ID="39"
@@ -76,7 +76,7 @@ EOF
 }
 
 @test "function_get_os_information_no_os_release" {
-    OS_RELEASE="$BATS_TMPDIR/no-os-release"
+    OS_RELEASE="$BATS_TEST_TMPDIR/no-os-release"
     function uname() {
         case "$1" in
         -m) echo "x86_64" ;;
@@ -95,7 +95,7 @@ EOF
 }
 
 @test "function_get_os_information_macos" {
-    OS_RELEASE="$BATS_TMPDIR/no-os-release"
+    OS_RELEASE="$BATS_TEST_TMPDIR/no-os-release"
     function uname() {
         case "$1" in
         -m) echo "arm64" ;;
