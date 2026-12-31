@@ -1,6 +1,22 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make CI faster and cheaper.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Run only the platforms a change can affect.
 
 # Maintenance report
+
+## 2026-12-31 — Choosing the platforms a pull request runs on
+
+- [`platform_changes.sh`](.github/scripts/platform_changes.sh) skipped nothing on any of the last
+  63 pull requests: the reports and tests that nearly every one updates counted as affecting both
+  platforms. Markdown, tests, `tui/` and unrelated workflows no longer start an install.
+- On macOS the BATS suite and the install scenarios are decided apart: a test or interface change
+  runs BATS alone.
+- Verification: [`platform_changes.bats`](tests/bats/platform_changes.bats) and the CI of the pull
+  request.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** ran the old rules over recent pull requests, rewrote the script and its tests.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
 
 ## 2026-12-31 — Faster, cheaper CI
 

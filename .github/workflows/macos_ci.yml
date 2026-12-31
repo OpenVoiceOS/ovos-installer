@@ -39,6 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.platform.outputs.run }}
+      bats: ${{ steps.platform.outputs.bats }}
       scenarios: ${{ steps.matrix.outputs.scenarios }}
       bats_runners: ${{ steps.matrix.outputs.bats_runners }}
     steps:
@@ -48,7 +49,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Decide whether macOS jobs are needed
+      - name: Decide which macOS jobs are needed
         id: platform
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -86,7 +87,7 @@ jobs:
 
   macos-bats:
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: needs.changes.outputs.bats == 'true'
     strategy:
       fail-fast: false
       matrix:

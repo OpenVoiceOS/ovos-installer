@@ -1,6 +1,13 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make CI faster and cheaper.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Run only the platforms a change can affect.
 
 # Audit
+
+## 2026-12-31 — Platform detection
+
+- **Fixed:** macOS and Linux installs ran on every pull request.
+- **Open:** the platform-only lists are kept by hand. A file that is not listed runs both, so a
+  missing entry costs runners, not coverage. Skipping `tui/` holds while every install job runs from
+  a scenario file.
 
 ## 2026-12-31 — CI duration
 
