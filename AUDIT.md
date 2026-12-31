@@ -1,6 +1,17 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-17 - Motive: Serve the README telemetry badges from the repository.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Install ansible-core only.
 
 # Audit
+
+## 2026-12-31 — Ansible packaging
+
+- **Fixed:** every install downloaded and unpacked the collections of the full `ansible`
+  package without using them.
+- **Open:** CI lint and syntax checks still install the latest `ansible` package
+  ([`install_ansible_requirements.sh`](.github/scripts/install_ansible_requirements.sh)), so only
+  the new test catches a collection missing from `requirements.yml` there.
+- **Open:** four tests of [`containers_runtime.bats`](tests/bats/containers_runtime.bats) expect
+  the output format of a newer ansible-core and fail when run with the shipped 2.17, although
+  the role behaves as intended.
 
 ## 2026-12-17 — README badges
 
@@ -70,7 +81,7 @@ Last Edit: Claude (Sonnet 5.5) - 2026-12-17 - Motive: Serve the README telemetry
 
 ## 2026-12-16 — community.general held back
 
-- **Open:** the installer ships Ansible 10.7 (ansible-core 2.17), which keeps
+- **Open:** the installer ships ansible-core 2.17, which keeps
   community.general on 12.x ([`utils/common.sh`](utils/common.sh) `install_ansible`,
   [`renovate.json`](renovate.json)).
 

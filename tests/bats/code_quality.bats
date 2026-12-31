@@ -5803,9 +5803,9 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
 }
 
 @test "community_general_is_held_at_12_until_ansible_is_upgraded" {
-    # Newer majors need a newer ansible-core than ANSIBLE_VERSION in utils/common.sh
+    # Newer majors need a newer ansible-core than ANSIBLE_CORE_VERSION in utils/common.sh
     # installs, and Ansible only warns about that, so nothing else in CI would fail.
-    # Drop this test and the Renovate rule together with the move to Ansible 12.
+    # Drop this test and the Renovate rule together with the move to ansible-core 2.19.
     local version
     version="$(awk '/name: community.general/ { getline; print $2; exit }' ansible/requirements.yml)"
     [[ "$version" == 12.* ]]
@@ -5815,5 +5815,37 @@ import json
 rules = json.load(open("renovate.json")).get("packageRules", [])
 assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowedVersions") == "<13" for r in rules)
 '
+    assert_success
+}
+
+@test "every_collection_the_playbook_names_is_in_its_requirements" {
+    # The installer ships ansible-core alone, so an undeclared collection is missing.
+    run python3 - <<'PY'
+import pathlib, re
+declared = set(re.findall(r"- name: (\S+)", pathlib.Path("ansible/requirements.yml").read_text()))
+declared.add("ansible.builtin")
+module = re.compile(r"^\s*(?:- )?([a-z_]+\.[a-z_]+)\.[a-z0-9_]+:(?:\s|$)", re.M)
+plugin = re.compile(r"(?:lookup|query)\(\s*['\"]([a-z_]+\.[a-z_]+)\.|\|[ \t]*([a-z_]+\.[a-z_]+)\.[a-z0-9_]+")
+for path in pathlib.Path("ansible").rglob("*"):
+    if path.suffix not in (".yml", ".j2"):
+        continue
+    text = path.read_text()
+    used = set(module.findall(text)) if path.parent.name in ("tasks", "handlers") else set()
+    used |= {name for pair in plugin.findall(text) for name in pair if name}
+    for name in sorted(used - declared):
+        print(f"{path}: {name}")
+PY
+    assert_success
+    assert_output ""
+}
+
+@test "ci_replays_the_ansible_core_the_installer_ships" {
+    local version
+    version="$(awk -F'"' '/^[[:space:]]*ANSIBLE_CORE_VERSION="/ { print $2; exit }' utils/common.sh)"
+    [ -n "$version" ]
+
+    run grep -F -q "OVOS_CI_ANSIBLE_CORE_VERSION: ${version}" .github/workflows/scenarios-archlinux.yml
+    assert_success
+    run grep -F -q "\"ansible-core==${version}\"" .github/workflows/scenarios-ubuntu2404.yml
     assert_success
 }

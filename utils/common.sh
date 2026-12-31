@@ -1481,9 +1481,11 @@ function required_collections_present() {
 # Install Ansible into the new Python virtual environment and install the
 # collections required by the playbook. Collections are installed into a
 # repository-local path to avoid sudo/HOME collection discovery mismatches.
+# Only ansible-core is installed: the "ansible" package adds about 230 MB of
+# collections, and the playbook uses those of ansible/requirements.yml.
 function install_ansible() {
     printf '%s' "${STATUS_MARK} Installing Ansible requirements in Python virtualenv... "
-    ANSIBLE_VERSION="10.7.0"
+    ANSIBLE_CORE_VERSION="2.17.14"
     local collections_path
     local requirements_file
     local collections_stamp
@@ -1498,9 +1500,9 @@ function install_ansible() {
     requirements_file="${PWD}/ansible/requirements.yml"
     collections_stamp="${collections_path}/.requirements.checksum"
     mkdir -p "$collections_path" &>>"$LOG_FILE"
-    [ "$(ver "$PYTHON")" -lt "$(ver 3.10)" ] && ANSIBLE_VERSION="8.7.0"
+    [ "$(ver "$PYTHON")" -lt "$(ver 3.10)" ] && ANSIBLE_CORE_VERSION="2.15.13"
     ansible_packages=(
-        "ansible==${ANSIBLE_VERSION}"
+        "ansible-core==${ANSIBLE_CORE_VERSION}"
         "docker==7.1.0"
         "requests==2.32.5"
     )
