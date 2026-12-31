@@ -5808,8 +5808,9 @@ assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowe
 @test "every_collection_the_playbook_names_is_in_its_requirements" {
     # The installer ships ansible-core alone, so an undeclared collection is missing.
     run python3 - <<'PY'
-import pathlib, re
-declared = set(re.findall(r"- name: (\S+)", pathlib.Path("ansible/requirements.yml").read_text()))
+import pathlib, re, yaml
+requirements = yaml.safe_load(pathlib.Path("ansible/requirements.yml").read_text())
+declared = {collection["name"] for collection in requirements["collections"]}
 declared.add("ansible.builtin")
 module = re.compile(r"^\s*(?:- )?([a-z_]+\.[a-z_]+)\.[a-z0-9_]+:(?:\s|$)", re.M)
 plugin = re.compile(r"(?:lookup|query)\(\s*['\"]([a-z_]+\.[a-z_]+)\.|\|[ \t]*([a-z_]+\.[a-z_]+)\.[a-z0-9_]+")
