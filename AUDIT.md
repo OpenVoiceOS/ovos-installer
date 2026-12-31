@@ -4,9 +4,8 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Combine the approved pull 
 
 ## 2026-12-31 — Combined pull requests
 
-- **Open:** the PHAL admin unit still reloads with `HUP`, which ends the service instead
+- **Fixed:** the PHAL admin unit still reloaded with `HUP`, which ends the service
   ([`ovos-phal-admin.service.j2`](ansible/roles/ovos_services/templates/virtualenv/ovos-phal-admin.service.j2)).
-  #714 left it out while #710 was changing that file.
 
 ## 2026-12-31 — macOS queue
 

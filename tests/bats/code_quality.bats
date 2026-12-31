@@ -5945,7 +5945,7 @@ PY
     # No service handles SIGHUP, so it ends the process, and systemd counts that
     # as a clean exit that Restart=on-failure leaves alone.
     local units="ansible/roles/ovos_services/templates/virtualenv"
-    run bash -c "grep -l '^ExecReload[[:space:]]*=.*HUP' $units/*.service.j2 | grep -v ovos-phal-admin"
+    run bash -c "grep -l '^ExecReload[[:space:]]*=.*HUP' $units/*.service.j2"
     assert_output ""
 }
 

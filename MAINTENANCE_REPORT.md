@@ -4,12 +4,14 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Combine the approved pull 
 
 ## 2026-12-31 — Ten pull requests combined
 
-- #710, #712, #713, #714, #715, #719, #720, #721, #722 and #726 are merged together, so that their
-  conflicts are resolved once and CI runs once.
+- #710, #712, #713, #714, #715, #719, #720, #721, #722, #726 and #727 are merged together, so
+  that their conflicts are resolved once and CI runs once.
+- With #710 in, the PHAL admin unit loses the same `ExecReload=... HUP` line that #714 removed
+  from the other services.
 - The Ubuntu replay step installs `ansible-core` (#720) and `uv` (#710) together
   ([`scenarios-ubuntu2404.yml`](.github/workflows/scenarios-ubuntu2404.yml)). The reports and the
   BATS files keep both sides.
-- Verification: all 929 BATS tests, the Python tests in `scripts/`, `actionlint` and `shellcheck`.
+- Verification: the whole BATS suite, the Python tests in `scripts/`, `actionlint` and `shellcheck`.
 
 ### Transparency Report
 
