@@ -1,6 +1,20 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Check the satellite's HiveMind sign-in.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Keep ansible-core patch releases coming.
 
 # Maintenance report
+
+## 2026-12-31 — Renovate and ansible-core patches
+
+- Renovate proposes only the newest release of a major, and minor updates of ansible-core are off,
+  so a newer minor hid the patch releases of the pinned series. `separateMinorPatch` looks them up
+  on their own ([`renovate.json`](renovate.json)).
+- Verification: the rule is pinned in [`code_quality.bats`](tests/bats/code_quality.bats). **Not
+  verified:** a Renovate run with the change.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** acted on a CodeRabbit review note on #730.
+- **Oversight:** requested by the maintainer.
 
 ## 2026-12-31 — Satellite sign-in check
 
