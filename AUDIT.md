@@ -31,6 +31,15 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Shorten the macOS queue.
 - **Open:** pipelining with `become` needs a sudo without `requiretty`. None of the supported
   distributions sets it by default; a host that does would fail at the first task.
 
+## 2026-12-31 — Language screen
+
+- **Fixed:** Danish and Polish translations could not be selected
+  ([`language.sh`](tui/language.sh)).
+- **Fixed:** the update screen had no text in Basque or Portuguese
+  ([`update.sh`](tui/update.sh)).
+- **Open:** the Basque, Portuguese and Polish update screens are machine translated
+  (`translations/*/strings.json`).
+
 ## 2026-12-31 — CI duration
 
 - **Fixed:** test files wrote the same `/tmp` files and removed `utils/detect_sound.py`, so the

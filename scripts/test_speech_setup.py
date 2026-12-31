@@ -212,7 +212,8 @@ class SpeechSetupTest(unittest.TestCase):
 
     def test_2x_finds_a_language_by_its_primary_subtag(self):
         self.recommends({"offline_male/da-dk.conf": tts("OpenVoiceOS/phoonnx_da-DK_miro_espeak")})
-        self.assertEqual(self.setup("da", kinds="tts")["tts"][TTS]["voice"], "OpenVoiceOS/phoonnx_da-DK_miro_espeak")
+        for tag in ("da", "da-dk"):
+            self.assertEqual(self.setup(tag, kinds="tts")["tts"][TTS]["voice"], "OpenVoiceOS/phoonnx_da-DK_miro_espeak")
 
     def test_3x_asks_ovos_config_for_the_closest_tag(self):
         self.recommends({"offline_stt/kab.conf": stt("OpenVoiceOS/nvidia-kab-conformer")}, find_by_distance=True)
