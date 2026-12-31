@@ -5856,3 +5856,13 @@ PY
     assert_success
 }
 
+
+@test "launchd_restarts_do_not_wait_five_seconds_for_each_service" {
+    local handlers="ansible/roles/ovos_services/handlers/main.yml"
+    run grep -c -F "state: \"{{ 'reloaded' if ovos_services_launchd_run_at_load | bool else 'restarted' }}\"" "$handlers"
+    assert_success
+    assert_output "2"
+    # Reloading only restarts a service because it starts on load.
+    run grep -q -x "ovos_services_launchd_run_at_load: true" ansible/roles/ovos_services/defaults/main.yml
+    assert_success
+}

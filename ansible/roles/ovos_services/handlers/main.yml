@@ -31,6 +31,8 @@
     - ovos_services_manager == 'systemd'
     - (ovos_installer_systemd_scope | default('user')) == 'system'
 
+# Reloading restarts a service that starts on load. "restarted" reloads too, then
+# starts it again and sleeps 5 seconds for each service.
 - name: Restart OVOS services (launchd user)
   listen: Restart OVOS services
   vars:
@@ -41,7 +43,7 @@
     name: "{{ item.label }}"
     plist: "{{ ovos_services_launchd_plist_name }}"
     enabled: true
-    state: restarted
+    state: "{{ 'reloaded' if ovos_services_launchd_run_at_load | bool else 'restarted' }}"
   environment: "{{ ovos_services_launchd_user_module_environment }}"
   failed_when: false
   loop: "{{ ovos_services_launchd_unit_definitions }}"
@@ -62,7 +64,7 @@
     name: "{{ item.label }}"
     plist: "{{ ovos_services_launchd_plist_name }}"
     enabled: true
-    state: restarted
+    state: "{{ 'reloaded' if ovos_services_launchd_run_at_load | bool else 'restarted' }}"
   failed_when: false
   loop: "{{ ovos_services_launchd_unit_definitions }}"
   loop_control:

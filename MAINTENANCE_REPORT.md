@@ -12,6 +12,8 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make the playbook faster.
 - The task files of the Mark II, containers, virtualenv and tuning roles are included, not imported,
   so a machine that does not need them skips one include instead of every task. Variables and
   handlers of the first three roles stay in scope as before.
+- On macOS the restart handlers reload each service instead of using `restarted`, which reloads,
+  starts again and sleeps 5 seconds per service (22 seconds of a CI server install).
 - Verification: `ansible-lint`, the role and workflow tests, and the CI installs of the pull request.
   **Not measured:** a Raspberry Pi.
 
