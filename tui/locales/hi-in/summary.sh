@@ -9,6 +9,7 @@ CONTENT="
     - Home Assistant: ${HOMEASSISTANT_SUMMARY_STATE:-}
     - LLM:            ${LLM_SUMMARY_STATE:-}
     - आवाज़:          ${SPEECH_SUMMARY_STATE:-}
+    - वेक वर्ड:       ${WAKE_WORD_SUMMARY_STATE:-}
     - ट्यूनिंग:       ${TUNING_SUMMARY_STATE:-}
 
 ओपन वॉयस ओएस (Open Voice OS) इंस्टॉलेशन प्रक्रिया के दौरान चुने गए विकल्पों पर हमारे सिस्टम (System) को आपकी विशिष्ट आवश्यकताओं और प्राथमिकताओं के अनुरूप बनाने के लिए सावधानीपूर्वक विचार किया गया है।

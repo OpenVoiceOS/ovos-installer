@@ -77,3 +77,9 @@ installation. Real-device timing remains a separate validation step.
 ## Why did the report permission test fail on macOS?
 
 The test fixture used Linux-specific `stat -c` flags. The production upload file still uses mode 0600. [The corrected fixture](tests/bats/error_report.bats) uses Python to read permissions and also verifies that a mode 0644 fixture is recognized.
+
+## How do I change the wake word?
+
+Run the installer again and pick one on the wake word screen: Hey Mycroft (the default), Hey Scout,
+Hey Kit or Sheila. In a scenario file the setting is `wake_word`, and `WAKE_WORD` works as an
+environment variable. The `server` profile has no microphone, so it is not asked.

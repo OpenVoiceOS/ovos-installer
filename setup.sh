@@ -159,6 +159,7 @@ fi
 
 normalize_feature_gui_support
 normalize_speech_engine
+normalize_wake_word
 # An uninstall installs no package, so it is never held back.
 [ "${ansible_cleaning}" == "true" ] || require_python_with_onnxruntime
 
@@ -305,6 +306,7 @@ ansible_command=(
   -e "ovos_installer_cpu_is_capable=${CPU_IS_CAPABLE}" \
   -e "ovos_installer_local_speech_capable=${LOCAL_SPEECH_CAPABLE:-false}" \
   -e "ovos_installer_speech_engine=${SPEECH_ENGINE:-public}" \
+  -e "ovos_installer_wake_word=${WAKE_WORD}" \
   -e "ovos_installer_cleaning=${ansible_cleaning}" \
   -e "ovos_installer_display_server=${DISPLAY_SERVER}" \
   -e "ovos_installer_telemetry=${SHARE_TELEMETRY}" \

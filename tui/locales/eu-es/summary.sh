@@ -10,6 +10,7 @@ Ia amaitu duzu, hona hemen Open Voice OS instalatzeko egin dituzun aukeren labur
     - Home Assistant:         ${HOMEASSISTANT_SUMMARY_STATE:-}
     - LLM:                    ${LLM_SUMMARY_STATE:-}
     - Ahotsa:                 ${SPEECH_SUMMARY_STATE:-}
+    - Esnatze-hitza:          ${WAKE_WORD_SUMMARY_STATE:-}
     - Afinazioa:              ${TUNING_SUMMARY_STATE:-}
 
 Open Voice OS instalazio-prozesuan egindako aukerak arretaz aztertu dira gure sistema zure behar eta lehentasun berezietara egokitzeko.

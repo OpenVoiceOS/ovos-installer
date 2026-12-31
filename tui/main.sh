@@ -81,6 +81,10 @@ while [ "$tui_step_index" -lt "${#TUI_FLOW[@]}" ]; do
         # shellcheck source=tui/satellite/main.sh
         source tui/satellite/main.sh
         ;;
+    wake_word)
+        # shellcheck source=tui/wake_word.sh
+        source tui/wake_word.sh
+        ;;
     speech)
         # shellcheck source=tui/speech.sh
         source tui/speech.sh

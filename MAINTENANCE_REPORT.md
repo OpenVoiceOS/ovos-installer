@@ -1,6 +1,27 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Stop early on Python 3.15 and bump pins.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Let users choose the wake word.
 
 # Maintenance report
+
+## 2026-12-31 — Wake word choice
+
+- A wake word screen, a `wake_word` scenario setting and a `WAKE_WORD` variable (#724), with a line
+  on the summary screen. Hey Mycroft stays the default and leaves the configuration as before.
+- The list is the published precise-onnx models that answered to their own phrase with synthetic
+  voices (60 utterances each, two voice sets, added noise on the second): Hey Scout 57/60 with 1
+  false trigger in 19 minutes of other speech, Hey Kit 53/60 with 1, Sheila 47/60 with 0, against
+  Hey Mycroft 50/60 with 4. "Computer" was never heard and is not offered.
+- [`sync_translations.py`](scripts/sync_translations.py) writes a screen no language has translated
+  yet in English, instead of leaving the locale without the file.
+- Verification: [`wake_word.bats`](tests/bats/wake_word.bats) and
+  [`tui_navigation.bats`](tests/bats/tui_navigation.bats). **Not verified:** a real voice at a real
+  microphone, and an install with a word other than the default.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** measured the models, wrote the screen, settings and tests; the summary label is
+  machine-translated.
+- **Oversight:** requested by the maintainer.
 
 ## 2026-12-31 — Review of the combined pull requests
 

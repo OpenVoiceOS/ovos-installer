@@ -10,6 +10,7 @@ Vous y êtes presque ! Voici un résumé des choix que vous avez effectués pour
     - Home Assistant :              ${HOMEASSISTANT_SUMMARY_STATE:-}
     - LLM :                         ${LLM_SUMMARY_STATE:-}
     - Traitement de la parole :     ${SPEECH_SUMMARY_STATE:-}
+    - Mot de réveil :               ${WAKE_WORD_SUMMARY_STATE:-}
     - Réglages Raspberry Pi :       ${TUNING_SUMMARY_STATE:-}
 
 Les choix effectués lors du processus d'installation d'Open Voice OS ont été soigneusement étudiés pour adapter notre système à vos besoins et préférences.

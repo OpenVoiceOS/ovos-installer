@@ -10,6 +10,7 @@ Du er næsten færdig, her er en oversigt over de valg, du har truffet for at in
     - Home Assistant:     ${HOMEASSISTANT_SUMMARY_STATE:-}
     - LLM:                ${LLM_SUMMARY_STATE:-}
     - Tale:               ${SPEECH_SUMMARY_STATE:-}
+    - Vækkeord:           ${WAKE_WORD_SUMMARY_STATE:-}
     - Tuning:             ${TUNING_SUMMARY_STATE:-}
 
 De valg, der blev truffet under installationen af ​​Open Voice OS, er blevet nøje overvejet for at skræddersy vores system til dine unikke behov og præferencer.

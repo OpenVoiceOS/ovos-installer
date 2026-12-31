@@ -37,6 +37,7 @@ KEYS = {
 # not reported as "Metrics".
 TITLES = [
     "Open Voice OS Installation - Usage Metrics",
+    "Open Voice OS Installation - Wake word",
     "Open Voice OS Installation - Uninstall",
     "Open Voice OS Installation - Telemetry",
     "Open Voice OS Installation - Language",

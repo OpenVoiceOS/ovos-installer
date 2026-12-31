@@ -1,6 +1,13 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Stop early on Python 3.15 and bump pins.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Let users choose the wake word.
 
 # Audit
+
+## 2026-12-31 — Wake word settings
+
+- **Open:** `ovos-ww-plugin-precise-onnx` 0.1.0 does not pass `sensitivity` or `trigger_level` to its
+  engine, so the values [`mycroft.conf.j2`](ansible/roles/ovos_config/templates/mycroft.conf.j2)
+  writes have no effect; it always runs at 0.5 and 3.
+- **Open:** the wake word models were measured with synthetic voices only.
 
 ## 2026-12-31 — PHAL admin uninstall gate
 
