@@ -273,3 +273,20 @@ YAML
     assert_failure
 }
 
+
+@test "phal_admin_uninstall_confirms_the_service_stopped_before_it_deletes" {
+    local file
+    for file in uninstall.yml uninstall-launchd.yml; do
+        run python3 - "$R/tasks/$file" <<'PY'
+import sys, yaml
+tasks = yaml.safe_load(open(sys.argv[1]))
+stop = next(i for i, t in enumerate(tasks) if t.get("ansible.builtin.import_tasks") == "admin-stop.yml")
+first_delete = next(i for i, t in enumerate(tasks)
+                    if t.get("ansible.builtin.file", {}).get("state") == "absent"
+                    and any(word in str(t) for word in ("admin", "unit_files")))
+assert stop < first_delete, (stop, first_delete)
+assert tasks[stop].get("become") is True
+PY
+        assert_success
+    done
+}

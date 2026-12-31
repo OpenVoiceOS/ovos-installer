@@ -62,6 +62,11 @@
     label: "{{ item.label }} ({{ item.scope }})"
   when: item.scope == 'system'
 
+# Deleting what a running root service uses would leave it running without its files.
+- name: Stop the PHAL admin service before removing it
+  become: true
+  ansible.builtin.import_tasks: admin-stop.yml
+
 - name: Remove OVOS launchd plist files
   become: true
   ansible.builtin.file:

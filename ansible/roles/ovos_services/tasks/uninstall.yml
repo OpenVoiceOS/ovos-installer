@@ -29,6 +29,11 @@
   loop: "{{ ovos_services_uninstall_units }}"
   failed_when: false
 
+# Deleting what a running root service uses would leave it running without its files.
+- name: Stop the PHAL admin service before removing it
+  become: true
+  ansible.builtin.import_tasks: admin-stop.yml
+
 - name: Remove the PHAL admin virtualenv, settings and wrapper
   ansible.builtin.file:
     path: "{{ item }}"
