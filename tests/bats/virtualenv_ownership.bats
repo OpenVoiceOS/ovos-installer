@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 #
 # Whatever in the OVOS virtualenv is not the user's is found and handed back before
-# uv installs as the user: root's bytecode, left by the PHAL admin service, once
+# uv installs as the user: root's bytecode, left by a PHAL admin service that ran there, once
 # stopped a Mark II install when uv could not replace numpy. The two tasks are taken
 # from venv.yml as they are and run under ansible-playbook, in check mode, where
 # handing a file to another user would need root.

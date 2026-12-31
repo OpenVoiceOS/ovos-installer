@@ -121,6 +121,53 @@
         ovos_config_speech_current: {}
       changed_when: false
 
+# The PHAL admin service reads root's settings. Say which of the user's own it
+# will not see, before the template rewrites the file.
+- name: Find settings for the PHAL admin service in the user's configuration
+  when:
+    - ovos_installer_method == 'virtualenv'
+    - ovos_installer_profile | default('ovos') in ['ovos', 'listener']
+    - ovos_config_existing_conf.content is defined
+  block:
+    - name: List the settings the PHAL admin service no longer reads
+      vars:
+        _existing: >-
+          {{ ovos_config_existing_conf.content | b64decode
+             | regex_replace('(?m)^[ \t]*(?://|#)[^\r\n]*', '') | from_json }}
+      ansible.builtin.set_fact:
+        ovos_config_ignored_admin_settings: >-
+          {%- set found = [] -%}
+          {%- for plugin, settings in ((_existing.PHAL | default({})).admin | default({})).items() -%}
+          {%- if plugin != 'ovos-PHAL-plugin-system' -%}
+          {%- set _ = found.append('PHAL.admin.' ~ plugin) -%}
+          {%- else -%}
+          {%- for key, value in settings.items() if key != 'enabled' or not value -%}
+          {%- set _ = found.append('PHAL.admin.' ~ plugin ~ '.' ~ key) -%}
+          {%- endfor -%}
+          {%- endif -%}
+          {%- endfor -%}
+          {%- for key, value in (_existing.websocket | default({})).items()
+                 if key in ['port', 'route', 'ssl'] and value not in [8181, '/core', false] -%}
+          {%- set _ = found.append('websocket.' ~ key) -%}
+          {%- endfor -%}
+          {{ found }}
+      changed_when: false
+
+    - name: Warn about settings the PHAL admin service no longer reads
+      ansible.builtin.debug:
+        msg: >-
+          WARNING: the PHAL admin service no longer reads these settings from
+          {{ ovos_config_mycroft_conf_path }}: {{ ovos_config_ignored_admin_settings | join(', ') }}.
+          Put them in /etc/mycroft/mycroft.conf. This run rewrites the user's file
+          and keeps a backup of it next to it.
+      when: ovos_config_ignored_admin_settings | length > 0
+  rescue:
+    - name: Say that the user's configuration could not be checked
+      ansible.builtin.debug:
+        msg: >-
+          WARNING: {{ ovos_config_mycroft_conf_path }} could not be read, so it was not
+          checked for PHAL admin settings. That service reads /etc/mycroft/mycroft.conf.
+
 # Keep operator overrides while supplying safe defaults for native file logging.
 - name: Preserve existing file logging configuration
   when:

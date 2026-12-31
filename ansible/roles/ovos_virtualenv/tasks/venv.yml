@@ -176,8 +176,8 @@
     follow: false
   when: not (ovos_virtualenv_is_cleaning | bool)
 
-# The PHAL admin service runs as root on this virtualenv, and Python wrote its
-# bytecode there as root. uv installs as the user, so it could not replace a package
+# An install whose PHAL admin service ran as root from this virtualenv can hold
+# bytecode that root wrote there. uv installs as the user, so it could not replace a package
 # that had some: "failed to remove directory .../numpy/__pycache__: Permission
 # denied" on a Mark II. Anything in the virtualenv that is not the user's brings the
 # ownership below back into line; finding one is cheap, walking them all is not.
