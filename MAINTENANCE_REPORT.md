@@ -18,6 +18,23 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Check the satellite's Hive
 
 - **AI Model:** Claude Sonnet 5.6, via Claude Code.
 - **Actions Taken:** tried the client against a local listener, wrote the change and its tests.
+
+## 2026-12-31 — Conditions under newer ansible-core
+
+- Python 3.12 and newer now get ansible-core 2.21 or 2.22, which refuse a condition that is not true
+  or false. Four Raspberry Pi 4 checks used the text `regex_search` returns; they use the `search`
+  test now.
+- The Mark II firmware step kept `None` when no reboot was needed, then measured its length.
+- The Bluetooth source test was true for every source, on old and new ansible-core alike.
+- The Arch Linux CI scenario runs when [`common.sh`](utils/common.sh) changes, which picks its
+  ansible-core.
+- Verification: [`conditionals.bats`](tests/bats/conditionals.bats), with the three failures
+  reproduced on ansible-core 2.22.1 before the change. **Not verified:** an install on a Raspberry Pi.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** acted on the CodeRabbit review, audited the other conditions, wrote the tests.
 - **Oversight:** requested by the maintainer.
 
 ## 2026-12-31 — Review of the combined pull requests
@@ -80,6 +97,21 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Check the satellite's Hive
 
 - **AI Model:** Claude Sonnet 5.6, via Claude Code.
 - **Actions Taken:** ran the old rules over recent pull requests, rewrote the script and its tests.
+
+## 2026-12-31 — ansible-core follows the Python that runs it
+
+- [`utils/common.sh`](utils/common.sh) `ansible_core_version_for`: 2.22.1 on Python 3.13 and newer,
+  2.21.7 on 3.12, 2.17.14 on 3.10 and 3.11, 2.15.13 below. Every install got 2.17, whose support
+  ended in November 2025, by default.
+- The Arch Linux install and the role replay on Ubuntu ask the same function.
+- `community.general` stays on 12: 14 needs ansible-core 2.19.
+- Verification: the playbook tests on 2.21 and 2.22 and the CI installs of the pull request.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** compared the support dates of each series, wrote the change and its tests.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
 
 ## 2026-12-31 — Python 3.15 and the Python pins
 

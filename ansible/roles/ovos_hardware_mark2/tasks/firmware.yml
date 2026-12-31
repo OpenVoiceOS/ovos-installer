@@ -44,7 +44,7 @@
 
 - name: Set ovos_hardware_mark2_reboot fact (EEPROM)
   vars:
-    ovos_hardware_mark2_eeprom_reboot: "{{ ovos_hardware_mark2_eeprom_status.stdout | regex_search('reboot') }}"
+    ovos_hardware_mark2_eeprom_reboot: "{{ ovos_hardware_mark2_eeprom_status.stdout | regex_search('reboot') | default('', true) }}"
   ansible.builtin.set_fact:
     ovos_installer_reboot: true  # noqa var-naming
   when: ovos_hardware_mark2_eeprom_status is defined and ovos_hardware_mark2_eeprom_reboot | length > 0
