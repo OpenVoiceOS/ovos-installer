@@ -1676,3 +1676,18 @@ function fresh_install_environment() {
 
     assert_equal "$CONFIRM_UNINSTALL" "false"
 }
+
+@test "uninstall: declining after --uninstall uninstalls nothing" {
+    fresh_install_environment
+    EXISTING_INSTANCE="true"
+    INSTANCE_TYPE="virtualenv"
+    CONFIRM_UNINSTALL_CLI="true"
+    WHIPTAIL_FORCE_SELECTION="no"
+
+    # shellcheck source=tui/uninstall.sh
+    source tui/uninstall.sh
+
+    # setup.sh uninstalls when either of the two is true.
+    assert_equal "$CONFIRM_UNINSTALL" "false"
+    assert_equal "$CONFIRM_UNINSTALL_CLI" "false"
+}
