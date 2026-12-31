@@ -156,3 +156,120 @@ YAML
         assert_success
     done
 }
+
+@test "phal_admin_wrapper_path_is_removed_wherever_it_is" {
+    for file in uninstall.yml uninstall-launchd.yml; do
+        run grep -F -- '- "{{ ovos_services_wrapper_path }}"' "ansible/roles/ovos_services/tasks/$file"
+        assert_success
+    done
+}
+
+# Runs the tasks of admin.yml with the given names against a virtualenv of this host.
+function admin_tasks() {
+    python3 - "$R/tasks/admin.yml" "$T/tasks.yml" "$@" <<'PY'
+import sys, yaml
+def walk(tasks):
+    for task in tasks:
+        yield task
+        yield from walk(task.get("block", []))
+found = {t.get("name"): t for t in walk(yaml.safe_load(open(sys.argv[1])))}
+yaml.safe_dump([found[n] for n in sys.argv[3:]], open(sys.argv[2], "w"), sort_keys=False)
+PY
+}
+
+@test "phal_admin_virtualenv_of_another_python_is_replaced" {
+    mkdir -p "$T/venv/bin"
+    # a virtualenv made for 3.9, while 3.11 is asked for
+    printf '#!/bin/sh\necho 3.9.1\n' >"$T/venv/bin/python"
+    chmod +x "$T/venv/bin/python"
+    admin_tasks "Look for an earlier PHAL admin virtualenv" \
+        "Read the Python of an earlier PHAL admin virtualenv" \
+        "Replace a PHAL admin virtualenv made for another Python"
+    printf -- '---\n- name: Stop stand-in\n  ansible.builtin.debug:\n    msg: stopped\n' >"$T/admin-stop.yml"
+    cat >"$T/venv.yml" <<YAML
+- hosts: localhost
+  gather_facts: false
+  vars:
+    ovos_services_admin_venv_path: $T/venv
+    ovos_services_admin_python: "3.11"
+  tasks:
+    - ansible.builtin.import_tasks: $T/tasks.yml
+YAML
+
+    # the same version is kept
+    run ansible-playbook -i localhost, -c local "$T/venv.yml" -e ovos_services_admin_python=3.9
+    assert_success
+    [ -d "$T/venv" ]
+
+    run ansible-playbook -i localhost, -c local "$T/venv.yml"
+    assert_success
+    assert_output --partial "stopped"
+    [ ! -e "$T/venv" ]
+
+    # nothing to replace on a first install
+    run ansible-playbook -i localhost, -c local "$T/venv.yml"
+    assert_success
+    refute_output --partial "stopped"
+}
+
+@test "phal_admin_package_upgrade_counts_as_a_change" {
+    python3 - "$R/tasks/admin.yml" >"$T/changed_when" <<'PY'
+import sys, yaml
+def walk(tasks):
+    for task in tasks:
+        yield task
+        yield from walk(task.get("block", []))
+task = next(t for t in walk(yaml.safe_load(open(sys.argv[1])))
+            if t.get("name") == "Install ovos-PHAL and the admin plugins")
+print(" ".join(task["changed_when"].split()))
+PY
+    cat >"$T/changed.yml" <<YAML
+- hosts: localhost
+  gather_facts: false
+  tasks:
+    - ansible.builtin.assert:
+        that: (stderr_text is search('(Installed|Uninstalled) [0-9]+ package')) == expected
+      vars:
+        stderr_text: "{{ item.err }}"
+        expected: "{{ item.changed }}"
+      loop:
+        - { err: "Installed 1 package in 1ms", changed: true }
+        - { err: "Checked 4 packages in 0ms", changed: false }
+YAML
+    run grep -F "is search('(Installed|Uninstalled) [0-9]+ package')" "$T/changed_when"
+    assert_success
+    run ansible-playbook -i localhost, -c local "$T/changed.yml"
+    assert_success
+}
+
+@test "phal_admin_files_stay_while_the_service_still_runs" {
+    mkdir -p "$T/bin" "$T/units"
+    touch "$T/units/ovos-phal-admin.service"
+    printf '#!/bin/sh\necho "$STATE"\n' >"$T/bin/systemctl"
+    chmod +x "$T/bin/systemctl"
+    python3 - "$R/tasks/admin-stop.yml" "$T/tasks.yml" <<'PY'
+import sys, yaml
+keep = ("Look for a PHAL admin service", "Check that the PHAL admin service no longer runs (systemd)")
+tasks = [t for t in yaml.safe_load(open(sys.argv[1])) if t["name"] in keep]
+assert len(tasks) == 2, tasks
+yaml.safe_dump(tasks, open(sys.argv[2], "w"), sort_keys=False)
+PY
+    cat >"$T/stop.yml" <<YAML
+- hosts: localhost
+  gather_facts: false
+  vars_files:
+    - $R/defaults/main.yml
+  environment:
+    PATH: "$T/bin:/usr/bin:/bin"
+    STATE: "{{ state }}"
+  tasks:
+    - ansible.builtin.import_tasks: $T/tasks.yml
+YAML
+    run ansible-playbook -i localhost, -c local "$T/stop.yml" -e state=inactive \
+        -e ovos_services_manager=systemd -e "ovos_services_systemd_system_path=$T/units"
+    assert_success
+    run ansible-playbook -i localhost, -c local "$T/stop.yml" -e state=active \
+        -e ovos_services_manager=systemd -e "ovos_services_systemd_system_path=$T/units"
+    assert_failure
+}
+

@@ -35,6 +35,8 @@
     state: absent
   loop:
     - "{{ ovos_services_legacy_wrapper_path }}"
+    # An inventory can put the wrapper outside the admin directory.
+    - "{{ ovos_services_wrapper_path }}"
     - "{{ ovos_services_admin_prefix }}"
     - "{{ ovos_services_admin_config_dir }}"
 

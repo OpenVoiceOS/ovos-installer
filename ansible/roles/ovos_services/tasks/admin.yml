@@ -32,6 +32,43 @@
         mode: "0700"
       when: ansible_facts.system == 'Darwin'
 
+    # "creates" below keeps an existing virtualenv whatever its Python, so one
+    # made for another version is removed first, with its service stopped.
+    # Not followed: a link to a Python that is gone still is a virtualenv.
+    - name: Look for an earlier PHAL admin virtualenv
+      ansible.builtin.stat:
+        path: "{{ ovos_services_admin_venv_path }}/bin/python"
+        follow: false
+      register: ovos_services_admin_venv_found
+
+    - name: Read the Python of an earlier PHAL admin virtualenv
+      ansible.builtin.command:
+        argv:
+          - "{{ ovos_services_admin_venv_path }}/bin/python"
+          - -c
+          - import platform; print(platform.python_version())
+      when: ovos_services_admin_venv_found.stat.exists
+      register: ovos_services_admin_venv_python
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Replace a PHAL admin virtualenv made for another Python
+      when:
+        - ovos_services_admin_venv_found.stat.exists
+        - >-
+          ovos_services_admin_venv_python.rc != 0
+          or not ((ovos_services_admin_venv_python.stdout | trim) ~ '.').startswith(
+               (ovos_services_admin_python | string) ~ '.')
+      block:
+        - name: Stop the PHAL admin service before replacing its virtualenv
+          ansible.builtin.import_tasks: admin-stop.yml
+
+        - name: Remove the PHAL admin virtualenv made for another Python
+          ansible.builtin.file:
+            path: "{{ ovos_services_admin_venv_path }}"
+            state: absent
+
     - name: Create the PHAL admin virtualenv
       ansible.builtin.command:
         argv:
@@ -53,6 +90,11 @@
           --constraint {{ ovos_services_admin_constraints_url }}
           {{ '--prerelease=if-necessary' if ovos_virtualenv_uv_allow_prerelease | default(ovos_installer_channel | default('testing') == 'alpha') | bool else '' }}
       register: ovos_services_admin_install
+      # The module looks for pip's summary on stdout; uv writes its own to stderr,
+      # so an upgrade would not restart the service.
+      changed_when: >-
+        ovos_services_admin_install.stderr | default('')
+        is search('(Installed|Uninstalled) [0-9]+ package')
       until: ovos_services_admin_install is success
       retries: "{{ ovos_installer_uv_install_retries | default(3) | int }}"
       delay: "{{ ovos_installer_uv_install_delay | default(2) | int }}"
@@ -91,35 +133,8 @@
   become: true
   when: not (ovos_services_admin_enabled | bool)
   block:
-    - name: Look for an earlier PHAL admin service
-      ansible.builtin.stat:
-        path: >-
-          {{ (ovos_services_systemd_system_path ~ '/' ~ ovos_services_admin_unit)
-             if ovos_services_manager == 'systemd'
-             else (ovos_services_launchd_daemons_path ~ '/' ~ ovos_services_launchd_label_prefix ~ '.ovos-phal-admin.plist') }}
-      register: ovos_services_stale_admin
-
-    - name: Stop the earlier PHAL admin service (systemd)
-      ansible.builtin.systemd_service:
-        name: "{{ ovos_services_admin_unit }}"
-        enabled: false
-        state: stopped
-        scope: system
-      failed_when: false
-      when:
-        - ovos_services_manager == 'systemd'
-        - ovos_services_stale_admin.stat.exists
-
-    - name: Stop the earlier PHAL admin service (launchd)
-      community.general.launchd:
-        name: "{{ ovos_services_launchd_label_prefix }}.ovos-phal-admin"
-        plist: "{{ ovos_services_launchd_label_prefix }}.ovos-phal-admin.plist"
-        enabled: false
-        state: unloaded
-      failed_when: false
-      when:
-        - ovos_services_manager == 'launchd'
-        - ovos_services_stale_admin.stat.exists
+    - name: Stop the earlier PHAL admin service
+      ansible.builtin.import_tasks: admin-stop.yml
 
     - name: Remove the earlier PHAL admin service files
       ansible.builtin.file:
