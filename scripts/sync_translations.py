@@ -113,6 +113,16 @@ PUBLIC_DESCRIPTION="{public_description}"
 export CONTENT TITLE LOCAL_DESCRIPTION PUBLIC_DESCRIPTION
 """
 
+WAKE_WORD_TEMPLATE = """
+#!/usr/bin/env bash
+CONTENT="
+{content}
+"
+TITLE="{title}"
+
+export CONTENT TITLE
+"""
+
 SAT_TEMPLATE = """
 #!/usr/bin/env bash
 # Global message
@@ -203,7 +213,8 @@ TEMPLATES = {
     "uninstall.sh": TEMPLATE,
     "update.sh": TEMPLATE,
     "usage_telemetry.sh": TEMPLATE,
-    "welcome.sh": TEMPLATE
+    "welcome.sh": TEMPLATE,
+    "wake_word.sh": WAKE_WORD_TEMPLATE
 }
 
 TRANSLATIONS_FOLDER = f"{dirname(dirname(__file__))}/translations"
@@ -222,11 +233,12 @@ EN_DATA = load_lang_data("en-us")
 def update_locale(lang):
     data = load_lang_data(lang)
     for f, template in TEMPLATES.items():
-        if f not in data:
+        if f not in data and f not in EN_DATA:
             continue
-        keys = {k.lower(): v for k, v in data[f].items()}
+        keys = {k.lower(): v for k, v in data.get(f, {}).items()}
         # A locale lags behind en-us until a new string is translated. Fill the
-        # gap with English instead of failing the whole sync on a KeyError.
+        # gap, a whole new screen included, with English instead of failing on
+        # it or leaving the locale without the file the screen loads.
         for key, value in EN_DATA.get(f, {}).items():
             keys.setdefault(key.lower(), value)
         os.makedirs(f"{LOCALE_FOLDER}/{lang}", exist_ok=True)

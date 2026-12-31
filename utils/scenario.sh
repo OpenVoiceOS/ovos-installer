@@ -175,6 +175,14 @@ if [ -f "$SCENARIO_PATH" ]; then
                     ;;
                 esac
                 ;;
+            wake_word)
+                if is_supported_wake_word "${options[$option]}"; then
+                    export WAKE_WORD="${options[$option]}"
+                else
+                    scenario_reject "wake_word" "${options[$option]}" "${SUPPORTED_WAKE_WORDS[*]}"
+                    break
+                fi
+                ;;
             features)
                 for feature in "${!features[@]}"; do
                     # Ensure the feature is supported by the installer

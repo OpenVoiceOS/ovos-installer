@@ -64,8 +64,12 @@ declare -ra SCENARIO_ALLOWED_HIVEMIND_OPTIONS=(host port key password)
 export SCENARIO_ALLOWED_HIVEMIND_OPTIONS
 declare -ra SCENARIO_ALLOWED_LLM_OPTIONS=(api_url key model persona max_tokens temperature top_p)
 export SCENARIO_ALLOWED_LLM_OPTIONS
-declare -ra SCENARIO_ALLOWED_OPTIONS=(features channel hardware share_telemetry share_usage_telemetry profile method uninstall raspberry_pi_tuning hivemind llm speech_engine)
+declare -ra SCENARIO_ALLOWED_OPTIONS=(features channel hardware share_telemetry share_usage_telemetry profile method uninstall raspberry_pi_tuning hivemind llm speech_engine wake_word)
 export SCENARIO_ALLOWED_OPTIONS
+# Published precise-onnx models that answered to their own phrase when measured
+# with synthetic voices; the first one is the default of OVOS.
+declare -ra SUPPORTED_WAKE_WORDS=(hey_mycroft hey_scout hey_kit sheila)
+export SUPPORTED_WAKE_WORDS
 export SCENARIO_NAME="scenario.yaml"
 export SCENARIO_PATH=""
 declare -rA SUPPORTED_DEVICES=(

@@ -49,6 +49,7 @@ including one that runs speech recognition and the voice on a Raspberry Pi 5
 | `llm.model` | Model name to use, required with `features.llm` |
 | `llm.persona` | System prompt for `ovos-persona`, required with `features.llm` |
 | `speech_engine` | `public` (the default) uses community servers, which can go offline at any time. `local` runs speech on the device **with public fallback**: failed or empty recognition sends the recording to public servers, and recognition or voice synthesis uses public servers entirely if its local model cannot run. The installer reports any setup fallback. Local needs the `alpha` channel, a profile with audio (with `containers`, `ovos` or `listener`) and a Raspberry Pi 5 with 8 GB or an equivalent machine; anywhere else the installer uses `public`. This is not a fully offline mode. |
+| `wake_word` | `hey_mycroft` (the default), `hey_scout`, `hey_kit` or `sheila`. Not used by the `server` profile. The `WAKE_WORD` environment variable sets it too. |
 | `raspberry_pi_tuning` | Maximum-performance tuning for a Pi, including an overclocking prompt |
 | `share_telemetry` | Share anonymous usage statistics — see [Telemetry](telemetry.md) |
 | `share_usage_telemetry` | Share detailed usage data — see [Telemetry](telemetry.md) |

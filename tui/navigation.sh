@@ -36,6 +36,7 @@ declare -a TUI_FLOW=(
   profiles
   features
   satellite
+  wake_word
   speech
   tuning
   summary
@@ -73,6 +74,15 @@ function tui_nav_fit_window() {
   TUI_EFFECTIVE_HEIGHT="${fitted%% *}"
   TUI_EFFECTIVE_WIDTH="${fitted##* }"
   export TUI_EFFECTIVE_HEIGHT TUI_EFFECTIVE_WIDTH
+}
+
+# hey_scout -> Hey Scout
+function wake_word_phrase() {
+  local word phrase=""
+  for word in ${1//_/ }; do
+    phrase+="${phrase:+ }${word^}"
+  done
+  printf '%s\n' "$phrase"
 }
 
 tui_nav_load_strings
@@ -155,6 +165,10 @@ function tui_flow_step_enabled() {
       ;;
     satellite)
       [[ "${PROFILE:-}" == "satellite" ]]
+      ;;
+    wake_word)
+      # A server has no microphone.
+      [[ "${PROFILE:-}" != "server" ]]
       ;;
     speech)
       local_speech_available

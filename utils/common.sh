@@ -1501,6 +1501,24 @@ function require_python_with_onnxruntime() {
     exit "${EXIT_OS_NOT_SUPPORTED}"
 }
 
+function is_supported_wake_word() {
+    local word
+    for word in "${SUPPORTED_WAKE_WORDS[@]}"; do
+        [ "$word" == "${1:-}" ] && return 0
+    done
+    return 1
+}
+
+# WAKE_WORD can come from the environment as well as from a screen or a scenario.
+function normalize_wake_word() {
+    WAKE_WORD="${WAKE_WORD:-hey_mycroft}"
+    if ! is_supported_wake_word "$WAKE_WORD"; then
+        printf '%s\n' "Unknown wake word '${WAKE_WORD}'. Using hey_mycroft; the choices are: ${SUPPORTED_WAKE_WORDS[*]}." | tee -a "$LOG_FILE"
+        WAKE_WORD="hey_mycroft"
+    fi
+    export WAKE_WORD
+}
+
 # The newest ansible-core series that runs on a given Python (major.minor). The
 # Pythons below 3.12 have no maintained series left and keep the last one that fits.
 function ansible_core_version_for() {

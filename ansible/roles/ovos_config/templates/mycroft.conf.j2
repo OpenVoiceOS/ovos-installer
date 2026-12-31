@@ -40,7 +40,11 @@
 {% set _ovos_is_macos = (ansible_facts.system | default('')) == 'Darwin' %}
 {% set _ovos_is_mark2 = _ovos_is_mark2_family and ('attiny1614' not in (ovos_installer_i2c_devices | default([]))) %}
 {% set _ovos_use_sounddevice_mic = _ovos_is_macos or _ovos_is_mark2_family %}
-{% set _ovos_listener_has_wake_word = (_ovos_is_macos and ((ovos_installer_cpu_is_capable | default(false)) | bool)) or (ovos_installer_tuning | bool) %}
+{# Tuned installs spell the wake word out. Others leave OVOS its own default,
+   unless the operator picked another word. #}
+{% set _ovos_listener_is_tuned = (_ovos_is_macos and ((ovos_installer_cpu_is_capable | default(false)) | bool)) or (ovos_installer_tuning | bool) %}
+{% set _ovos_wake_word = ovos_config_wake_word %}
+{% set _ovos_listener_has_wake_word = _ovos_listener_is_tuned or _ovos_wake_word != 'hey_mycroft' %}
 {% set _ovos_hotword_sensitivity = ovos_config_mark2_hotword_sensitivity if _ovos_is_mark2 else ovos_config_hotword_sensitivity %}
 {% set _ovos_hotword_trigger_level = ovos_config_mark2_hotword_trigger_level if _ovos_is_mark2 else ovos_config_hotword_trigger_level %}
 {% set _ovos_mark2_ocp_legacy = _ovos_is_mark2_family %}
@@ -74,17 +78,18 @@
     }{% if _ovos_listener_has_wake_word %},{{ '\n' }}{% endif %}
 {% endif %}
 {% if _ovos_listener_has_wake_word %}
-    "wake_word": "hey_mycroft",
+    "wake_word": "{{ _ovos_wake_word }}"{% if _ovos_listener_is_tuned %},{{ '\n' }}
 {% if _ovos_is_mark2 %}
     "vad_pre_wake_enabled": {{ ovos_config_mark2_vad_pre_wake_enabled | bool | lower }},
 {% endif %}
     "multiplier": {{ ovos_config_listener_multiplier }}{% if ovos_installer_tuning | bool %},
     "patience": 0.5{% endif %}
+{% else %}{{ '\n' }}{% endif %}
 {% endif %}
   },
 {% if _ovos_listener_has_wake_word %}
   "hotwords": {
-    "hey_mycroft": {
+    "{{ _ovos_wake_word }}": {
       "module": "ovos-ww-plugin-precise-onnx",
       {# Name the model this engine would pick itself. The default configuration
          this merges into carries a "model" for its own wake word engine - on the
@@ -94,7 +99,7 @@
          file called wakehubert_hey_mycroft, not find one and raise
          ValueError: Model not found - leaving the install with no wake word at
          all. #}
-      "model": "https://github.com/OpenVoiceOS/precise-lite-models/raw/master/wakewords/en/hey_mycroft.onnx",
+      "model": "https://github.com/OpenVoiceOS/precise-lite-models/raw/master/wakewords/en/{{ _ovos_wake_word }}.onnx",
       "sensitivity": {{ _ovos_hotword_sensitivity }},
       "trigger_level": {{ _ovos_hotword_trigger_level }},
       "listen": true,

@@ -33,13 +33,14 @@ function drive() {
 }
 
 @test "whiptail: a comfortable terminal answers every screen with Enter" {
-    run drive 45 110 enter enter enter enter enter enter enter enter enter
+    run drive 45 110 enter enter enter enter enter enter enter enter enter enter
 
     assert_success
     assert_line --index 0 $'start\tOpen Voice OS Installation - Welcome'
     assert_line --index 1 $'enter\tOpen Voice OS Installation - Detected'
     assert_line --index 2 $'enter\tOpen Voice OS Installation - Methods'
-    assert_line --index 6 $'enter\tOpen Voice OS Installation - Summary'
+    assert_line --index 6 $'enter\tOpen Voice OS Installation - Wake word'
+    assert_line --index 7 $'enter\tOpen Voice OS Installation - Summary'
     assert_output --partial "REACHED_END"
 }
 
@@ -111,7 +112,7 @@ function drive() {
 # someone who moved to "containers" and pressed Enter got "virtualenv" and found out when
 # the install ran (a user chose it every time and never got it). The choices are menus now.
 @test "whiptail: Enter on the entry that is highlighted chooses that entry" {
-    run drive 45 110 enter enter up,enter enter enter enter enter enter enter
+    run drive 45 110 enter enter up,enter enter enter enter enter enter enter enter
 
     assert_success
     assert_line --index 3 $'up,enter\tOpen Voice OS Installation - Channels'
@@ -119,7 +120,7 @@ function drive() {
 }
 
 @test "whiptail: Enter without moving keeps the method the screen offered" {
-    run drive 45 110 enter enter enter enter enter enter enter enter enter
+    run drive 45 110 enter enter enter enter enter enter enter enter enter enter
 
     assert_success
     assert_line $'end\tREACHED_END method=virtualenv'

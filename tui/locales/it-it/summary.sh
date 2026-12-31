@@ -10,6 +10,7 @@ Abbiamo quasi finito. Qui c'è un riassunto delle opzioni scelte per installare 
     - Home Assistant:   ${HOMEASSISTANT_SUMMARY_STATE:-}
     - LLM:              ${LLM_SUMMARY_STATE:-}
     - Voce:             ${SPEECH_SUMMARY_STATE:-}
+    - Attivazione:      ${WAKE_WORD_SUMMARY_STATE:-}
     - Ottimizzazione:   ${TUNING_SUMMARY_STATE:-}
 
 Le decisioni prese durante il processo di installazione di Open Voice OS sono state attentamente valutate per personalizzare il nostro sistema in base alle tue esigenze e preferenze individuali.

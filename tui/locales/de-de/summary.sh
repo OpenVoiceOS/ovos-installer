@@ -10,6 +10,7 @@ Fast fertig. Eine kurze Zusammenfassung:
     - Home Assistant: ${HOMEASSISTANT_SUMMARY_STATE:-}
     - LLM:            ${LLM_SUMMARY_STATE:-}
     - Sprache:        ${SPEECH_SUMMARY_STATE:-}
+    - Aktivierungswort: ${WAKE_WORD_SUMMARY_STATE:-}
     - Tuning:         ${TUNING_SUMMARY_STATE:-}
 
 Die Entscheidungen, die während des Installationsprozesses von Open Voice OS getroffen werden, wurden sorgfältig abgewogen, um unser System an Ihre individuellen Bedürfnisse und Vorlieben anzupassen.

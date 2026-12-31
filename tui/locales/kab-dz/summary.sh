@@ -10,6 +10,7 @@ Qrib ad tekfuḍ, ha-t-an ugzul n yifranen i tgiḍ akken ad tesbeddeḍ anagraw
     - Home Assistant:  ${HOMEASSISTANT_SUMMARY_STATE:-}
     - LLM:  ${LLM_SUMMARY_STATE:-}
     - Taɣect: ${SPEECH_SUMMARY_STATE:-}
+    - Wake word: ${WAKE_WORD_SUMMARY_STATE:-}
     - Tamellit:   ${TUNING_SUMMARY_STATE:-}
 
 Ifranen i d-yettwaxedmen deg ukala n usbeddi n Open Voice OS ttwafernen s ttawil akked ufeṣṣel i wakken ad yeddu unagraw-ik akken i teḥwaǧeḍ.
