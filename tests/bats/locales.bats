@@ -565,7 +565,9 @@ function offered_locales() {
         for language in "${available_languages[@]}"; do
             [ -d "tui/locales/${locales[${language,,}]}" ] || { echo "$language"; exit 1; }
         done
-        [ "${#available_languages[@]}" -eq "${#locales[@]}" ]
+        # Each mapped language is listed exactly once: comparing counts alone would
+        # let a repeated entry stand in for a missing one.
+        diff <(printf "%s\n" "${available_languages[@],,}" | sort) <(printf "%s\n" "${!locales[@]}" | sort)
     '
     assert_success
 }
