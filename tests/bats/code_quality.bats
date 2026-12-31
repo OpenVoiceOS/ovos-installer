@@ -5,13 +5,8 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-assert/load"
     load ../../utils/constants.sh
     load ../../utils/common.sh
-    LOG_FILE=/tmp/ovos-installer.log
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer.log"
     RASPBERRYPI_MODEL="N/A"
-    DETECT_SOUND_BACKUP=""
-    if [ -f "utils/detect_sound.py" ]; then
-        DETECT_SOUND_BACKUP="$(mktemp)"
-        cp "utils/detect_sound.py" "$DETECT_SOUND_BACKUP"
-    fi
 }
 
 # Test printf migration from echo -e
@@ -130,8 +125,6 @@ function setup() {
     # Call detect_sound directly (not with run) to test variable setting
     detect_sound
     assert_equal "${SOUND_SERVER}" "PulseAudio"
-
-    rm -f "utils/detect_sound.py"
     unset python3
 }
 
@@ -3172,7 +3165,30 @@ YAML
     run grep -q '"solvers": \[' ansible/roles/ovos_config/tasks/install.yml
     assert_success
 
-    run grep -q '"ovos-solver-openai-plugin": {' ansible/roles/ovos_config/tasks/install.yml
+    # Rendered with string numbers, which is what ansible-core 2.17 hands over.
+    run python3 - <<'PY'
+import json
+import jinja2
+import yaml
+
+tasks = yaml.safe_load(open("ansible/roles/ovos_config/tasks/install.yml"))
+block = next(t for t in tasks if t["name"].startswith("Configure ovos-persona LLM settings"))["block"]
+write = next(t for t in block if t["name"] == "Write ovos-persona LLM profile")
+env = jinja2.Environment()
+env.filters["to_nice_json"] = json.dumps
+profile = json.loads(env.from_string(write["ansible.builtin.copy"]["content"]).render(
+    _ovos_llm_persona_name="OVOS Installer LLM", _ovos_llm_model="m1",
+    ovos_installer_llm_api_url="https://x/v1", ovos_installer_llm_api_key="sk-x",
+    ovos_installer_llm_persona="Be short.", _ovos_llm_max_tokens="320",
+    _ovos_llm_temperature="0.2", _ovos_llm_top_p="0.1"))
+engine = {"api_url": "https://x/v1", "key": "sk-x", "model": "m1", "system_prompt": "Be short.",
+          "max_tokens": 320, "temperature": 0.2, "top_p": 0.1}
+assert profile == {
+    "name": "OVOS Installer LLM",
+    "handlers": ["ovos-chat-openai-plugin"], "ovos-chat-openai-plugin": engine,
+    "solvers": ["ovos-solver-openai-plugin"], "ovos-solver-openai-plugin": engine,
+}, profile
+PY
     assert_success
 
     run grep -q "_ovos_llm_model: \"{{ ovos_installer_llm_model | default('') | trim }}\"" ansible/roles/ovos_config/tasks/install.yml
@@ -4616,7 +4632,7 @@ function anchors_of() {
     for runner in macos-15 macos-26; do
         run grep -F -q -- "\"runner\":\"${runner}\"" .github/workflows/macos_ci.yml
         assert_success
-        run grep -E -q -- "^          - ${runner}$" .github/workflows/macos_ci.yml
+        run grep -F -q -- "'bats_runners=[\"macos-26\",\"macos-15\"]" .github/workflows/macos_ci.yml
         assert_success
     done
 }
@@ -4696,12 +4712,6 @@ function anchors_of() {
 
 function teardown() {
     rm -f "$LOG_FILE"
-    if [ -n "$DETECT_SOUND_BACKUP" ]; then
-        cp "$DETECT_SOUND_BACKUP" "utils/detect_sound.py"
-        rm -f "$DETECT_SOUND_BACKUP"
-    else
-        rm -f "utils/detect_sound.py"
-    fi
     unset RUN_AS RUN_AS_UID SUDO_USER SUDO_UID USER_ID SOUND_SERVER
 }
 
@@ -5790,4 +5800,41 @@ rules = json.load(open("renovate.json")).get("packageRules", [])
 assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowedVersions") == "<13" for r in rules)
 '
     assert_success
+}
+
+@test "bats_files_share_no_fixed_paths_so_they_can_run_in_parallel" {
+    # CI runs the test files side by side. A fixed path in /tmp that two of them
+    # write, or a tracked file one removes and restores, makes them fail at random.
+    run grep -nE '^[[:space:]]*(export )?[A-Z_]+(FILE|PATH|HOME|RELEASE)="?/tmp/[A-Za-z0-9._-]+"?$' tests/bats/*.bats
+    assert_failure
+
+    run grep -nE '^[[:space:]]*rm .*utils/detect_(sound|display)\.py' tests/bats/*.bats
+    assert_failure
+
+    # BATS_TMPDIR is /tmp itself, shared by every file; BATS_TEST_TMPDIR is not.
+    run bash -c "grep -nE '\\$\\{?BATS_TMPDIR' tests/bats/*.bats | grep -v mktemp"
+    assert_output ""
+
+    # A locale added to the checkout is seen by the tests that walk tui/locales.
+    run awk '/^@test/ { scratch = 0 } /scratch_checkout/ { scratch = 1 }
+             /mkdir -p "\$SCRATCH_LOCALE_DIR"/ && !scratch { print FNR }' tests/bats/tui_lists.bats
+    assert_output ""
+
+    run grep -F -q -- "--no-parallelize-within-files" .github/workflows/shell_testing.yml
+    assert_success
+    run grep -F -q -- "--no-parallelize-within-files" .github/workflows/macos_ci.yml
+    assert_success
+}
+
+@test "closing_a_pull_request_cancels_the_runs_of_every_pull_request_workflow" {
+    local workflow name
+    for workflow in .github/workflows/*.yml; do
+        grep -q '^  pull_request:' "$workflow" || continue
+        [ "$workflow" = ".github/workflows/cancel_on_close.yml" ] && continue
+        name="$(sed -n 's/^name: //p' "$workflow")"
+        run grep -F -x -- "          - ${name}" .github/workflows/cancel_on_close.yml
+        assert_success
+        run grep -F -q 'group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}' "$workflow"
+        assert_success
+    done
 }

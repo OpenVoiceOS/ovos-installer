@@ -13,8 +13,8 @@ setup() {
     load ../../utils/scenario.sh
 
     # Set up test environment
-    export LOG_FILE="/tmp/ovos-installer-test.log"
-    export YQ_BINARY_PATH="/tmp/yq-test"
+    export LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer-test.log"
+    export YQ_BINARY_PATH="$BATS_TEST_TMPDIR/yq-test"
     export SCENARIO_NAME="scenario.yaml"
 
     # Clean up any existing test artifacts
@@ -42,7 +42,7 @@ teardown() {
 }
 
 @test "scenario_file_exists_basic" {
-    export RUN_AS_HOME="/tmp/test-home-basic"
+    export RUN_AS_HOME="$BATS_TEST_TMPDIR/test-home-basic"
     mkdir -p "$RUN_AS_HOME/.config/ovos-installer"
 
     # Create a basic scenario file
@@ -73,7 +73,7 @@ teardown() {
 
 # Test complex scenario processing with proper mocking
 @test "scenario_file_complex_processing" {
-    export RUN_AS_HOME="/tmp/test-home-complex"
+    export RUN_AS_HOME="$BATS_TEST_TMPDIR/test-home-complex"
     mkdir -p "$RUN_AS_HOME/.config/ovos-installer"
 
     # Create a complex scenario file
@@ -156,7 +156,7 @@ EOF
 }
 
 @test "scenario_file_yaml_parsing" {
-    export RUN_AS_HOME="/tmp/test-home-yaml"
+    export RUN_AS_HOME="$BATS_TEST_TMPDIR/test-home-yaml"
     mkdir -p "$RUN_AS_HOME/.config/ovos-installer"
 
     # Create a scenario file with various YAML structures
@@ -205,7 +205,7 @@ EOF
 }
 
 @test "scenario_file_validation" {
-    export RUN_AS_HOME="/tmp/test-home-validation"
+    export RUN_AS_HOME="$BATS_TEST_TMPDIR/test-home-validation"
     mkdir -p "$RUN_AS_HOME/.config/ovos-installer"
 
     # Create a scenario file with invalid options
@@ -274,7 +274,7 @@ EOF
 }
 
 @test "scenario_file_hivemind_config" {
-    export RUN_AS_HOME="/tmp/test-home-hivemind"
+    export RUN_AS_HOME="$BATS_TEST_TMPDIR/test-home-hivemind"
     mkdir -p "$RUN_AS_HOME/.config/ovos-installer"
 
     # Create a scenario file with hivemind configuration
@@ -352,7 +352,7 @@ EOF
 }
 
 @test "scenario_file_error_handling" {
-    export RUN_AS_HOME="/tmp/test-home-error"
+    export RUN_AS_HOME="$BATS_TEST_TMPDIR/test-home-error"
     mkdir -p "$RUN_AS_HOME/.config/ovos-installer"
 
     # Create a scenario file that will cause errors
@@ -419,7 +419,7 @@ EOF
 }
 
 @test "scenario_file_edge_cases" {
-    export RUN_AS_HOME="/tmp/test-home-edge"
+    export RUN_AS_HOME="$BATS_TEST_TMPDIR/test-home-edge"
     mkdir -p "$RUN_AS_HOME/.config/ovos-installer"
 
     # Create a minimal scenario file (edge case)
