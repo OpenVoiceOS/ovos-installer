@@ -14,6 +14,12 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Shorten the macOS queue.
   missing entry costs runners, not coverage. Skipping `tui/` holds while every install job runs from
   a scenario file.
 
+## 2026-12-31 — Playbook duration
+
+- **Fixed:** an unanswered geo lookup added three minutes to an install; pipelining had no effect.
+- **Open:** pipelining with `become` needs a sudo without `requiretty`. None of the supported
+  distributions sets it by default; a host that does would fail at the first task.
+
 ## 2026-12-31 — CI duration
 
 - **Fixed:** test files wrote the same `/tmp` files and removed `utils/detect_sound.py`, so the

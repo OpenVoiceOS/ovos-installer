@@ -23,6 +23,7 @@
         status_code: "{{ ovos_telemetry_geoip_status_codes }}"
         return_content: true
         headers: "{{ ovos_telemetry_geoip_headers }}"
+        timeout: "{{ ovos_telemetry_geoip_timeout }}"
       register: ovos_telemetry_isp_data
       until: ovos_telemetry_isp_data.status == ovos_telemetry_geoip_expected_status
       retries: "{{ ovos_telemetry_geoip_retries }}"
