@@ -1,6 +1,11 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Keep ansible-core patch releases coming.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Split code_quality.bats by topic.
 
 # Audit
+
+## 2026-12-31 — Size of the quality tests
+
+- **Fixed:** one 6,000-line test file ran its 236 tests one after another in CI and made every pull
+  request that added a test conflict with the others.
 
 ## 2026-12-31 — ansible-core patch releases
 

@@ -1,6 +1,21 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Keep ansible-core patch releases coming.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Split code_quality.bats by topic.
 
 # Maintenance report
+
+## 2026-12-31 — Test files by topic
+
+- `code_quality.bats` had 236 tests and 6,000 lines. They are in 13 `quality_<topic>.bats` files now,
+  the shell style tests staying in [`code_quality.bats`](tests/bats/code_quality.bats), with the
+  shared setup in [`quality_helper.bash`](tests/bats/quality_helper.bash). CI runs files in
+  parallel and the tests of one file in turn, so smaller files finish sooner.
+- Moved verbatim: the same 236 test names, and no line of the old file dropped.
+- Older entries below name `code_quality.bats` for tests that have since moved.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** split the file with a script and compared the result with the original.
+- **Oversight:** requested by the maintainer.
 
 ## 2026-12-31 — Renovate and ansible-core patches
 
@@ -860,7 +875,7 @@ locale is captured in [setup](setup.sh) before the installer replaces it.
 `OVOS_INSTALLER_ASCII=1` forces plain text, `=0` the symbols. Messages in
 [common helpers](utils/common.sh), [speech detection](utils/speech.sh) and
 [cancellation](tui/navigation.sh) use the chosen marks; the
-[reboot ordering test](tests/bats/code_quality.bats#L3693) follows the startup
+[reboot ordering test](tests/bats/quality_setup.bats) follows the startup
 message. Installer control flow is unchanged.
 
 A shell cannot see the font, so a UTF-8 desktop terminal lacking a glyph still
