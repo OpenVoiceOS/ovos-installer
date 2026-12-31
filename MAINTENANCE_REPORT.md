@@ -1,6 +1,24 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make CI faster and cheaper.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Offer Danish and Polish.
 
 # Maintenance report
+
+## 2026-12-31 — Danish and Polish on the language screen
+
+- Both languages were translated but the language screen offered neither
+  ([`language.sh`](tui/language.sh)).
+- Danish keeps its `da` folder and reaches OpenVoiceOS as `da-dk`
+  (`ovos_language_tag` in [`common.sh`](utils/common.sh)).
+- Basque, Portuguese and Polish had no update screen text, which [`update.sh`](tui/update.sh)
+  sources without a fallback. The first two were already offered. The text is added to their
+  `translations/*/strings.json`; it is machine translated and wants a native speaker's check.
+- Tests in [`locales.bats`](tests/bats/locales.bats) fail when a translation is left off the screen
+  or an offered language lacks a screen file.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** wrote the change, the three update screen texts and the tests.
+- **Oversight:** requested by the maintainer; the new texts are not yet reviewed by native speakers.
 
 ## 2026-12-31 — Faster, cheaper CI
 

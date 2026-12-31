@@ -546,3 +546,45 @@ PY
     refute_output --partial "nothing depends on the internet"
     assert_output --partial "not a production service"
 }
+
+# The locale folders the language screen can select, one per line.
+function offered_locales() {
+    grep '^locales=(' tui/language.sh | grep -oE '\]="[^"]+"' | cut -d'"' -f2 | sort
+}
+
+@test "every_translated_language_is_offered_on_the_language_screen" {
+    run diff <(offered_locales) <(ls tui/locales | sort)
+    assert_success
+}
+
+@test "every_language_on_the_screen_has_a_locale_folder" {
+    run bash -euc '
+        eval "$(grep "^available_languages=(" tui/language.sh)"
+        declare -A locales
+        eval "$(grep "^locales=(" tui/language.sh)"
+        for language in "${available_languages[@]}"; do
+            [ -d "tui/locales/${locales[${language,,}]}" ] || { echo "$language"; exit 1; }
+        done
+        [ "${#available_languages[@]}" -eq "${#locales[@]}" ]
+    '
+    assert_success
+}
+
+@test "every_offered_language_has_every_screen_file" {
+    # homeassistant.sh is the one screen with an English fallback of its own.
+    for locale in $(offered_locales); do
+        for screen in tui/locales/en-us/*.sh; do
+            name="${screen##*/}"
+            [ "$name" = "homeassistant.sh" ] && continue
+            [ -f "tui/locales/$locale/$name" ] || fail "tui/locales/$locale/$name is missing"
+        done
+    done
+}
+
+@test "danish_reaches_openvoiceos_with_its_region" {
+    run bash -euc 'source utils/common.sh; ovos_language_tag da; ovos_language_tag pl-pl; ovos_language_tag en-us'
+    assert_success
+    assert_output $'da-dk\npl-pl\nen-us'
+    run grep -F -- '-e "ovos_installer_locale=$(ovos_language_tag "${LOCALE:-en-us}")"' setup.sh
+    assert_success
+}

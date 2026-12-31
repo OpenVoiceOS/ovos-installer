@@ -1,6 +1,15 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make CI faster and cheaper.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Offer Danish and Polish.
 
 # Audit
+
+## 2026-12-31 — Language screen
+
+- **Fixed:** Danish and Polish translations could not be selected
+  ([`language.sh`](tui/language.sh)).
+- **Fixed:** the update screen had no text in Basque or Portuguese
+  ([`update.sh`](tui/update.sh)).
+- **Open:** the Basque, Portuguese and Polish update screens are machine translated
+  (`translations/*/strings.json`).
 
 ## 2026-12-31 — CI duration
 

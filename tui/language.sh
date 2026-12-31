@@ -6,7 +6,7 @@ Please select a language:
 "
 
 active_language="English"
-available_languages=(Basque Catalan Dutch English French Galician German Hindi Italian Kabyle Portuguese Spanish)
+available_languages=(Basque Catalan Danish Dutch English French Galician German Hindi Italian Kabyle Polish Portuguese Spanish)
 
 whiptail_args=(
   --title "Open Voice OS Installation - Language"
@@ -77,5 +77,5 @@ done
 
 # Hash of locales
 declare -A locales
-locales=(["basque"]="eu-es" ["catalan"]="ca-es" ["dutch"]="nl-nl" ["english"]="en-us" ["french"]="fr-fr" ["galician"]="gl-es" ["german"]="de-de" ["hindi"]="hi-in" ["italian"]="it-it" ["kabyle"]="kab-dz" ["portuguese"]="pt-pt" ["spanish"]="es-es")
+locales=(["basque"]="eu-es" ["catalan"]="ca-es" ["danish"]="da" ["dutch"]="nl-nl" ["english"]="en-us" ["french"]="fr-fr" ["galician"]="gl-es" ["german"]="de-de" ["hindi"]="hi-in" ["italian"]="it-it" ["kabyle"]="kab-dz" ["polish"]="pl-pl" ["portuguese"]="pt-pt" ["spanish"]="es-es")
 export LOCALE="${locales[$language]}"

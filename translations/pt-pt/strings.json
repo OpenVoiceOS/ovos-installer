@@ -94,5 +94,9 @@
   "overclock.sh": {
     "title": "Instalação do Open Voice OS - Overclocking",
     "content": "O overclocking aumenta a frequência da CPU/GPU para máximo desempenho, mas pode reduzir a estabilidade e aumentar o calor.\n\nRequisitos:\n- Arrefecimento ativo (dissipador/ventoinha) e boa ventilação\n- Fonte de alimentação estável adequada ao seu modelo de Pi\n- Monitorize as temperaturas e pare se houver limitação térmica ou falhas\n\nRiscos:\n- Reinícios aleatórios, falhas de áudio, corrupção de dados\n- Maior consumo e redução da vida útil\n\nO Open Voice OS não se responsabiliza por quaisquer problemas relacionados com o overclocking.\n\nAtivar o overclocking?"
+  },
+  "update.sh": {
+    "title": "Open Voice OS Instalação - Atualização",
+    "content": "Foi detetada uma instância existente do Open Voice OS/HiveMind.\n\nAtualizar o Open Voice OS ou o HiveMind para a versão mais recente garante o acesso às funcionalidades mais avançadas, a atualizações de segurança críticas, a correções de erros e a melhorias de desempenho.\n\nAlém de melhorar o funcionamento geral e a experiência de utilização, assegura a compatibilidade com as integrações e ferramentas mais recentes, mantendo o sistema fiável, seguro e preparado para o futuro.\n\nQuer atualizar o Open Voice OS para a versão mais recente?"
   }
 }

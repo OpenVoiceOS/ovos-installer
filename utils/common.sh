@@ -21,6 +21,16 @@ function log_error() {
     printf '%s\n' "$*" >&2
 }
 
+# The language tag OpenVoiceOS is configured with for a translation folder. Danish
+# keeps its folder name from the translation platform, which has no region, while
+# every other language reaches OpenVoiceOS as language-region.
+function ovos_language_tag() {
+    case "$1" in
+    da) echo "da-dk" ;;
+    *) echo "$1" ;;
+    esac
+}
+
 # Whether the terminal can draw the status marks (→, ⚠) and the drinks. A shell cannot
 # see the font, but it can see the usual reasons a mark comes out as an empty square:
 # the Linux text console (a Raspberry Pi or a Mark II on its screen), whose font has

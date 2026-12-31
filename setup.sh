@@ -307,7 +307,7 @@ ansible_command=(
   -e "ovos_installer_display_server=${DISPLAY_SERVER}" \
   -e "ovos_installer_telemetry=${SHARE_TELEMETRY}" \
   -e "ovos_installer_usage_telemetry=${SHARE_USAGE_TELEMETRY}" \
-  -e "ovos_installer_locale=${LOCALE:-en-us}" \
+  -e "ovos_installer_locale=$(ovos_language_tag "${LOCALE:-en-us}")" \
   "${settings_extra_vars[@]}" \
   "${ha_extra_vars[@]}" \
   -e "$(jq -c -n '{ovos_installer_i2c_devices: $ARGS.positional}' --args "${DETECTED_DEVICES[@]}")" \
