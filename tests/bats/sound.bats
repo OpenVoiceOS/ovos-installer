@@ -5,15 +5,10 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-assert/load"
     load ../../utils/constants.sh
     load ../../utils/common.sh
-    LOG_FILE=/tmp/ovos-installer.log
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer.log"
     RUN_AS_UID="1000"
     RUN_AS_HOME="/home/testuser"
     RUN_AS="testuser"
-    DETECT_SOUND_BACKUP=""
-    if [ -f "utils/detect_sound.py" ]; then
-        DETECT_SOUND_BACKUP="$(mktemp)"
-        cp "utils/detect_sound.py" "$DETECT_SOUND_BACKUP"
-    fi
 }
 
 @test "function_detect_sound_pulseaudio" {
@@ -29,8 +24,6 @@ function setup() {
 
     detect_sound
     assert_equal "$SOUND_SERVER" "PulseAudio"
-
-    rm -f "utils/detect_sound.py"
     unset python3
 }
 
@@ -47,8 +40,6 @@ function setup() {
 
     detect_sound
     assert_equal "$SOUND_SERVER" "PipeWire"
-
-    rm -f "utils/detect_sound.py"
     unset python3
 }
 
@@ -61,8 +52,6 @@ function setup() {
 
     detect_sound
     assert_equal "$SOUND_SERVER" "N/A"
-
-    rm -f "utils/detect_sound.py"
     unset python3
 }
 
@@ -78,8 +67,6 @@ function setup() {
 
     detect_sound
     assert_equal "$SOUND_SERVER" "CoreAudio"
-
-    rm -f "utils/detect_sound.py"
     unset python3
 }
 
@@ -101,16 +88,10 @@ function setup() {
     run grep -q "utils/detect_sound.py testuser" "$python_args_file"
     assert_success
 
-    rm -f "$python_args_file" "utils/detect_sound.py"
+    rm -f "$python_args_file"
     unset python3
 }
 
 function teardown() {
     rm -f "$LOG_FILE"
-    if [ -n "$DETECT_SOUND_BACKUP" ]; then
-        cp "$DETECT_SOUND_BACKUP" "utils/detect_sound.py"
-        rm -f "$DETECT_SOUND_BACKUP"
-    else
-        rm -f "utils/detect_sound.py"
-    fi
 }
