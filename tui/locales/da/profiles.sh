@@ -4,7 +4,7 @@ For at skabe et alsidigt system, der er velegnet til mange applikationer, er der
 
   - Open Voice OS Master: Open Voice OS klassiske oplevelse
   - HiveMind Satellite: Åbn Voice OS-lydkomponenter forbundet til HiveMind Listener
-  - HiveMind Listener: Hub til HiveMind Satellite, bots osv.. at oprette forbindelse til
+  - HiveMind Listener: server, som HiveMind Satellite, bots osv. opretter forbindelse til
   - Server: Kun åben Voice OS Core og HiveMind Core, ingen lydfunktioner
 
 Hver af disse profiler tilbyder unikke funktioner og muligheder, der i høj grad kan forbedre din digitale oplevelse.

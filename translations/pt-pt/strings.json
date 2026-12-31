@@ -6,7 +6,7 @@
     "back_button": "Voltar",
     "quit_button": "Sair",
     "quit_title": "Open Voice OS Instalação - Sair",
-    "quit_content": "Tem a certeza de que quer sair do instalador? Ainda não foi instalado nem alterado nada, e pode voltar a executá-lo quando quiser.",
+    "quit_content": "Tem a certeza de que quer sair do instalador? Pode voltar a executá-lo quando quiser.",
     "nav_hint": "Voltar: ecrã anterior  -  continue a voltar para sair"
   },
   "channels.sh": {
@@ -43,7 +43,7 @@
   },
   "profiles.sh": {
     "title": "Open Voice OS Instalação - Perfil",
-    "content": "Para criar um sistema versátil e em rede que seja adequado para muitas aplicações, existem três opções fascinantes:\n\n  - Open Voice OS Master: A experiência clássica do Open Voice OS\n  - HiveMind Satellite: Componentes de áudio do Open Voice OS conectados ao HiveMind Listener\n  - HiveMind Listener: Hub para HiveMind Satellite, bots, etc. para conectar-se\n  - Servidor: Open Voice OS Core e HiveMind Core apenas, sem funcionalidades de áudio\n\nCada um destes perfis oferece características e capacidades únicas que podem melhorar significativamente a sua experiência digital.\n\nA única questão é saber qual o perfil que melhor se adapta às suas necessidades e preferências.\n\nSeleccione um perfil:"
+    "content": "Para criar um sistema versátil e em rede que seja adequado para muitas aplicações, existem três opções fascinantes:\n\n  - Open Voice OS Master: A experiência clássica do Open Voice OS\n  - HiveMind Satellite: Componentes de áudio do Open Voice OS conectados ao HiveMind Listener\n  - HiveMind Listener: servidor ao qual se ligam HiveMind Satellite, bots, etc.\n  - Servidor: Open Voice OS Core e HiveMind Core apenas, sem funcionalidades de áudio\n\nCada um destes perfis oferece características e capacidades únicas que podem melhorar significativamente a sua experiência digital.\n\nA única questão é saber qual o perfil que melhor se adapta às suas necessidades e preferências.\n\nSeleccione um perfil:"
   },
   "satellite.sh": {
     "title_host": "Open Voice OS Instalação - Satélite 1/4",

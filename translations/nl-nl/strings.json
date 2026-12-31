@@ -6,7 +6,7 @@
     "back_button": "Terug",
     "quit_button": "Afsluiten",
     "quit_title": "OpenVoice OS Installatie - Afsluiten",
-    "quit_content": "Wil je het installatieprogramma echt afsluiten? Er is nog niets geïnstalleerd of gewijzigd, en je kunt het altijd opnieuw starten.",
+    "quit_content": "Wil je het installatieprogramma echt afsluiten? Je kunt het altijd opnieuw starten.",
     "nav_hint": "Terug: vorige scherm  -  blijf teruggaan om af te sluiten"
   },
   "channels.sh": {
@@ -43,7 +43,7 @@
   },
   "profiles.sh": {
     "title": "OpenVoice OS Installatie - Profiel",
-    "content": "Om een veelzijdig en netwerksysteem te creëren dat geschikt is voor vele toepassingen, zijn er drie fascinerende opties:\n\n  - OpenVoice OS Master: de klassieke OpenVoice OS-ervaring\n  - HiveMind Satellite: OpenVoice OS-audiocomponenten die zijn aangesloten op HiveMind Listener\n  - HiveMind Listener: Hub voor HiveMind Satellite, bots, enz. om verbinding mee te maken\n  - Server: Alleen OpenVoice OS Core en HiveMind Core, geen audiofuncties\n\nElk van deze profielen biedt unieke functies en mogelijkheden die je digitale ervaring aanzienlijk kunnen verbeteren.\n\nDe enige vraag is welk profiel het beste past bij jouw behoeften en voorkeuren.\n\nSelecteer een profiel:"
+    "content": "Om een veelzijdig en netwerksysteem te creëren dat geschikt is voor vele toepassingen, zijn er drie fascinerende opties:\n\n  - OpenVoice OS Master: de klassieke OpenVoice OS-ervaring\n  - HiveMind Satellite: OpenVoice OS-audiocomponenten die zijn aangesloten op HiveMind Listener\n  - HiveMind Listener: server waarmee HiveMind Satellite, bots, enz. verbinding maken\n  - Server: Alleen OpenVoice OS Core en HiveMind Core, geen audiofuncties\n\nElk van deze profielen biedt unieke functies en mogelijkheden die je digitale ervaring aanzienlijk kunnen verbeteren.\n\nDe enige vraag is welk profiel het beste past bij jouw behoeften en voorkeuren.\n\nSelecteer een profiel:"
   },
   "satellite.sh": {
     "title_host": "OpenVoice OS Installatie - Satelliet 1/4",

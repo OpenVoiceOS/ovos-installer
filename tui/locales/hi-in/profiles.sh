@@ -4,7 +4,7 @@ CONTENT="
 
   - Open Voice OS Master: ओपन वॉयस ओएस क्लासिक (Open OS classical) अनुभव
   - HiveMind Satellite: ओपन वॉयस ओएस (Open voice OS) ऑडियो घटक हाइवमाइंड लिसनर (HiveMind Listener) से जुड़े हैं
-  - HiveMind Listener: HiveMind Satellite (हाइवमाइंड सैटेलाइट), bots (बॉट्स) आदि से जुड़ने के लिए केंद्र हैं।
+  - HiveMind Listener: वह सर्वर जिससे HiveMind Satellite (हाइवमाइंड सैटेलाइट), bots (बॉट्स) आदि जुड़ते हैं।
   - Server: केवल वॉयस ओएस कोर (Voice Open core) और हाइवमाइंड कोर (HiveMind core) खोलें, कोई ऑडियो सुविधा नहीं हैं
 
 

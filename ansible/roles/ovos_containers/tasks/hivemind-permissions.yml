@@ -1,14 +1,14 @@
 ---
 # hivemind-core refuses a client every message type until one is explicitly
 # allowed, and `add-client` cannot seed it. The virtualenv method repairs this in
-# ovos_services/tasks/hivemind-permissions.yml; a hub deployed as containers had
+# ovos_services/tasks/hivemind-permissions.yml; a HiveMind server deployed as containers had
 # no equivalent, so its satellites connected, authenticated, and had everything
 # they said rejected with nothing in the install to explain it.
 #
-# The grant lives in the hub's database. hivemind_cli mounts the same share
+# The grant lives in the server's database. hivemind_cli mounts the same share
 # directory as the listener, so it reaches that database and carries the CLI.
 
-- name: Read the HiveMind clients from the hub database
+- name: Read the HiveMind clients from the server database
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_container_exec:
@@ -18,14 +18,14 @@
   register: ovos_containers_hivemind_clients
   changed_when: false
   # The profile guard belongs on the exec itself, not only on the import: these
-  # containers exist for a hub, and a task that reaches into a container has to
+  # containers exist for a HiveMind server, and a task that reaches into a container has to
   # say which deployments have it.
   when: ovos_containers_profile == 'listener' or ovos_containers_profile == 'server'
   # Deliberately fatal, as in the virtualenv path: a failure here yields no client
   # ids, the grant loop does nothing, and the play would report success having
   # granted nothing.
 
-- name: Allow satellites to send utterances to the hub
+- name: Allow satellites to send utterances to the server
   become: true
   become_user: "{{ ovos_installer_user }}"
   community.docker.docker_container_exec:
@@ -43,6 +43,6 @@
     ovos_containers_hivemind_allow.rc != 0
     or 'Invalid Node ID' in ovos_containers_hivemind_allow.stdout
   # The profile guard belongs on the exec itself, not only on the import: these
-  # containers exist for a hub, and a task that reaches into a container has to
+  # containers exist for a HiveMind server, and a task that reaches into a container has to
   # say which deployments have it.
   when: ovos_containers_profile == 'listener' or ovos_containers_profile == 'server'

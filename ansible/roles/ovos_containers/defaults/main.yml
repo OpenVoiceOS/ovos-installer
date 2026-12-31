@@ -230,7 +230,7 @@ ovos_containers_repo_directories:
 ovos_containers_container_hivemind_cli: hivemind_cli
 # export-clients prints a header and hivemind-core logs above it, so the client id
 # is not simply the first field of the first line. A client id is an integer, so a
-# line starting with digits and a comma is a client and nothing else is. A fresh hub
+# line starting with digits and a comma is a client and nothing else is. A fresh server
 # has none, which yields [] and a loop that does nothing.
 ovos_containers_hivemind_client_ids: >-
   {{ ovos_containers_hivemind_clients.stdout_lines | default([])

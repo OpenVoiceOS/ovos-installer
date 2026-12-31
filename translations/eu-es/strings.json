@@ -6,7 +6,7 @@
     "back_button": "Itzuli",
     "quit_button": "Irten",
     "quit_title": "Ireki Voice OS instalazioa - Irten",
-    "quit_content": "Ziur zaude instalatzailetik irten nahi duzula? Oraindik ez da ezer instalatu edo aldatu, eta nahi duzunean exekuta dezakezu berriro.",
+    "quit_content": "Ziur zaude instalatzailetik irten nahi duzula? Nahi duzunean exekuta dezakezu berriro.",
     "nav_hint": "Atzera: aurreko pantaila  -  jarraitu atzera irteteko"
   },
   "channels.sh": {
@@ -42,7 +42,7 @@
   },
   "profiles.sh": {
     "title": "Ireki Voice OS Instalazioa - Profilak",
-    "content": "Aplikazio askotarako egokia den sistema polifazetikoa sortzeko, hiru aukera interesgarri daude:\n\n  - Open Voice OS Master: Open Voice OS esperientzia klasikoa\n  - HiveMind Satellite: HiveMind Listener-era konektatutako Voice OS audio osagaiak ireki\n  - HiveMind Listener: HiveMind Satellite, bot-ak eta abarrentzako gunea konektatzeko\n  - Zerbitzaria: Open Voice OS Core eta HiveMind Core soilik, audio-funtziorik gabe\n\nProfil horietako bakoitzak zure esperientzia digitala asko hobetu dezaketen ezaugarri eta gaitasun bereziak eskaintzen ditu.\n\nGaldera da, zein bat dator hobekien zure behar eta lehentasunekin?\n\nMesedez, hautatu profil bat:"
+    "content": "Aplikazio askotarako egokia den sistema polifazetikoa sortzeko, hiru aukera interesgarri daude:\n\n  - Open Voice OS Master: Open Voice OS esperientzia klasikoa\n  - HiveMind Satellite: HiveMind Listener-era konektatutako Voice OS audio osagaiak ireki\n  - HiveMind Listener: HiveMind Satellite, bot-ak eta abarrentzako zerbitzaria\n  - Zerbitzaria: Open Voice OS Core eta HiveMind Core soilik, audio-funtziorik gabe\n\nProfil horietako bakoitzak zure esperientzia digitala asko hobetu dezaketen ezaugarri eta gaitasun bereziak eskaintzen ditu.\n\nGaldera da, zein bat dator hobekien zure behar eta lehentasunekin?\n\nMesedez, hautatu profil bat:"
   },
   "satellite.sh": {
     "title_host": "Ireki Voice OS instalazioa - Satelitea 1/4",

@@ -4,7 +4,7 @@ Per creare un sistema versatile e collegato alla rete, adatto a molte applicazio
 
   - Open Voice OS Master: la classica esperienza di Open Voice OS
   - HiveMind Satellite: le componenti audio di Open Voice OS vengono collegate a HiveMind Listener
-  - HiveMind Listener: hub per HiveMind Satellite, bots, ecc a cui connettersi
+  - HiveMind Listener: server a cui si connettono HiveMind Satellite, bots, ecc.
   - Server: solo Open Voice OS Core e HiveMind Core, nessuna funzione audio
 
 Ognuno di questi profili offre caratteristiche e funzionalità uniche che possono migliorare significativamente la vostra esperienza digitale.

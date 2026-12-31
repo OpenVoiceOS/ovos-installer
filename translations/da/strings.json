@@ -6,7 +6,7 @@
     "back_button": "Tilbage",
     "quit_button": "Afslut",
     "quit_title": "Open Voice OS Installation - Afslut",
-    "quit_content": "Vil du virkelig afslutte installationsprogrammet? Der er endnu ikke installeret eller ændret noget, og du kan køre det igen når som helst.",
+    "quit_content": "Vil du virkelig afslutte installationsprogrammet? Du kan køre det igen når som helst.",
     "nav_hint": "Tilbage: forrige skærm  -  bliv ved med at gå tilbage for at afslutte"
   },
   "channels.sh": {
@@ -43,7 +43,7 @@
   },
   "profiles.sh": {
     "title": "Åbn Voice OS Installation - Profiler",
-    "content": "For at skabe et alsidigt system, der er velegnet til mange applikationer, er der tre spændende valg:\n\n  - Open Voice OS Master: Open Voice OS klassiske oplevelse\n  - HiveMind Satellite: Åbn Voice OS-lydkomponenter forbundet til HiveMind Listener\n  - HiveMind Listener: Hub til HiveMind Satellite, bots osv.. at oprette forbindelse til\n  - Server: Kun åben Voice OS Core og HiveMind Core, ingen lydfunktioner\n\nHver af disse profiler tilbyder unikke funktioner og muligheder, der i høj grad kan forbedre din digitale oplevelse.\n\nSpørgsmålet er, hvilken der passer bedst til dine behov og præferencer?\n\nVælg venligst en profil:"
+    "content": "For at skabe et alsidigt system, der er velegnet til mange applikationer, er der tre spændende valg:\n\n  - Open Voice OS Master: Open Voice OS klassiske oplevelse\n  - HiveMind Satellite: Åbn Voice OS-lydkomponenter forbundet til HiveMind Listener\n  - HiveMind Listener: server, som HiveMind Satellite, bots osv. opretter forbindelse til\n  - Server: Kun åben Voice OS Core og HiveMind Core, ingen lydfunktioner\n\nHver af disse profiler tilbyder unikke funktioner og muligheder, der i høj grad kan forbedre din digitale oplevelse.\n\nSpørgsmålet er, hvilken der passer bedst til dine behov og præferencer?\n\nVælg venligst en profil:"
   },
   "satellite.sh": {
     "title_host": "Open Voice OS Installation - Satellit 1/4",

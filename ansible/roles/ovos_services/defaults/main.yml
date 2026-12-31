@@ -14,7 +14,7 @@ ovos_services_enable_satellite: "{{ ovos_installer_profile == 'satellite' }}"
 # than by position: the command logs its database backend to stdout before printing the
 # CSV, so the header is not the first line and counting from the top would hand the
 # literal string "client_id" to allow-msg. A client id is an integer, so a line that
-# starts with digits and a comma is a client and nothing else is. A fresh hub has no
+# starts with digits and a comma is a client and nothing else is. A fresh server has no
 # clients, which yields [] and a loop that does nothing.
 ovos_services_hivemind_client_ids: >-
   {{ ovos_services_hivemind_clients.stdout_lines | default([])
