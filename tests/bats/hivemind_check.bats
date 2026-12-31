@@ -52,9 +52,12 @@ YAML
 }
 
 @test "hivemind_check_gives_up_on_a_client_that_never_returns_and_stops_it" {
-    play "echo \$\$ >'$T/pid'; exec sleep 60"
+    # The stand-in waits in Python: the task's PATH holds the venv only, so there
+    # is no sleep to call. It writes "finished" only if nothing stops it.
+    play "echo \$\$ >'$T/pid'; exec '$T/venv/bin/python' -c 'import time; time.sleep(20); open(\"$T/finished\", \"w\")'"
     assert_success
     assert_output --partial "signed_in=False"
+    [ ! -e "$T/finished" ]
     run kill -0 "$(<"$T/pid")"
     assert_failure
 }
