@@ -35,7 +35,8 @@ Um ohne Mikrofon über ein Terminal mit dem Assistenten zu sprechen:
 "
 OVOS_TEXT_CLIENT_HINT="${OVOS_TEXT_CLIENT_COMMAND:+$OVOS_TEXT_CLIENT_NOTE}"
 
-CONTENT="
+# The sign-in result comes first: below the closing words it would be off the screen.
+CONTENT="$HIVEMIND_SIGNED_IN_HINT$HIVEMIND_NOT_SIGNED_IN_HINT
 Die Installation wurde erfolgreich abgeschlossen! 🎉
 
 Ihr Sprachassistent ist jetzt einsatzbereit. Wir freuen uns darauf, dass Sie das breite Spektrum an Funktionen und Möglichkeiten dieses Sprachassistenten erkunden können.
@@ -53,7 +54,6 @@ Die Einstellungen Ihres Assistenten können in der Konfigurationsdatei ${CONFIG_
 
 Sollten Sie in Zukunft Unterstützung oder Updates benötigen, können Sie sich gerne an uns wenden. Viel Spaß mit Open Voice OS!
 $OVOS_TEXT_CLIENT_HINT
-$HIVEMIND_SIGNED_IN_HINT$HIVEMIND_NOT_SIGNED_IN_HINT
 $HIVEMIND_SATELLITE_HINT
 "
 TITLE="Open Voice OS Installations - Abschluß"

@@ -35,7 +35,8 @@ Per parlarci da un terminale, senza microfono:
 "
 OVOS_TEXT_CLIENT_HINT="${OVOS_TEXT_CLIENT_COMMAND:+$OVOS_TEXT_CLIENT_NOTE}"
 
-CONTENT="
+# The sign-in result comes first: below the closing words it would be off the screen.
+CONTENT="$HIVEMIND_SIGNED_IN_HINT$HIVEMIND_NOT_SIGNED_IN_HINT
 L'installazione è stata completata con successo! 🎉
 
 Il vostro assistente vocale è ora pronto per l'uso. Non vediamo l'ora di farvi esplorare l'ampia gamma di funzioni e possibilità di questo assistente vocale.
@@ -52,7 +53,6 @@ Le impostazioni della procedura guidata possono essere modificate nel file di co
 
 Se in futuro avrete bisogno di assistenza o di aggiornamenti, non esitate a contattarci. Buon divertimento con Open Voice OS!
 $OVOS_TEXT_CLIENT_HINT
-$HIVEMIND_SIGNED_IN_HINT$HIVEMIND_NOT_SIGNED_IN_HINT
 $HIVEMIND_SATELLITE_HINT
 "
 TITLE="Installazione di Open Voice OS - Conclusione"

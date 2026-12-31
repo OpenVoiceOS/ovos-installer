@@ -35,7 +35,8 @@ To talk to it from a terminal, without a microphone:
 "
 OVOS_TEXT_CLIENT_HINT="${OVOS_TEXT_CLIENT_COMMAND:+$OVOS_TEXT_CLIENT_NOTE}"
 
-CONTENT="
+# The sign-in result comes first: below the closing words it would be off the screen.
+CONTENT="$HIVEMIND_SIGNED_IN_HINT$HIVEMIND_NOT_SIGNED_IN_HINT
 Instalazioa behar bezala amaitu da! 🎉
 
 Zure ahots-laguntzailea prest dago. Pozik gaude ahots-laguntzaile honek eskaintzen dituen funtzio eta gaitasun sorta zabala arakatzeko.
@@ -52,7 +53,6 @@ Zure laguntzailearen ezarpenak ${CONFIG_FILE:-} konfigurazio fitxategian alda da
 
 Etorkizunean laguntza edo eguneratzerik behar baduzu, jar zaitez harremanetan. Gozatu Open Voice OS esperientzia!
 $OVOS_TEXT_CLIENT_HINT
-$HIVEMIND_SIGNED_IN_HINT$HIVEMIND_NOT_SIGNED_IN_HINT
 $HIVEMIND_SATELLITE_HINT
 "
 TITLE="Ireki Voice OS instalazioa - Amaitu"

@@ -35,7 +35,8 @@ To talk to it from a terminal, without a microphone:
 "
 OVOS_TEXT_CLIENT_HINT="${OVOS_TEXT_CLIENT_COMMAND:+$OVOS_TEXT_CLIENT_NOTE}"
 
-CONTENT="
+# The sign-in result comes first: below the closing words it would be off the screen.
+CONTENT="$HIVEMIND_SIGNED_IN_HINT$HIVEMIND_NOT_SIGNED_IN_HINT
 Asbeddi yekfa akken iwata! 🎉
 
 Amalal-ik n taɣect iheyya i useqdec. Nefṛeḥ imi ara d-tesnirmeḍ timahilin akked tzemmar n umalal-a n taɣect.
@@ -52,7 +53,6 @@ Iɣewwaren n umalal-ik zemren ad ttwabeddlen deg ufaylu n twila ${CONFIG_FILE:-}
 
 Ma teḥwaǧeḍ tallalt neɣ ileqman sya d asawen, ur ttsetḥi ara ad aɣ-d-tnermseḍ. Faṛes tarmit-ik n Open Voice OS!
 $OVOS_TEXT_CLIENT_HINT
-$HIVEMIND_SIGNED_IN_HINT$HIVEMIND_NOT_SIGNED_IN_HINT
 $HIVEMIND_SATELLITE_HINT
 "
 TITLE="Asbeddi n Open Voice OS - Tagara"

@@ -81,22 +81,39 @@ function finish() {
         HIVEMIND_HOST=hub.example HIVEMIND_PORT=5678 SATELLITE_KEY=0123456789abcdef
         HIVEMIND_CHECK_FILE="$1" TUI_WINDOW_HEIGHT=20 TUI_WINDOW_WIDTH=80
         source tui/finish.sh
-    ' _ "$T/result" "${2:-en-us}"
+        printf "%s" "$TITLE" >"$3/title"
+        printf "%s" "$HIVEMIND_SIGNED_IN_NOTE" >"$3/ok.note"
+        printf "%s" "$HIVEMIND_NOT_SIGNED_IN_NOTE" >"$3/failed.note"
+    ' _ "$T/result" "${2:-en-us}" "$T"
     assert_success
     output="$(<"$T/screen")"
 }
 
-@test "finish_screen_says_how_the_sign_in_went_in_every_language" {
+# opens_with <ok|failed> - the screen's text starts with the locale's own note.
+function opens_with() {
+    local note
+    note="$(<"$T/$1.note")"
+    [[ "$output" == *"$(<"$T/title")"$'\n'"$note"* ]]
+}
+
+@test "finish_screen_opens_with_how_the_sign_in_went_in_every_language" {
     local locale
     for locale in tui/locales/*/; do
         locale="$(basename "$locale")"
         finish ok "$locale"
-        assert_output --partial "hub.example:5678"
-        assert_equal "$(grep -c 'accepted this satellite' <<<"$output")" 1
-        refute_output --partial "could not sign in"
+        opens_with ok
+        refute_output --partial "$(<"$T/failed.note")"
         finish failed "$locale"
-        assert_output --partial "could not sign in"
+        opens_with failed
+        refute_output --partial "$(<"$T/ok.note")"
     done
+}
+
+@test "finish_screen_names_the_listener_in_english" {
+    finish ok
+    assert_output --partial "listener at hub.example:5678 accepted this satellite"
+    finish failed
+    assert_output --partial "could not sign in to the HiveMind listener at hub.example:5678"
 }
 
 @test "finish_screen_says_nothing_about_a_sign_in_that_was_not_tried" {
