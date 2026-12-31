@@ -5791,6 +5791,15 @@ assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowe
     run grep -nE '^[[:space:]]*rm .*utils/detect_(sound|display)\.py' tests/bats/*.bats
     assert_failure
 
+    # BATS_TMPDIR is /tmp itself, shared by every file; BATS_TEST_TMPDIR is not.
+    run bash -c "grep -nE '\\$\\{?BATS_TMPDIR' tests/bats/*.bats | grep -v mktemp"
+    assert_output ""
+
+    # A locale added to the checkout is seen by the tests that walk tui/locales.
+    run awk '/^@test/ { scratch = 0 } /scratch_checkout/ { scratch = 1 }
+             /mkdir -p "\$SCRATCH_LOCALE_DIR"/ && !scratch { print FNR }' tests/bats/tui_lists.bats
+    assert_output ""
+
     run grep -F -q -- "--no-parallelize-within-files" .github/workflows/shell_testing.yml
     assert_success
     run grep -F -q -- "--no-parallelize-within-files" .github/workflows/macos_ci.yml

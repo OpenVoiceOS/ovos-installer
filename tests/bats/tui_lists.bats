@@ -181,7 +181,8 @@ function setup() {
     }
     export -f whiptail whiptail_queue_has_response whiptail_dequeue_response
 
-    # Scratch locale directory for tests that need a locale of their own.
+    # Scratch locale directory for tests that need a locale of their own. Such a
+    # test calls scratch_checkout first: the other test files read tui/locales.
     SCRATCH_LOCALE_DIR="tui/locales/zz-test"
 
     # setup.sh leaves nounset on for the whole TUI, so the screens have to be
@@ -189,6 +190,12 @@ function setup() {
     # tests only ever see variables the test itself has set, which is how the
     # INSTANCE_TYPE crash in #567 reached users.
     set -u
+}
+
+# Work in a copy of the screens, so that a locale added here is seen by this test only.
+function scratch_checkout() {
+    cp -R tui utils "$BATS_TEST_TMPDIR/"
+    cd "$BATS_TEST_TMPDIR" || return 1
 }
 
 function spy_value() {
@@ -1358,6 +1365,7 @@ EOF
 @test "summary: renders the state labels the locale provides" {
     # kab-dz translated these labels, so a locale that defines them has to win
     # over the English defaults in tui/summary.sh.
+    scratch_checkout
     mkdir -p "$SCRATCH_LOCALE_DIR"
     cat >"$SCRATCH_LOCALE_DIR/summary.sh" <<'LOCALE'
 #!/usr/bin/env bash
@@ -1499,6 +1507,7 @@ function teardown() {
 
 @test "methods: falls back to English when the locale has no locked description" {
     # A locale that has not been translated yet exports no LOCKED_CONTENT.
+    scratch_checkout
     mkdir -p "$SCRATCH_LOCALE_DIR"
     cat >"$SCRATCH_LOCALE_DIR/methods.sh" <<'LOCALE'
 #!/usr/bin/env bash

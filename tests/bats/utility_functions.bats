@@ -331,7 +331,7 @@ function teardown() {
         return 0
     }
     export -f curl
-    run download_with_retry "https://example.invalid/tool" "$BATS_TMPDIR/tool"
+    run download_with_retry "https://example.invalid/tool" "$BATS_TEST_TMPDIR/tool"
     assert_success
     assert_equal "$(wc -l <"$attempts_file" | tr -d ' ')" "1"
     unset curl
@@ -352,7 +352,7 @@ function teardown() {
     }
     export -f curl
     DOWNLOAD_MAX_ATTEMPTS=3
-    run download_with_retry "https://example.invalid/tool" "$BATS_TMPDIR/tool"
+    run download_with_retry "https://example.invalid/tool" "$BATS_TEST_TMPDIR/tool"
     assert_success
     assert_equal "$(wc -l <"$attempts_file" | tr -d ' ')" "2"
     unset curl
@@ -368,7 +368,7 @@ function teardown() {
     }
     export -f curl
     DOWNLOAD_MAX_ATTEMPTS=2
-    run download_with_retry "https://example.invalid/tool" "$BATS_TMPDIR/tool"
+    run download_with_retry "https://example.invalid/tool" "$BATS_TEST_TMPDIR/tool"
     assert_failure
     assert_equal "$(wc -l <"$attempts_file" | tr -d ' ')" "2"
     run grep -c "download failed" "$LOG_FILE"
@@ -379,7 +379,7 @@ function teardown() {
 
 @test "function_download_yq_reports_a_failed_download" {
     LOG_FILE="$(mktemp)"
-    YQ_BINARY_PATH="$BATS_TMPDIR/yq"
+    YQ_BINARY_PATH="$BATS_TEST_TMPDIR/yq"
     DOWNLOAD_MAX_ATTEMPTS=1
     function curl() {
         return 22
@@ -402,7 +402,7 @@ function teardown() {
     export -f curl
     DOWNLOAD_MAX_ATTEMPTS=2
     DOWNLOAD_TIMEOUT=120
-    run download_with_retry "https://example.invalid/tool" "$BATS_TMPDIR/tool"
+    run download_with_retry "https://example.invalid/tool" "$BATS_TEST_TMPDIR/tool"
     assert_failure
 
     # Each attempt gets what is left of the one budget, never a fresh 120s.
@@ -424,7 +424,7 @@ function teardown() {
     export -f curl
     DOWNLOAD_MAX_ATTEMPTS=3
     DOWNLOAD_TIMEOUT=0
-    run download_with_retry "https://example.invalid/tool" "$BATS_TMPDIR/tool"
+    run download_with_retry "https://example.invalid/tool" "$BATS_TEST_TMPDIR/tool"
     assert_failure
     assert_equal "$(wc -l <"$attempts_file" | tr -d ' ')" "0"
     run grep -c "budget of 0s exhausted" "$LOG_FILE"
