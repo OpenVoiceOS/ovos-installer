@@ -64,6 +64,8 @@ ovos_services_venv_path: >-
      | default(ovos_installer_user_home + '/.venvs/ovos')) }}
 ovos_services_systemd_user_path: >-
   {{ ovos_installer_systemd_user_path | default(ovos_installer_user_home + '/.config/systemd/user') }}
+# Present only where systemd is the running service manager.
+ovos_services_systemd_runtime_path: /run/systemd/system
 ovos_services_systemd_system_path: >-
   {{ ovos_installer_systemd_system_path | default('/etc/systemd/system') }}
 ovos_services_systemd_unit_mode: "0644"

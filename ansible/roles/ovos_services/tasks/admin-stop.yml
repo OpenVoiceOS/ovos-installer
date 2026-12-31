@@ -31,6 +31,16 @@
     - ovos_services_manager == 'launchd'
     - ovos_services_stale_admin.stat.exists
 
+# Where no systemd runs (a container, a chroot, WSL2 without it) no unit can run
+# either, and systemctl has nothing to answer.
+- name: Look for a running systemd
+  ansible.builtin.stat:
+    path: "{{ ovos_services_systemd_runtime_path }}"
+  register: ovos_services_systemd_runtime
+  when:
+    - ovos_services_manager == 'systemd'
+    - ovos_services_stale_admin.stat.exists
+
 - name: Check that the PHAL admin service no longer runs (systemd)
   ansible.builtin.command:
     argv:
@@ -39,12 +49,12 @@
       - "{{ ovos_services_admin_unit }}"
   register: ovos_services_admin_active
   changed_when: false
-  failed_when: >-
-    ovos_services_admin_active.stdout | default('') | trim
-    in ['active', 'activating', 'reloading', 'deactivating']
+  # No answer is not a stopped service: only these two states are.
+  failed_when: ovos_services_admin_active.stdout | default('') | trim not in ['inactive', 'failed']
   when:
     - ovos_services_manager == 'systemd'
     - ovos_services_stale_admin.stat.exists
+    - ovos_services_systemd_runtime.stat.exists
     - not ansible_check_mode
 
 - name: Check that the PHAL admin service no longer runs (launchd)

@@ -13,6 +13,8 @@ function matrix() {
                    step && /^  [a-z]/ { exit }
                    step && run { sub(/^          /, ""); print }
                    step && /^        run: \|/ { run = 1 }' "$WORKFLOW")"
+    # the workflow appends, so a second call would read both matrices
+    : >"$BATS_TEST_TMPDIR/out"
     GITHUB_OUTPUT="$BATS_TEST_TMPDIR/out" bash -c "${script//\$\{\{ github.event_name \}\}/$1}"
     sed -n 's/^scenarios=//p' "$BATS_TEST_TMPDIR/out" |
         python3 -c 'import json, sys
@@ -27,7 +29,6 @@ for s in json.load(sys.stdin):
     assert_equal "${#lines[@]}" 6
     local event
     for event in push pull_request; do
-        rm -f "$BATS_TEST_TMPDIR/out"
         run matrix "$event"
         assert_success
         assert_equal "${#lines[@]}" 3
@@ -40,6 +41,8 @@ for s in json.load(sys.stdin):
     assert_equal "$(grep -c ' true$' <<<"$output")" 1
 
     run matrix schedule
+    assert_success
+    assert_equal "${#lines[@]}" 6
     refute_output --partial " false"
 }
 

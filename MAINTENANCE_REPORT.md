@@ -2,6 +2,23 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Combine the approved pull 
 
 # Maintenance report
 
+## 2026-12-31 — Review of the combined pull requests
+
+- [`admin-stop.yml`](ansible/roles/ovos_services/tasks/admin-stop.yml): where systemd runs, the
+  uninstall and the upgrade go on only when the PHAL admin service answers `inactive` or `failed`.
+  An empty answer used to pass.
+- [`phal_admin_root.bats`](tests/bats/phal_admin_root.bats): renders on ansible-core 2.17, and
+  evaluates the task's own `changed_when`.
+- [`ci_macos.bats`](tests/bats/ci_macos.bats): each matrix is read from an empty file, so a nightly
+  scenario that skips the uninstall is caught.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** checked the four CodeRabbit comments, fixed them and their tests, and broke
+  each case on purpose to see the test fail.
+- **Oversight:** requested by the maintainer.
+
 ## 2026-12-31 — Ten pull requests combined
 
 - #710, #712, #713, #714, #715, #719, #720, #721, #722, #726 and #727 are merged together, so
