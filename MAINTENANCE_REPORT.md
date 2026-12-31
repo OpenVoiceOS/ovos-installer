@@ -1,4 +1,4 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Combine the approved pull requests.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Stop early on Python 3.15 and bump pins.
 
 # Maintenance report
 
