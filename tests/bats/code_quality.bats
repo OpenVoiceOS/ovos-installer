@@ -1311,7 +1311,7 @@ print('constraint=' + cfg['global']['constraint'])
     run bash -c "grep -A40 -F -- \"- name: Remove tracked ovos-gui package requirements (Debian Trixie Mark II/DevKit)\" \"$file\" | grep -q -- \"autoremove: false\""
     assert_success
 
-    run grep -F -q "regex_search(ovos_installer_raspberry_pi_4_regex)" "$file"
+    run grep -F -q "is search(ovos_installer_raspberry_pi_4_regex)" "$file"
     assert_success
 
     run bash -c "grep -A50 -F -- \"- name: Remove tracked ovos-gui package requirements (Debian Trixie Mark II/DevKit)\" \"$file\" | grep -F -q -- \"'tas5806' in (ovos_installer_i2c_devices | default([]))\""
@@ -2385,7 +2385,7 @@ YAML
     run grep -q "Manage touchscreen, DevKit vs Mark II" "$file"
     assert_success
 
-    run grep -F -q "regex_search(ovos_installer_raspberry_pi_4_regex)" "$file"
+    run grep -F -q "is search(ovos_installer_raspberry_pi_4_regex)" "$file"
     assert_success
 
     run bash -c "grep -A10 -F -- \"- name: Manage touchscreen, DevKit vs Mark II\" \"$file\" | grep -F -q -- \"'tas5806' in (ovos_installer_i2c_devices | default([]))\""
@@ -5787,9 +5787,8 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
 }
 
 @test "community_general_is_held_at_12_until_ansible_is_upgraded" {
-    # Newer majors need a newer ansible-core than ANSIBLE_CORE_VERSION in utils/common.sh
-    # installs, and Ansible only warns about that, so nothing else in CI would fail.
-    # Drop this test and the Renovate rule together with the move to ansible-core 2.19.
+    # Newer majors need ansible-core 2.19, and Pythons below 3.12 get an older one (see
+    # ansible_core_version_for). Ansible only warns about that, so nothing else would fail.
     local version
     version="$(awk '/name: community.general/ { getline; print $2; exit }' ansible/requirements.yml)"
     [[ "$version" == 12.* ]]
@@ -5868,16 +5867,18 @@ PY
 }
 
 @test "ci_replays_the_ansible_core_the_installer_ships" {
-    local version
-    version="$(awk -F'"' '/^[[:space:]]*ANSIBLE_CORE_VERSION="/ { print $2; exit }' utils/common.sh)"
-    [ -n "$version" ]
+    local workflow
+    for workflow in scenarios-archlinux scenarios-ubuntu2404; do
+        run grep -F -q 'ansible_core_version_for "$1"' ".github/workflows/${workflow}.yml"
+        assert_success
+        run grep -E 'ansible(-core)?==[0-9]' ".github/workflows/${workflow}.yml"
+        assert_failure
+    done
 
-    run grep -F -q "OVOS_CI_ANSIBLE_CORE_VERSION: ${version}" .github/workflows/scenarios-archlinux.yml
-    assert_success
     local docker requests
     docker="$(awk -F'"' '/^[[:space:]]*local docker_version="/ { print $2; exit }' utils/common.sh)"
     requests="$(awk -F'"' '/^[[:space:]]*local requests_version="/ { print $2; exit }' utils/common.sh)"
-    run grep -F -q "\"ansible-core==${version}\" \"docker==${docker}\" \"requests==${requests}\"" .github/workflows/scenarios-ubuntu2404.yml
+    run grep -F -q "\"docker==${docker}\" \"requests==${requests}\"" .github/workflows/scenarios-ubuntu2404.yml
     assert_success
 }
 
@@ -5899,8 +5900,7 @@ for name in sorted(found):
 PY
     assert_success
     assert_line "common.sh ansible-core docker requests"
-    assert_line "scenarios-archlinux.yml ansible-core"
-    assert_line "scenarios-ubuntu2404.yml ansible-core docker requests"
+    assert_line "scenarios-ubuntu2404.yml docker requests"
 }
 
 @test "pipelining_applies_to_the_local_connection_the_playbook_uses" {

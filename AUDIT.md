@@ -9,6 +9,13 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Let users choose the wake 
   writes have no effect; it always runs at 0.5 and 3.
 - **Open:** the wake word models were measured with synthetic voices only.
 
+## 2026-12-31 — Raspberry Pi conditions
+
+- **Fixed:** installs on a Pi with Python 3.12 or newer would have stopped at a condition
+  ansible-core 2.19+ refuses, and Mark II devices at the firmware step.
+- **Open:** no CI job runs the Raspberry Pi tasks, so such a condition is only caught by
+  [`conditionals.bats`](tests/bats/conditionals.bats) and review.
+
 ## 2026-12-31 — PHAL admin uninstall gate
 
 - **Fixed:** no answer from `systemctl` counted as a stopped service, so the root service's files
@@ -30,6 +37,11 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Let users choose the wake 
 - **Open:** the platform-only lists are kept by hand. A file that is not listed runs both, so a
   missing entry costs runners, not coverage. Skipping `tui/` holds while every install job runs from
   a scenario file.
+
+## 2026-12-31 — ansible-core support
+
+- **Fixed:** hosts on Python 3.12 and newer were given an ansible-core past its end of life.
+- **Open:** Python 3.9 to 3.11 still get 2.15 or 2.17, as no maintained series runs on them.
 
 ## 2026-12-31 — Python 3.15
 

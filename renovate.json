@@ -15,14 +15,7 @@
       "description": "The same packages where CI installs them",
       "customType": "regex",
       "managerFilePatterns": ["/^\\.github/workflows/scenarios-[a-z0-9]+\\.yml$/"],
-      "matchStrings": ["\"(?<depName>ansible-core|docker|requests)==(?<currentValue>[0-9.]+)\""],
-      "datasourceTemplate": "pypi"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": ["/^\\.github/workflows/scenarios-archlinux\\.yml$/"],
-      "matchStrings": ["OVOS_CI_ANSIBLE_CORE_VERSION: (?<currentValue>[0-9.]+)"],
-      "depNameTemplate": "ansible-core",
+      "matchStrings": ["\"(?<depName>docker|requests)==(?<currentValue>[0-9.]+)\""],
       "datasourceTemplate": "pypi"
     }
   ],
@@ -34,7 +27,7 @@
       "enabled": false
     },
     {
-      "description": "community.general 14 requires ansible-core 2.19; the installer ships ansible-core 2.17. Lift this together with the move to ansible-core 2.19.",
+      "description": "community.general 14 requires ansible-core 2.19; the installer ships ansible-core 2.17 below Python 3.12. Lift this once every supported Python gets 2.19 or newer.",
       "matchPackageNames": ["community.general"],
       "allowedVersions": "<13"
     }
