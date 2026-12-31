@@ -29,6 +29,25 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Shorten the macOS queue.
 - **AI Model:** Claude Sonnet 5.6, via Claude Code.
 - **Actions Taken:** ran the old rules over recent pull requests, rewrote the script and its tests.
 
+## 2026-12-31 — ansible-core instead of the ansible package
+
+- The installer installs `ansible-core` 2.17.14 (2.15.13 below Python 3.10) instead of
+  `ansible` 10.7.0 (8.7.0). Those releases already resolved to the same core series; what goes
+  away is about 230 MB and 21,000 files of bundled collections the playbook did not use, as the
+  five collections of [`requirements.yml`](ansible/requirements.yml) are installed anyway.
+- The Arch Linux install and the role replay on Ubuntu use the same pin.
+- Two new tests: every collection the playbook names is in `requirements.yml`, and CI uses the
+  core version of [`utils/common.sh`](utils/common.sh).
+- Verification: every module, lookup and filter of the playbook resolved with `ansible-core`
+  and the listed collections only; syntax check; playbook tests; the CI installs of the pull
+  request. **Not measured:** the install time on a Raspberry Pi.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** measured both installs, wrote the change and its tests.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
+
 ## 2026-12-31 — Faster playbook
 
 - The two `ip-api.com` lookups (timezone, telemetry country) give up after two tries of 5 seconds.
