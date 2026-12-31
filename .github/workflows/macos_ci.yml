@@ -9,6 +9,8 @@ concurrency:
 
 on:
   pull_request:
+    # ready_for_review: a draft runs nothing here, so leaving draft has to start it.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/macos_ci.yml
       - .github/scripts/**
@@ -32,13 +34,18 @@ on:
       - ansible/**
       - tests/bats/**
       - tui/**
+  schedule:
+    - cron: "10 4 * * *"
   workflow_dispatch:
 
 jobs:
   changes:
+    # GitHub runs five macOS jobs at a time: a draft does not take any of them.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.platform.outputs.run }}
+      bats: ${{ steps.platform.outputs.bats }}
       scenarios: ${{ steps.matrix.outputs.scenarios }}
       bats_runners: ${{ steps.matrix.outputs.bats_runners }}
     steps:
@@ -48,7 +55,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Decide whether macOS jobs are needed
+      - name: Decide which macOS jobs are needed
         id: platform
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -59,34 +66,35 @@ jobs:
       # formula that has none unless told to build it from source, so an install
       # there stops at the first one (mpg123, sox, mpv and libomp in October 2026).
       # So the runners are macos-26 and macos-15. GitHub runs five macOS jobs at a
-      # time, so a pull request gets four: the BATS suite on the newest macOS and
-      # three scenarios that between them cover both versions, both channels, both
-      # profiles and both feature sets. main runs the whole grid.
+      # time, so a pull request and a push to main get four: the BATS suite on the
+      # newest macOS and three scenarios that between them cover both versions, both
+      # channels, both profiles and both feature sets. One of them also uninstalls,
+      # the one that installed the most. The nightly run takes the whole grid.
       - name: Choose the scenario matrix
         id: matrix
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.event_name }}" = "push" ]; then
             printf 'bats_runners=["macos-26"]\n' >>"$GITHUB_OUTPUT"
             printf 'scenarios=%s\n' '[
-              {"runner":"macos-26","channel":"testing","profile":"ovos","feature_set":"all"},
-              {"runner":"macos-15","channel":"testing","profile":"ovos","feature_set":"minimal"},
-              {"runner":"macos-15","channel":"alpha","profile":"server","feature_set":"minimal"}
+              {"runner":"macos-26","channel":"testing","profile":"ovos","feature_set":"all","uninstall":true},
+              {"runner":"macos-15","channel":"testing","profile":"ovos","feature_set":"minimal","uninstall":false},
+              {"runner":"macos-15","channel":"alpha","profile":"server","feature_set":"minimal","uninstall":false}
             ]' | tr -d '\n ' >>"$GITHUB_OUTPUT"
           else
             printf 'bats_runners=["macos-26","macos-15"]\n' >>"$GITHUB_OUTPUT"
             printf 'scenarios=%s\n' '[
-              {"runner":"macos-26","channel":"testing","profile":"ovos","feature_set":"minimal"},
-              {"runner":"macos-26","channel":"testing","profile":"ovos","feature_set":"all"},
-              {"runner":"macos-26","channel":"alpha","profile":"server","feature_set":"minimal"},
-              {"runner":"macos-15","channel":"testing","profile":"ovos","feature_set":"minimal"},
-              {"runner":"macos-15","channel":"testing","profile":"ovos","feature_set":"all"},
-              {"runner":"macos-15","channel":"alpha","profile":"server","feature_set":"minimal"}
+              {"runner":"macos-26","channel":"testing","profile":"ovos","feature_set":"minimal","uninstall":true},
+              {"runner":"macos-26","channel":"testing","profile":"ovos","feature_set":"all","uninstall":true},
+              {"runner":"macos-26","channel":"alpha","profile":"server","feature_set":"minimal","uninstall":true},
+              {"runner":"macos-15","channel":"testing","profile":"ovos","feature_set":"minimal","uninstall":true},
+              {"runner":"macos-15","channel":"testing","profile":"ovos","feature_set":"all","uninstall":true},
+              {"runner":"macos-15","channel":"alpha","profile":"server","feature_set":"minimal","uninstall":true}
             ]' | tr -d '\n ' >>"$GITHUB_OUTPUT"
           fi
 
   macos-bats:
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: needs.changes.outputs.bats == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -335,6 +343,7 @@ jobs:
           fi
 
       - name: Create uninstall scenario
+        if: matrix.uninstall
         shell: bash
         run: |
           mkdir -p "$HOME/.config/ovos-installer"
@@ -354,11 +363,13 @@ jobs:
           EOF
 
       - name: Run uninstall smoke test
+        if: matrix.uninstall
         run: sudo -E env REUSE_CACHED_ARTIFACTS=true "$BASH_BIN" setup.sh
 
       # Everything the install added has to be gone - files, launchd jobs, Homebrew
       # packages - and everything that was there before has to still be there.
       - name: Validate the uninstall gave the machine back
+        if: matrix.uninstall
         run: '"$BASH_BIN" .github/scripts/machine_state.sh compare "$RUNNER_TEMP/machine-before"'
 
       - name: Dump launchd diagnostics on failure

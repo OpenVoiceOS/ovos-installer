@@ -1216,9 +1216,6 @@ print('constraint=' + cfg['global']['constraint'])
     assert_success
     run bash -c "grep -A4 -F -- \"- name: Look for anything in the OVOS virtualenv that is not the user's\" \"$file\" | grep -F -q -- '\"!\", \"-user\", \"{{ ovos_installer_user }}\"'"
     assert_success
-    # And the service stops leaving it.
-    run grep -q '^export PYTHONDONTWRITEBYTECODE=1$' ansible/roles/ovos_services/templates/virtualenv/wrapper-ovos-phal-admin.sh.j2
-    assert_success
 }
 
 @test "ovos_config_defaults_guard_ansible_facts_system_references" {
@@ -2064,7 +2061,7 @@ YAML
     run grep -q "Stop Mark 2 install flow while cleaning" "$tasks_file"
     assert_failure
 
-    run grep -F -q "ansible.builtin.import_tasks: install.yml" "$tasks_file"
+    run grep -F -q "ansible.builtin.include_tasks: install.yml" "$tasks_file"
     assert_success
 
     run grep -F -q "when: not (ovos_hardware_mark2_is_cleaning | bool)" "$tasks_file"
@@ -4527,14 +4524,14 @@ function anchors_of() {
     assert_success
 }
 
-@test "launchd_system_scope_uses_root_cache_home" {
+@test "launchd_system_scope_uses_root_owned_homes" {
     run grep -q "'/var/root' if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
     assert_success
 
-    run grep -q "'/var/root/.cache' if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
+    run grep -q "ovos_services_admin_xdg_cache_home if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
     assert_success
 
-    run grep -q "'/var/root/.config' if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
+    run grep -q "ovos_services_admin_xdg_config_home if item.scope == 'system'" ansible/roles/ovos_services/templates/launchd/service.plist.j2
     assert_success
 }
 
@@ -4820,10 +4817,10 @@ function teardown() {
     assert_success
 
     local constraints_line packages_line
-    constraints_line="$(command grep -n "import_tasks: constraints.yml" "$main" | cut -d: -f1)"
-    packages_line="$(command grep -n "import_tasks: packages.yml" "$main" | cut -d: -f1)"
+    constraints_line="$(command grep -n "include_tasks: constraints.yml" "$main" | cut -d: -f1)"
+    packages_line="$(command grep -n "include_tasks: packages.yml" "$main" | cut -d: -f1)"
 
-    [ -n "$constraints_line" ] || { echo "constraints.yml is never imported" >&2; return 1; }
+    [ -n "$constraints_line" ] || { echo "constraints.yml is never included" >&2; return 1; }
     [ "$constraints_line" -lt "$packages_line" ] || {
         echo "constraints.yml ($constraints_line) must be imported before packages.yml ($packages_line)" >&2
         return 1
@@ -5322,7 +5319,7 @@ print(' '.join(out))
     # The directory is created before the CLI is ever called, so neither side has to.
     local dir_line cli_line
     dir_line="$(grep -n 'Ensure the HiveMind configuration directory exists' "$file" | cut -d: -f1)"
-    cli_line="$(grep -n 'Read the HiveMind clients from the hub database' "$file" | cut -d: -f1)"
+    cli_line="$(grep -n 'Read the HiveMind clients from the server database' "$file" | cut -d: -f1)"
     [ -n "$dir_line" ]
     [ -n "$cli_line" ]
     [ "$dir_line" -lt "$cli_line" ]
@@ -5331,12 +5328,12 @@ print(' '.join(out))
     assert_success
 
     # And the read retries, for what a service starting underneath it can still do.
-    run bash -c "grep -A14 -F -- 'Read the HiveMind clients from the hub database' '$file' | grep -q 'until: ovos_services_hivemind_clients is success'"
+    run bash -c "grep -A14 -F -- 'Read the HiveMind clients from the server database' '$file' | grep -q 'until: ovos_services_hivemind_clients is success'"
     assert_success
 
     # It stays fatal: a silent failure here grants nothing and reports success, which
     # is the thing this whole file exists to prevent.
-    run bash -c "grep -A14 -F -- 'Read the HiveMind clients from the hub database' '$file' | grep -q 'failed_when: false'"
+    run bash -c "grep -A14 -F -- 'Read the HiveMind clients from the server database' '$file' | grep -q 'failed_when: false'"
     assert_failure
 }
 
@@ -5790,9 +5787,9 @@ for template in ('core-requirements.txt.j2', 'satellite-requirements.txt.j2'):
 }
 
 @test "community_general_is_held_at_12_until_ansible_is_upgraded" {
-    # Newer majors need a newer ansible-core than ANSIBLE_VERSION in utils/common.sh
+    # Newer majors need a newer ansible-core than ANSIBLE_CORE_VERSION in utils/common.sh
     # installs, and Ansible only warns about that, so nothing else in CI would fail.
-    # Drop this test and the Renovate rule together with the move to Ansible 12.
+    # Drop this test and the Renovate rule together with the move to ansible-core 2.19.
     local version
     version="$(awk '/name: community.general/ { getline; print $2; exit }' ansible/requirements.yml)"
     [[ "$version" == 12.* ]]
@@ -5803,6 +5800,153 @@ rules = json.load(open("renovate.json")).get("packageRules", [])
 assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowedVersions") == "<13" for r in rules)
 '
     assert_success
+}
+
+@test "telemetry_verifies_the_server_certificate" {
+    run grep -x "ovos_telemetry_validate_certs: true" ansible/roles/ovos_telemetry/defaults/main.yml
+    assert_success
+}
+
+@test "mycroft_conf_gives_runtime_skill_installs_the_channel_constraints" {
+    local conf_file="ansible/roles/ovos_config/templates/mycroft.conf.j2"
+
+    run grep -F '"constraints": "{{ ovos_config_skills_constraints_url }}"' "$conf_file"
+    assert_success
+
+    run grep -F '"allow_alphas": {{ (ovos_installer_channel == '"'"'alpha'"'"') | lower }}' "$conf_file"
+    assert_success
+}
+
+@test "runtime_skill_constraints_address_renders_the_channel" {
+    if ! command -v ansible-playbook >/dev/null 2>&1; then
+        skip "ansible-playbook is not available"
+    fi
+    # Without the virtualenv role's address, as in a run that does not load it.
+    local play base
+    base="https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main"
+    play="$(mktemp "${BATS_TEST_TMPDIR:-/tmp}/render.XXXXXX.yml")"
+    cat >"$play" <<YAML
+- hosts: localhost
+  gather_facts: false
+  vars_files:
+    - $PWD/ansible/roles/ovos_config/defaults/main.yml
+  tasks:
+    - ansible.builtin.debug:
+        msg: "address={{ ovos_config_skills_constraints_url }}"
+YAML
+
+    run ansible-playbook -i localhost, -c local "$play" -e ovos_installer_channel=testing
+    assert_success
+    assert_output --partial "address=${base}/constraints-testing.txt"
+
+    run ansible-playbook -i localhost, -c local "$play" -e ovos_installer_channel=stable \
+        -e ovos_virtualenv_constraints_url=https://example.org/pins.txt
+    assert_success
+    assert_output --partial "address=https://example.org/pins.txt"
+}
+
+@test "every_collection_the_playbook_names_is_in_its_requirements" {
+    # The installer ships ansible-core alone, so an undeclared collection is missing.
+    run python3 - <<'PY'
+import pathlib, re, yaml
+requirements = yaml.safe_load(pathlib.Path("ansible/requirements.yml").read_text())
+declared = {collection["name"] for collection in requirements["collections"]}
+declared.add("ansible.builtin")
+module = re.compile(r"^\s*(?:- )?([a-z_]+\.[a-z_]+)\.[a-z0-9_]+:(?:\s|$)", re.M)
+plugin = re.compile(r"(?:lookup|query)\(\s*['\"]([a-z_]+\.[a-z_]+)\.|\|[ \t]*([a-z_]+\.[a-z_]+)\.[a-z0-9_]+")
+for path in pathlib.Path("ansible").rglob("*"):
+    if path.suffix not in (".yml", ".j2"):
+        continue
+    text = path.read_text()
+    used = set(module.findall(text)) if path.parent.name in ("tasks", "handlers") else set()
+    used |= {name for pair in plugin.findall(text) for name in pair if name}
+    for name in sorted(used - declared):
+        print(f"{path}: {name}")
+PY
+    assert_success
+    assert_output ""
+}
+
+@test "ci_replays_the_ansible_core_the_installer_ships" {
+    local version
+    version="$(awk -F'"' '/^[[:space:]]*ANSIBLE_CORE_VERSION="/ { print $2; exit }' utils/common.sh)"
+    [ -n "$version" ]
+
+    run grep -F -q "OVOS_CI_ANSIBLE_CORE_VERSION: ${version}" .github/workflows/scenarios-archlinux.yml
+    assert_success
+    run grep -F -q "\"ansible-core==${version}\"" .github/workflows/scenarios-ubuntu2404.yml
+    assert_success
+}
+
+@test "pipelining_applies_to_the_local_connection_the_playbook_uses" {
+    run awk '/^\[/ { section = $0 } /^pipelining *= *True/ { print section }' ansible.cfg
+    assert_output "[connection]"
+}
+
+@test "geo_lookups_give_up_quickly_when_the_service_does_not_answer" {
+    # 6 attempts of 30 seconds held an install for three minutes.
+    local role
+    for role in timezone telemetry; do
+        run python3 - "$role" <<'PY'
+import sys, yaml
+role = sys.argv[1]
+prefix = "ovos_timezone" if role == "timezone" else "ovos_telemetry_geoip"
+variables = yaml.safe_load(open(f"ansible/roles/ovos_{role}/vars/main.yml"))
+worst = (variables[f"{prefix}_retries"] + 1) * variables[f"{prefix}_timeout"] \
+    + variables[f"{prefix}_retries"] * variables[f"{prefix}_delay"]
+assert worst <= 15, worst
+tasks = open(f"ansible/roles/ovos_{role}/tasks/main.yml").read()
+assert f'timeout: "{{{{ {prefix}_timeout }}}}"' in tasks
+PY
+        assert_success
+    done
+}
+
+@test "tuning_include_carries_the_tag_of_every_role_it_brings_in" {
+    # A dynamic include that lacks a tag is not run under it, and nothing below it.
+    run python3 - <<'PY'
+import pathlib, yaml
+roles = pathlib.Path("ansible/roles")
+def tags_below(path):
+    found, stack = set(), list(yaml.safe_load(path.read_text()) or [])
+    while stack:
+        task = stack.pop()
+        value = task.get("tags", [])
+        found.update([value] if isinstance(value, str) else value)
+        for key, item in task.items():
+            if key in ("block", "rescue", "always"):
+                stack.extend(item)
+            elif key.endswith(("include_tasks", "import_tasks")):
+                found |= tags_below(path.parent / (item if isinstance(item, str) else item["file"]))
+            elif key.endswith(("include_role", "import_role")):
+                found |= tags_below(roles / item["name"] / "tasks" / item.get("tasks_from", "main.yml"))
+    return found
+base = roles / "ovos_installer/tasks"
+include = next(t for t in yaml.safe_load((base / "main.yml").read_text()) if t["name"] == "Include tuning.yml")
+assert include["ansible.builtin.include_tasks"] == "tuning.yml", include
+missing = (tags_below(base / "tuning.yml") | {"uninstall"}) - set(include["tags"]) - {"always", "never"}
+assert not missing, missing
+PY
+    assert_success
+}
+
+
+@test "launchd_restarts_do_not_wait_five_seconds_for_each_service" {
+    local handlers="ansible/roles/ovos_services/handlers/main.yml"
+    run grep -c -F "state: \"{{ 'reloaded' if ovos_services_launchd_run_at_load | bool else 'restarted' }}\"" "$handlers"
+    assert_success
+    assert_output "2"
+    # Reloading only restarts a service because it starts on load.
+    run grep -q -x "ovos_services_launchd_run_at_load: true" ansible/roles/ovos_services/defaults/main.yml
+    assert_success
+}
+
+@test "user_services_do_not_reload_with_a_signal_that_ends_them" {
+    # No service handles SIGHUP, so it ends the process, and systemd counts that
+    # as a clean exit that Restart=on-failure leaves alone.
+    local units="ansible/roles/ovos_services/templates/virtualenv"
+    run bash -c "grep -l '^ExecReload[[:space:]]*=.*HUP' $units/*.service.j2"
+    assert_output ""
 }
 
 @test "bats_files_share_no_fixed_paths_so_they_can_run_in_parallel" {

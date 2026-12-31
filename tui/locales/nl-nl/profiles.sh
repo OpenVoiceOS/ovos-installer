@@ -4,7 +4,7 @@ Om een veelzijdig en netwerksysteem te creëren dat geschikt is voor vele toepas
 
   - OpenVoice OS Master: de klassieke OpenVoice OS-ervaring
   - HiveMind Satellite: OpenVoice OS-audiocomponenten die zijn aangesloten op HiveMind Listener
-  - HiveMind Listener: Hub voor HiveMind Satellite, bots, enz. om verbinding mee te maken
+  - HiveMind Listener: server waarmee HiveMind Satellite, bots, enz. verbinding maken
   - Server: Alleen OpenVoice OS Core en HiveMind Core, geen audiofuncties
 
 Elk van deze profielen biedt unieke functies en mogelijkheden die je digitale ervaring aanzienlijk kunnen verbeteren.

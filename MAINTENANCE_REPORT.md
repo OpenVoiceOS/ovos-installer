@@ -1,6 +1,138 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make CI faster and cheaper.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Combine the approved pull requests.
 
 # Maintenance report
+
+## 2026-12-31 — Review of the combined pull requests
+
+- [`admin-stop.yml`](ansible/roles/ovos_services/tasks/admin-stop.yml): where systemd runs, the
+  uninstall and the upgrade go on only when the PHAL admin service answers `inactive` or `failed`.
+  An empty answer used to pass.
+- [`phal_admin_root.bats`](tests/bats/phal_admin_root.bats): renders on ansible-core 2.17, and
+  evaluates the task's own `changed_when`.
+- [`ci_macos.bats`](tests/bats/ci_macos.bats): each matrix is read from an empty file, so a nightly
+  scenario that skips the uninstall is caught.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** checked the four CodeRabbit comments, fixed them and their tests, and broke
+  each case on purpose to see the test fail.
+- **Oversight:** requested by the maintainer.
+
+## 2026-12-31 — Ten pull requests combined
+
+- #710, #712, #713, #714, #715, #719, #720, #721, #722, #726 and #727 are merged together, so
+  that their conflicts are resolved once and CI runs once.
+- With #710 in, the PHAL admin unit loses the same `ExecReload=... HUP` line that #714 removed
+  from the other services.
+- The Ubuntu replay step installs `ansible-core` (#720) and `uv` (#710) together
+  ([`scenarios-ubuntu2404.yml`](.github/workflows/scenarios-ubuntu2404.yml)). The reports and the
+  BATS files keep both sides.
+- Verification: the whole BATS suite, the Python tests in `scripts/`, `actionlint` and `shellcheck`.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** merged the branches, resolved the conflicts and ran the tests.
+- **Oversight:** the maintainer approved combining these ten pull requests.
+
+## 2026-12-31 — Fewer macOS jobs
+
+- A push to `main` runs the same four macOS jobs as a pull request. The whole grid runs nightly.
+- A pull request uninstalls in one of its three scenarios instead of all of them.
+- Draft pull requests take no macOS runner.
+- Verification: [`ci_macos.bats`](tests/bats/ci_macos.bats) and the CI of the pull request.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** measured queue and run times of recent CI jobs, changed the workflow.
+
+## 2026-12-31 — Choosing the platforms a pull request runs on
+
+- [`platform_changes.sh`](.github/scripts/platform_changes.sh) skipped nothing on any of the last
+  63 pull requests: the reports and tests that nearly every one updates counted as affecting both
+  platforms. Markdown, tests, `tui/` and unrelated workflows no longer start an install.
+- On macOS the BATS suite and the install scenarios are decided apart: a test or interface change
+  runs BATS alone.
+- Verification: [`platform_changes.bats`](tests/bats/platform_changes.bats) and the CI of the pull
+  request.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** ran the old rules over recent pull requests, rewrote the script and its tests.
+
+## 2026-12-31 — ansible-core instead of the ansible package
+
+- The installer installs `ansible-core` 2.17.14 (2.15.13 below Python 3.10) instead of
+  `ansible` 10.7.0 (8.7.0). Those releases already resolved to the same core series; what goes
+  away is about 230 MB and 21,000 files of bundled collections the playbook did not use, as the
+  five collections of [`requirements.yml`](ansible/requirements.yml) are installed anyway.
+- The Arch Linux install and the role replay on Ubuntu use the same pin.
+- Two new tests: every collection the playbook names is in `requirements.yml`, and CI uses the
+  core version of [`utils/common.sh`](utils/common.sh).
+- Verification: every module, lookup and filter of the playbook resolved with `ansible-core`
+  and the listed collections only; syntax check; playbook tests; the CI installs of the pull
+  request. **Not measured:** the install time on a Raspberry Pi.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** measured both installs, wrote the change and its tests.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
+
+## 2026-12-31 — Faster playbook
+
+- The two `ip-api.com` lookups (timezone, telemetry country) give up after two tries of 5 seconds.
+  With the 30-second default and 5 retries, an unanswered lookup held one CI install for 197 of its
+  320 seconds before it used the system timezone.
+- Pipelining was set under `[ssh_connection]`, which the local connection does not read. It is under
+  `[connection]` in [`ansible.cfg`](ansible.cfg).
+- The task files of the Mark II, containers, virtualenv and tuning roles are included, not imported,
+  so a machine that does not need them skips one include instead of every task. Variables and
+  handlers of the first three roles stay in scope as before.
+- On macOS the restart handlers reload each service instead of using `restarted`, which reloads,
+  starts again and sleeps 5 seconds per service (22 seconds of a CI server install).
+- Verification: `ansible-lint`, the role and workflow tests, and the CI installs of the pull request.
+  **Not measured:** a Raspberry Pi.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** profiled the CI installs, wrote the changes and their tests.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
+
+## 2026-12-31 — Danish and Polish on the language screen
+
+- Both languages were translated but the language screen offered neither
+  ([`language.sh`](tui/language.sh)).
+- Danish keeps its `da` folder and reaches OpenVoiceOS as `da-dk`
+  (`ovos_language_tag` in [`common.sh`](utils/common.sh)).
+- Basque, Portuguese and Polish had no update screen text, which [`update.sh`](tui/update.sh)
+  sources without a fallback. The first two were already offered. The text is added to their
+  `translations/*/strings.json`; it is machine translated and wants a native speaker's check.
+- Tests in [`locales.bats`](tests/bats/locales.bats) fail when a translation is left off the screen
+  or an offered language lacks a screen file.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** wrote the change, the three update screen texts and the tests.
+- **Oversight:** requested by the maintainer; the new texts are not yet reviewed by native speakers.
+
+## 2026-12-31 — No Renovate dependency dashboard
+
+- The maintainer does not want the standing issue (#430). [`renovate.json`](renovate.json) sets
+  `dependencyDashboard` to `false`; update pull requests are unaffected. The list of blocked
+  updates and its checkboxes go with it.
+- Test: [`renovate.bats`](tests/bats/renovate.bats).
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** changed the setting and added its test.
+- **Oversight:** requested by the maintainer.
 
 ## 2026-12-31 — Faster, cheaper CI
 

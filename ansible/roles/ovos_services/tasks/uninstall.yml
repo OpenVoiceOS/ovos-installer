@@ -29,10 +29,21 @@
   loop: "{{ ovos_services_uninstall_units }}"
   failed_when: false
 
-- name: Remove the PHAL admin wrapper script
+# Deleting what a running root service uses would leave it running without its files.
+- name: Stop the PHAL admin service before removing it
+  become: true
+  ansible.builtin.import_tasks: admin-stop.yml
+
+- name: Remove the PHAL admin virtualenv, settings and wrapper
   ansible.builtin.file:
-    path: "{{ ovos_services_wrapper_path }}"
+    path: "{{ item }}"
     state: absent
+  loop:
+    - "{{ ovos_services_legacy_wrapper_path }}"
+    # An inventory can put the wrapper outside the admin directory.
+    - "{{ ovos_services_wrapper_path }}"
+    - "{{ ovos_services_admin_prefix }}"
+    - "{{ ovos_services_admin_config_dir }}"
 
 - name: Remove OVOS systemd unit files
   ansible.builtin.file:

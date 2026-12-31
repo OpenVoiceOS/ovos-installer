@@ -6,7 +6,7 @@
     "back_button": "Indietro",
     "quit_button": "Esci",
     "quit_title": "Installazione di Open Voice OS - Uscita",
-    "quit_content": "Vuoi davvero uscire dal programma di installazione? Non è stato ancora installato o modificato nulla, e puoi eseguirlo di nuovo in qualsiasi momento.",
+    "quit_content": "Vuoi davvero uscire dal programma di installazione? Puoi eseguirlo di nuovo in qualsiasi momento.",
     "nav_hint": "Indietro: schermata precedente  -  continua indietro per uscire"
   },
   "channels.sh": {
@@ -43,7 +43,7 @@
   },
   "profiles.sh": {
     "title": "Installazione di Open Voice OS - Profilo",
-    "content": "Per creare un sistema versatile e collegato alla rete, adatto a molte applicazioni, esistono tre affascinanti opzioni:\n\n  - Open Voice OS Master: la classica esperienza di Open Voice OS\n  - HiveMind Satellite: le componenti audio di Open Voice OS vengono collegate a HiveMind Listener\n  - HiveMind Listener: hub per HiveMind Satellite, bots, ecc a cui connettersi\n  - Server: solo Open Voice OS Core e HiveMind Core, nessuna funzione audio\n\nOgnuno di questi profili offre caratteristiche e funzionalità uniche che possono migliorare significativamente la vostra esperienza digitale.\n\nL'unica domanda da porsi è quale sia il profilo più adatto alle proprie esigenze e preferenze.\n\nSeleziona un profilo:"
+    "content": "Per creare un sistema versatile e collegato alla rete, adatto a molte applicazioni, esistono tre affascinanti opzioni:\n\n  - Open Voice OS Master: la classica esperienza di Open Voice OS\n  - HiveMind Satellite: le componenti audio di Open Voice OS vengono collegate a HiveMind Listener\n  - HiveMind Listener: server a cui si connettono HiveMind Satellite, bots, ecc.\n  - Server: solo Open Voice OS Core e HiveMind Core, nessuna funzione audio\n\nOgnuno di questi profili offre caratteristiche e funzionalità uniche che possono migliorare significativamente la vostra esperienza digitale.\n\nL'unica domanda da porsi è quale sia il profilo più adatto alle proprie esigenze e preferenze.\n\nSeleziona un profilo:"
   },
   "satellite.sh": {
     "title_host": "Installazione di Open Voice OS - Satellite 1/4",

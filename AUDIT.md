@@ -1,6 +1,59 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make CI faster and cheaper.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Combine the approved pull requests.
 
 # Audit
+
+## 2026-12-31 — PHAL admin uninstall gate
+
+- **Fixed:** no answer from `systemctl` counted as a stopped service, so the root service's files
+  could be deleted while it ran ([`admin-stop.yml`](ansible/roles/ovos_services/tasks/admin-stop.yml)).
+
+## 2026-12-31 — Combined pull requests
+
+- **Fixed:** the PHAL admin unit still reloaded with `HUP`, which ends the service
+  ([`ovos-phal-admin.service.j2`](ansible/roles/ovos_services/templates/virtualenv/ovos-phal-admin.service.j2)).
+
+## 2026-12-31 — macOS queue
+
+- **Open:** macOS 15 BATS, the alpha and macOS 15 uninstalls and three scenarios are only covered
+  nightly, so a break there shows up after the merge.
+
+## 2026-12-31 — Platform detection
+
+- **Fixed:** macOS and Linux installs ran on every pull request.
+- **Open:** the platform-only lists are kept by hand. A file that is not listed runs both, so a
+  missing entry costs runners, not coverage. Skipping `tui/` holds while every install job runs from
+  a scenario file.
+
+## 2026-12-31 — Ansible packaging
+
+- **Fixed:** every install downloaded and unpacked the collections of the full `ansible`
+  package without using them.
+- **Open:** CI lint and syntax checks still install the latest `ansible` package
+  ([`install_ansible_requirements.sh`](.github/scripts/install_ansible_requirements.sh)), so only
+  the new test catches a collection missing from `requirements.yml` there.
+- **Open:** four tests of [`containers_runtime.bats`](tests/bats/containers_runtime.bats) expect
+  the output format of a newer ansible-core and fail when run with the shipped 2.17, although
+  the role behaves as intended.
+
+## 2026-12-31 — Playbook duration
+
+- **Fixed:** an unanswered geo lookup added three minutes to an install; pipelining had no effect.
+- **Open:** pipelining with `become` needs a sudo without `requiretty`. None of the supported
+  distributions sets it by default; a host that does would fail at the first task.
+
+## 2026-12-31 — Language screen
+
+- **Fixed:** Danish and Polish translations could not be selected
+  ([`language.sh`](tui/language.sh)).
+- **Fixed:** the update screen had no text in Basque or Portuguese
+  ([`update.sh`](tui/update.sh)).
+- **Open:** the Basque, Portuguese and Polish update screens are machine translated
+  (`translations/*/strings.json`).
+
+## 2026-12-31 — Renovate
+
+- **Open:** without the dashboard, an update blocked by a closed pull request (`community.docker` 5
+  today) is no longer listed anywhere ([`renovate.json`](renovate.json)).
 
 ## 2026-12-31 — CI duration
 
@@ -77,7 +130,7 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make CI faster and cheaper
 
 ## 2026-12-16 — community.general held back
 
-- **Open:** the installer ships Ansible 10.7 (ansible-core 2.17), which keeps
+- **Open:** the installer ships ansible-core 2.17, which keeps
   community.general on 12.x ([`utils/common.sh`](utils/common.sh) `install_ansible`,
   [`renovate.json`](renovate.json)).
 
