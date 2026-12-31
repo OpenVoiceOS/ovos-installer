@@ -7,6 +7,13 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Shorten the macOS queue.
 - **Open:** macOS 15 BATS, the alpha and macOS 15 uninstalls and three scenarios are only covered
   nightly, so a break there shows up after the merge.
 
+## 2026-12-31 — Platform detection
+
+- **Fixed:** macOS and Linux installs ran on every pull request.
+- **Open:** the platform-only lists are kept by hand. A file that is not listed runs both, so a
+  missing entry costs runners, not coverage. Skipping `tui/` holds while every install job runs from
+  a scenario file.
+
 ## 2026-12-31 — CI duration
 
 - **Fixed:** test files wrote the same `/tmp` files and removed `utils/detect_sound.py`, so the

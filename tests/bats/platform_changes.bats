@@ -36,7 +36,7 @@ function decide() {
 
 @test "platform_changes_runs_macos_for_a_launchd_change" {
     run decide macos ansible/roles/ovos_services/tasks/launchd.yml
-    assert_output "run=true"
+    assert_line "run=true"
 }
 
 @test "platform_changes_skips_linux_for_a_launchd_change" {
@@ -46,19 +46,21 @@ function decide() {
 
 @test "platform_changes_skips_macos_for_a_systemd_change" {
     run decide macos ansible/roles/ovos_services/tasks/systemd.yml
-    assert_output "run=false"
+    assert_line "run=false"
+    assert_line "bats=false"
 }
 
 @test "platform_changes_skips_macos_for_a_containers_change" {
     # The macOS matrix installs virtualenv, so container work cannot affect it.
     run decide macos ansible/roles/ovos_containers/tasks/install.yml
-    assert_output "run=false"
+    assert_line "run=false"
 }
 
 @test "platform_changes_runs_both_for_shared_code" {
     run decide macos utils/common.sh
-    assert_output "run=true"
-    run decide linux tui/methods.sh
+    assert_line "run=true"
+    assert_line "bats=true"
+    run decide linux setup.sh
     assert_output "run=true"
 }
 
@@ -66,7 +68,7 @@ function decide() {
     # One shared file is enough. Skipping is only safe when every changed
     # file belongs to the other platform.
     run decide macos ansible/roles/ovos_containers/tasks/install.yml utils/common.sh
-    assert_output "run=true"
+    assert_line "run=true"
 }
 
 @test "platform_changes_still_sees_a_shared_file_in_a_large_change_set" {
@@ -86,12 +88,13 @@ function decide() {
     git -C "$REPO" commit -qm "large change set"
 
     run bash -c "cd '$REPO' && bash '$SCRIPT' macos '$BASE'"
-    assert_output "run=true"
+    assert_line "run=true"
 }
 
 @test "platform_changes_runs_when_there_is_no_base_to_compare" {
     run bash -c "cd '$REPO' && bash '$SCRIPT' macos"
-    assert_output "run=true"
+    assert_line "run=true"
+    assert_line "bats=true"
 }
 
 @test "platform_changes_rejects_an_unknown_platform" {
@@ -103,23 +106,57 @@ function decide() {
     # A README typo used to run four end-to-end installs and the macOS
     # scenarios, which is an hour of runners for no information.
     assert_equal "$(decide linux README.md)" "run=false"
-    assert_equal "$(decide macos README.md)" "run=false"
+    assert_equal "$(decide macos README.md)" "$(printf 'run=false\nbats=false')"
     assert_equal "$(decide linux docs/troubleshooting.md docs/images/telemetry-os-light.svg)" "run=false"
-    assert_equal "$(decide macos LICENSE .github/CODEOWNERS)" "run=false"
+    assert_equal "$(decide macos LICENSE .github/CODEOWNERS)" "$(printf 'run=false\nbats=false')"
 }
 
 @test "a documentation change alongside a real one still runs" {
     # The skip is only safe while it means "nothing here can affect an
     # install". One file that can, and the whole set runs.
     assert_equal "$(decide linux README.md ansible/roles/ovos_config/tasks/main.yml)" "run=true"
-    assert_equal "$(decide macos docs/macos.md setup.sh)" "run=true"
+    assert_equal "$(decide macos docs/macos.md setup.sh)" "$(printf 'run=true\nbats=true')"
 }
 
-@test "code that only looks like documentation is not treated as documentation" {
-    # scripts/ holds audio-calibrate.sh and the translation sync; tests/ and
-    # the workflows can change behaviour or the run itself. None of them are
-    # prose, whatever their extension.
-    assert_equal "$(decide linux scripts/sync_translations.py)" "run=true"
-    assert_equal "$(decide linux tests/bats/os.bats)" "run=true"
-    assert_equal "$(decide linux .github/workflows/shell_testing.yml)" "run=true"
+@test "platform_changes_keeps_scripts_an_install_can_run" {
+    # A failed install runs scripts/sanitize_error_log.py.
+    assert_equal "$(decide linux scripts/sanitize_error_log.py)" "run=true"
+}
+
+@test "platform_changes_skips_installs_for_what_no_install_executes" {
+    run decide linux tests/bats/os.bats .github/workflows/shell_testing.yml tui/locales/fr-fr/misc.sh
+    assert_output "run=false"
+}
+
+@test "platform_changes_still_runs_macos_bats_for_a_test_only_change" {
+    run decide macos tests/bats/os.bats
+    assert_line "run=false"
+    assert_line "bats=true"
+}
+
+@test "platform_changes_ignores_the_reports_every_pull_request_updates" {
+    # Without this a Linux-only change never skipped macOS, nor the reverse.
+    run decide macos ansible/roles/ovos_containers/tasks/install.yml MAINTENANCE_REPORT.md AUDIT.md tests/bats/code_quality.bats
+    assert_line "run=false"
+    assert_line "bats=true"
+}
+
+@test "platform_changes_skips_linux_for_a_macos_change_that_updates_the_reports" {
+    run decide linux ansible/roles/ovos_services/templates/launchd/service.plist.j2 MAINTENANCE_REPORT.md AUDIT.md
+    assert_output "run=false"
+}
+
+@test "platform_changes_runs_the_installs_of_the_workflow_that_changed" {
+    run decide linux .github/workflows/scenarios-ubuntu2404.yml
+    assert_output "run=true"
+    run decide macos .github/workflows/macos_ci.yml
+    assert_line "run=true"
+}
+
+@test "platform_changes_scripts_it_calls_linux_only_are_used_by_no_macos_job" {
+    local script
+    for script in apt_update.sh container_diagnostics.sh run_virtualenv_role.sh assert_local_speech.sh assert_local_speech_bus.py; do
+        run grep -F "$script" "$BATS_TEST_DIRNAME/../../.github/workflows/macos_ci.yml"
+        assert_failure
+    done
 }
