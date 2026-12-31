@@ -34,6 +34,30 @@
     - ovos_installer_profile != 'satellite'
     - ovos_installer_method != 'containers' or (ovos_installer_is_desktop_profile | default(false) | bool)
 
+# A warning and not a failure: the listener may simply be switched off.
+- name: Say whether the HiveMind listener accepted this satellite
+  vars:
+    _ovos_listener: "{{ ovos_installer_listener_host }}:{{ ovos_installer_listener_port | default(5678, true) }}"
+  ansible.builtin.debug:
+    msg: >-
+      {{ 'The HiveMind listener at ' ~ _ovos_listener ~ ' accepted this satellite.'
+         if ovos_installer_hivemind_signed_in | bool else
+         'WARNING: this satellite could not sign in to the HiveMind listener at ' ~ _ovos_listener
+         ~ '. Check that it is running, and the address, port, access key and password.' }}
+  when:
+    - ovos_installer_profile == 'satellite'
+    - ovos_installer_hivemind_signed_in is defined
+
+- name: Keep the HiveMind check result for the finish screen
+  ansible.builtin.copy:
+    content: "{{ 'ok' if ovos_installer_hivemind_signed_in | bool else 'failed' }}"
+    dest: "{{ ovos_installer_hivemind_check_file }}"
+    mode: "0600"
+  when:
+    - ovos_installer_profile == 'satellite'
+    - ovos_installer_hivemind_signed_in is defined
+    - ovos_installer_hivemind_check_file | default('') | length > 0
+
 # A satellite cannot grant itself the right to be heard. hivemind-core refuses a client
 # every message type until one is allowed explicitly, and recognizer_loop:utterance is no
 # longer granted by default - so a satellite connects, authenticates, and then has

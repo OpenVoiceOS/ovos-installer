@@ -268,6 +268,7 @@ fi
 if [ "$xtrace_was_on" == "true" ]; then
   set -x
 fi
+prepare_hivemind_check_file
 ansible_command=(
   ansible-playbook -i "127.0.0.1," ansible/site.yml
   -e "ovos_installer_user=${RUN_AS}" \
@@ -302,6 +303,7 @@ ansible_command=(
   -e "ovos_installer_listener_port=${HIVEMIND_PORT}" \
   -e "ovos_installer_satellite_key=${SATELLITE_KEY}" \
   -e "ovos_installer_satellite_password=${SATELLITE_PASSWORD}" \
+  -e "ovos_installer_hivemind_check_file=${HIVEMIND_CHECK_FILE}" \
   -e "ovos_installer_cpu_is_capable=${CPU_IS_CAPABLE}" \
   -e "ovos_installer_local_speech_capable=${LOCAL_SPEECH_CAPABLE:-false}" \
   -e "ovos_installer_speech_engine=${SPEECH_ENGINE:-public}" \

@@ -77,3 +77,10 @@ installation. Real-device timing remains a separate validation step.
 ## Why did the report permission test fail on macOS?
 
 The test fixture used Linux-specific `stat -c` flags. The production upload file still uses mode 0600. [The corrected fixture](tests/bats/error_report.bats) uses Python to read permissions and also verifies that a mode 0644 fixture is recognized.
+
+## The installer says my satellite could not sign in. What now?
+
+The installation itself succeeded. Check that the HiveMind listener is running and reachable, and
+the address, port, access key and password. `hivemind-client test-identity` on the satellite tries
+again (in a containers install, inside the `hivemind_cli` container); older releases of the client
+keep trying until you stop them.

@@ -1,6 +1,12 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Stop early on Python 3.15 and bump pins.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Check the satellite's HiveMind sign-in.
 
 # Audit
+
+## 2026-12-31 — Satellite sign-in
+
+- **Fixed:** a wrong address, key or password was only noticed as a silent satellite.
+- **Open:** the check does not tell a wrong key from a listener that is off, and it cannot see
+  whether the satellite has been allowed to speak.
 
 ## 2026-12-31 — PHAL admin uninstall gate
 
