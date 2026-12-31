@@ -102,6 +102,19 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Combine the approved pull 
 - **Actions Taken:** wrote the change, the three update screen texts and the tests.
 - **Oversight:** requested by the maintainer; the new texts are not yet reviewed by native speakers.
 
+## 2026-12-31 — No Renovate dependency dashboard
+
+- The maintainer does not want the standing issue (#430). [`renovate.json`](renovate.json) sets
+  `dependencyDashboard` to `false`; update pull requests are unaffected. The list of blocked
+  updates and its checkboxes go with it.
+- Test: [`renovate.bats`](tests/bats/renovate.bats).
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** changed the setting and added its test.
+- **Oversight:** requested by the maintainer.
+
 ## 2026-12-31 — Faster, cheaper CI
 
 - BATS test files now run side by side, one per CPU

@@ -46,6 +46,11 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Combine the approved pull 
 - **Open:** the Basque, Portuguese and Polish update screens are machine translated
   (`translations/*/strings.json`).
 
+## 2026-12-31 — Renovate
+
+- **Open:** without the dashboard, an update blocked by a closed pull request (`community.docker` 5
+  today) is no longer listed anywhere ([`renovate.json`](renovate.json)).
+
 ## 2026-12-31 — CI duration
 
 - **Fixed:** test files wrote the same `/tmp` files and removed `utils/detect_sound.py`, so the

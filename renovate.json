@@ -3,6 +3,7 @@
   "extends": [
     "config:recommended"
   ],
+  "dependencyDashboard": false,
   "packageRules": [
     {
       "description": "community.general 14 requires ansible-core 2.19; the installer ships ansible-core 2.17. Lift this together with the move to ansible-core 2.19.",
