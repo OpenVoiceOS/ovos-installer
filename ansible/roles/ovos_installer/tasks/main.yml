@@ -45,8 +45,18 @@
     - ovos_services
     - uninstall
 
+# Included, so that a machine without tuning skips one task and not four roles. The
+# include carries every tag a run can select those roles by.
 - name: Include tuning.yml
-  ansible.builtin.import_tasks: tuning.yml
+  ansible.builtin.include_tasks: tuning.yml
+  tags:
+    - tuning
+    - ovos_performance_tuning
+    - ovos_network_tuning
+    - ovos_storage_tuning
+    - ovos_audio_tuning
+    - ovos_python
+    - uninstall
   when:
     - ansible_facts.system == 'Linux'
     - >-

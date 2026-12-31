@@ -1,4 +1,6 @@
 ---
+# Task files that a whole kind of machine never runs are included, not imported: a
+# false condition then skips one include, not every task in the file.
 - name: Include assert.yml
   ansible.builtin.import_tasks: assert.yml
   tags:
@@ -10,11 +12,15 @@
     - always
 
 - name: Include uninstall tasks
-  ansible.builtin.import_tasks: uninstall.yml
+  ansible.builtin.include_tasks:
+    file: uninstall.yml
+    apply:
+      tags:
+        - uninstall
   when: ovos_containers_is_cleaning | bool
   tags:
     - uninstall
 
 - name: Include install tasks
-  ansible.builtin.import_tasks: install.yml
+  ansible.builtin.include_tasks: install.yml
   when: not (ovos_containers_is_cleaning | bool)

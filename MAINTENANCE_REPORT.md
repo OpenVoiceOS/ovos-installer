@@ -1,6 +1,25 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-17 - Motive: Serve the README telemetry badges from the repository.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make the playbook faster.
 
 # Maintenance report
+
+## 2026-12-31 — Faster playbook
+
+- The two `ip-api.com` lookups (timezone, telemetry country) give up after two tries of 5 seconds.
+  With the 30-second default and 5 retries, an unanswered lookup held one CI install for 197 of its
+  320 seconds before it used the system timezone.
+- Pipelining was set under `[ssh_connection]`, which the local connection does not read. It is under
+  `[connection]` in [`ansible.cfg`](ansible.cfg).
+- The task files of the Mark II, containers, virtualenv and tuning roles are included, not imported,
+  so a machine that does not need them skips one include instead of every task. Variables and
+  handlers of the first three roles stay in scope as before.
+- Verification: `ansible-lint`, the role and workflow tests, and the CI installs of the pull request.
+  **Not measured:** a Raspberry Pi.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** profiled the CI installs, wrote the changes and their tests.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
 
 ## 2026-12-17 — Static README badges
 

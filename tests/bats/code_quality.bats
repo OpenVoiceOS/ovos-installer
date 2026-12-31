@@ -2071,7 +2071,7 @@ YAML
     run grep -q "Stop Mark 2 install flow while cleaning" "$tasks_file"
     assert_failure
 
-    run grep -F -q "ansible.builtin.import_tasks: install.yml" "$tasks_file"
+    run grep -F -q "ansible.builtin.include_tasks: install.yml" "$tasks_file"
     assert_success
 
     run grep -F -q "when: not (ovos_hardware_mark2_is_cleaning | bool)" "$tasks_file"
@@ -4833,10 +4833,10 @@ function teardown() {
     assert_success
 
     local constraints_line packages_line
-    constraints_line="$(command grep -n "import_tasks: constraints.yml" "$main" | cut -d: -f1)"
-    packages_line="$(command grep -n "import_tasks: packages.yml" "$main" | cut -d: -f1)"
+    constraints_line="$(command grep -n "include_tasks: constraints.yml" "$main" | cut -d: -f1)"
+    packages_line="$(command grep -n "include_tasks: packages.yml" "$main" | cut -d: -f1)"
 
-    [ -n "$constraints_line" ] || { echo "constraints.yml is never imported" >&2; return 1; }
+    [ -n "$constraints_line" ] || { echo "constraints.yml is never included" >&2; return 1; }
     [ "$constraints_line" -lt "$packages_line" ] || {
         echo "constraints.yml ($constraints_line) must be imported before packages.yml ($packages_line)" >&2
         return 1
@@ -5817,3 +5817,42 @@ assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowe
 '
     assert_success
 }
+
+@test "pipelining_applies_to_the_local_connection_the_playbook_uses" {
+    run awk '/^\[/ { section = $0 } /^pipelining *= *True/ { print section }' ansible.cfg
+    assert_output "[connection]"
+}
+
+@test "geo_lookups_give_up_quickly_when_the_service_does_not_answer" {
+    # 6 attempts of 30 seconds held an install for three minutes.
+    local role
+    for role in timezone telemetry; do
+        run python3 - "$role" <<'PY'
+import sys, yaml
+role = sys.argv[1]
+prefix = "ovos_timezone" if role == "timezone" else "ovos_telemetry_geoip"
+variables = yaml.safe_load(open(f"ansible/roles/ovos_{role}/vars/main.yml"))
+worst = (variables[f"{prefix}_retries"] + 1) * variables[f"{prefix}_timeout"] \
+    + variables[f"{prefix}_retries"] * variables[f"{prefix}_delay"]
+assert worst <= 15, worst
+tasks = open(f"ansible/roles/ovos_{role}/tasks/main.yml").read()
+assert f'timeout: "{{{{ {prefix}_timeout }}}}"' in tasks
+PY
+        assert_success
+    done
+}
+
+@test "tuning_include_carries_the_tag_of_every_role_it_brings_in" {
+    # A dynamic include that lacks a tag is not run under it, and its roles with it.
+    run python3 - <<'PY'
+import yaml
+base = "ansible/roles/ovos_installer/tasks"
+include = next(t for t in yaml.safe_load(open(f"{base}/main.yml")) if t["name"] == "Include tuning.yml")
+assert include["ansible.builtin.include_tasks"] == "tuning.yml", include
+inner = {tag for task in yaml.safe_load(open(f"{base}/tuning.yml")) for tag in task["tags"]}
+missing = (inner | {"uninstall"}) - set(include["tags"])
+assert not missing, missing
+PY
+    assert_success
+}
+

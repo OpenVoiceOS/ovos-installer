@@ -1,6 +1,12 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-17 - Motive: Serve the README telemetry badges from the repository.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make the playbook faster.
 
 # Audit
+
+## 2026-12-31 — Playbook duration
+
+- **Fixed:** an unanswered geo lookup added three minutes to an install; pipelining had no effect.
+- **Open:** pipelining with `become` needs a sudo without `requiretty`. None of the supported
+  distributions sets it by default; a host that does would fail at the first task.
 
 ## 2026-12-17 — README badges
 
