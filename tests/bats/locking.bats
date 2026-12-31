@@ -6,8 +6,8 @@ function setup() {
     load ../../utils/constants.sh
     load ../../utils/common.sh
 
-    LOG_FILE="/tmp/ovos-installer-locking.log"
-    OVOS_INSTALLER_LOCK_FILE="/tmp/ovos-installer.lock.bats"
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer-locking.log"
+    OVOS_INSTALLER_LOCK_FILE="$BATS_TEST_TMPDIR/ovos-installer.lock.bats"
     export LOG_FILE OVOS_INSTALLER_LOCK_FILE
     : >"$LOG_FILE"
 }

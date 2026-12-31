@@ -1,0 +1,29 @@
+---
+name: Cancel runs of closed pull requests
+
+# A merged or closed pull request leaves its runs going, holding runners other
+# pull requests wait for. Joining each workflow's concurrency group cancels them.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  cancel:
+    strategy:
+      matrix:
+        workflow:
+          - Arch Linux installer CI
+          - Check code style and quality
+          - Linux installer matrix CI
+          - macOS installer CI
+          - Testing shell components with BATS
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: ${{ matrix.workflow }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - run: echo "Superseded."
