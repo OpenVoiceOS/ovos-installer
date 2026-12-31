@@ -46,6 +46,26 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Combine the approved pull 
 - **AI Model:** Claude Sonnet 5.6, via Claude Code.
 - **Actions Taken:** ran the old rules over recent pull requests, rewrote the script and its tests.
 
+## 2026-12-31 — Python 3.15 and the Python pins
+
+- `onnxruntime` has no build for Python 3.15, so a virtualenv install of the `ovos`, `listener`
+  or `satellite` profile on it now stops before the playbook, with what to do
+  ([`utils/common.sh`](utils/common.sh) `require_python_with_onnxruntime`). The `server` profile
+  resolves on 3.15 and is let through.
+- `docker` 7.1.0 to 7.2.0 and `requests` 2.32.5 to 2.34.2 (kept below Python 3.10).
+- `install_ansible` picks its releases from the interpreter of the installer virtualenv, not from
+  the Python asked for the OVOS virtualenv.
+- Renovate tracks the three pins ([`renovate.json`](renovate.json)); `ansible-core` gets patch
+  releases only.
+- Verification: the role and workflow tests and the CI installs of the pull request. **Not
+  verified:** a full install on Python 3.15.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** resolved each profile's packages for Python 3.15, wrote the changes and tests.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
+
 ## 2026-12-31 — ansible-core instead of the ansible package
 
 - The installer installs `ansible-core` 2.17.14 (2.15.13 below Python 3.10) instead of

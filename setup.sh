@@ -159,6 +159,8 @@ fi
 
 normalize_feature_gui_support
 normalize_speech_engine
+# An uninstall installs no package, so it is never held back.
+[ "${ansible_cleaning}" == "true" ] || require_python_with_onnxruntime
 
 log_info "${STATUS_MARK} Starting Ansible playbook...${STARTUP_DRINKS}"
 

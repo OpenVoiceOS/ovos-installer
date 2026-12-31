@@ -1488,6 +1488,19 @@ function required_collections_present() {
     [ "$found_any" == "true" ]
 }
 
+# The wake word, speech-to-text and voice of every profile but the HiveMind server
+# need onnxruntime, which has no build for Python 3.15 yet:
+# https://github.com/microsoft/onnxruntime/pull/33359
+# Without this check the install fails much later, while the packages are resolved.
+function require_python_with_onnxruntime() {
+    [ "${METHOD:-}" == "virtualenv" ] || return 0
+    [ "${PROFILE:-}" != "server" ] || return 0
+    [ "$(ver "$PYTHON")" -ge "$(ver 3.15)" ] || return 0
+
+    printf '%s\n' "Python ${PYTHON} cannot run the ${PROFILE} profile yet: onnxruntime, which it needs, has no build for it. Run the installer again with OVOS_VENV_PYTHON=3.11, the default, or choose the containers method." | tee -a "$LOG_FILE"
+    exit "${EXIT_OS_NOT_SUPPORTED}"
+}
+
 # Install Ansible into the new Python virtual environment and install the
 # collections required by the playbook. Collections are installed into a
 # repository-local path to avoid sudo/HOME collection discovery mismatches.
@@ -1495,7 +1508,13 @@ function required_collections_present() {
 # collections, and the playbook uses those of ansible/requirements.yml.
 function install_ansible() {
     printf '%s' "${STATUS_MARK} Installing Ansible requirements in Python virtualenv... "
+    # renovate: datasource=pypi depName=ansible-core
     ANSIBLE_CORE_VERSION="2.17.14"
+    # renovate: datasource=pypi depName=docker
+    local docker_version="7.2.0"
+    # renovate: datasource=pypi depName=requests
+    local requests_version="2.34.2"
+    local installer_python=""
     local collections_path
     local requirements_file
     local collections_stamp
@@ -1510,11 +1529,17 @@ function install_ansible() {
     requirements_file="${PWD}/ansible/requirements.yml"
     collections_stamp="${collections_path}/.requirements.checksum"
     mkdir -p "$collections_path" &>>"$LOG_FILE"
-    [ "$(ver "$PYTHON")" -lt "$(ver 3.10)" ] && ANSIBLE_CORE_VERSION="2.15.13"
+    # The releases that fit depend on the interpreter that runs Ansible, which is not
+    # always the Python asked for the OVOS virtualenv (PYTHON).
+    installer_python="$("$VENV_PATH/bin/python3" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>>"$LOG_FILE" || true)"
+    if [ "$(ver "${installer_python:-$PYTHON}")" -lt "$(ver 3.10)" ]; then
+        ANSIBLE_CORE_VERSION="2.15.13"
+        requests_version="2.32.5"
+    fi
     ansible_packages=(
         "ansible-core==${ANSIBLE_CORE_VERSION}"
-        "docker==7.1.0"
-        "requests==2.32.5"
+        "docker==${docker_version}"
+        "requests==${requests_version}"
     )
 
     if [ "${REUSE_CACHED_ARTIFACTS:-false}" == "true" ] \

@@ -19,6 +19,12 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Combine the approved pull 
   missing entry costs runners, not coverage. Skipping `tui/` holds while every install job runs from
   a scenario file.
 
+## 2026-12-31 — Python 3.15
+
+- **Fixed:** choosing 3.15 failed late, while the packages were resolved.
+- **Open:** the check names a version, so it has to be raised once
+  [`onnxruntime`](https://github.com/microsoft/onnxruntime/pull/33359) publishes a 3.15 build.
+
 ## 2026-12-31 — Ansible packaging
 
 - **Fixed:** every install downloaded and unpacked the collections of the full `ansible`
