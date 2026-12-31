@@ -5,7 +5,7 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-assert/load"
     load ../../utils/constants.sh
     load ../../utils/common.sh
-    LOG_FILE="$BATS_TMPDIR/ovos-installer.log"
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer.log"
     : >"$LOG_FILE"
 }
 
@@ -29,7 +29,7 @@ function setup() {
 
 @test "function_run_as_target_user_uses_sudo_for_different_user" {
     RUN_AS="ovos"
-    local sudo_calls="${BATS_TMPDIR}/sudo-calls.log"
+    local sudo_calls="${BATS_TEST_TMPDIR}/sudo-calls.log"
     : >"$sudo_calls"
 
     function id() {
@@ -57,7 +57,7 @@ function setup() {
 }
 
 @test "function_resolve_brew_binary_from_path" {
-    local brew_dir="${BATS_TMPDIR}/brew/bin"
+    local brew_dir="${BATS_TEST_TMPDIR}/brew/bin"
     local fake_brew="${brew_dir}/brew"
     mkdir -p "$brew_dir"
     cat <<'EOF' >"$fake_brew"
@@ -100,7 +100,7 @@ EOF
 
 @test "function_install_macos_packages_installs_only_missing_formulas" {
     RUN_AS="ovos"
-    local calls_log="${BATS_TMPDIR}/brew-calls.log"
+    local calls_log="${BATS_TEST_TMPDIR}/brew-calls.log"
     : >"$calls_log"
 
     function ensure_macos_command_line_tools() {
@@ -135,7 +135,7 @@ EOF
 
 @test "function_install_macos_packages_returns_success_when_all_formulas_present" {
     RUN_AS="ovos"
-    local calls_log="${BATS_TMPDIR}/brew-calls-all-present.log"
+    local calls_log="${BATS_TEST_TMPDIR}/brew-calls-all-present.log"
     : >"$calls_log"
 
     function ensure_macos_command_line_tools() {
@@ -162,7 +162,7 @@ EOF
 
 @test "function_install_macos_packages_fails_when_brew_install_fails" {
     RUN_AS="ovos"
-    local calls_log="${BATS_TMPDIR}/brew-calls-install-fail.log"
+    local calls_log="${BATS_TEST_TMPDIR}/brew-calls-install-fail.log"
     : >"$calls_log"
 
     function ensure_macos_command_line_tools() {
