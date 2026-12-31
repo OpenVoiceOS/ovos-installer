@@ -21,6 +21,13 @@
   ],
   "packageRules": [
     {
+      "description": "Look up patch releases on their own; otherwise a newer minor, disabled below, hides them.",
+      "matchPackageNames": [
+        "ansible-core"
+      ],
+      "separateMinorPatch": true
+    },
+    {
       "description": "Each ansible-core series is tied to a range of Python versions in utils/common.sh, so only patch releases come by themselves.",
       "matchPackageNames": ["ansible-core"],
       "matchUpdateTypes": ["major", "minor"],

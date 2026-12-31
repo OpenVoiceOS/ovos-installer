@@ -5901,6 +5901,14 @@ PY
     assert_success
     assert_line "common.sh ansible-core docker requests"
     assert_line "scenarios-ubuntu2404.yml docker requests"
+
+    # Minor updates of ansible-core are off, and Renovate proposes only the newest
+    # release of a major unless patches are looked up on their own.
+    run python3 -c 'import json
+rules = json.load(open("renovate.json"))["packageRules"]
+print(any(r.get("separateMinorPatch") and r.get("matchPackageNames") == ["ansible-core"]
+          and "matchUpdateTypes" not in r for r in rules))'
+    assert_output "True"
 }
 
 @test "pipelining_applies_to_the_local_connection_the_playbook_uses" {

@@ -1,6 +1,10 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Let users choose the wake word.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Keep ansible-core patch releases coming.
 
 # Audit
+
+## 2026-12-31 — ansible-core patch releases
+
+- **Fixed:** security and bug fixes of the pinned ansible-core series would not have been proposed.
 
 ## 2026-12-31 — Wake word settings
 
