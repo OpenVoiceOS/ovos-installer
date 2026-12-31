@@ -5,13 +5,8 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-assert/load"
     load ../../utils/constants.sh
     load ../../utils/common.sh
-    LOG_FILE=/tmp/ovos-installer.log
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer.log"
     RUN_AS_HOME="/home/testuser"
-    DETECT_SOUND_BACKUP=""
-    if [ -f "utils/detect_sound.py" ]; then
-        DETECT_SOUND_BACKUP="$(mktemp)"
-        cp "utils/detect_sound.py" "$DETECT_SOUND_BACKUP"
-    fi
 }
 
 # Test utility functions
@@ -42,7 +37,7 @@ function setup() {
 
 @test "function_wsl2_requirements_systemd_check" {
     KERNEL="microsoft"
-    WSL_FILE=/tmp/wsl.conf
+    WSL_FILE="$BATS_TEST_TMPDIR/wsl.conf"
     cat <<EOF >"$WSL_FILE"
 [boot]
 systemd=true
@@ -54,7 +49,7 @@ EOF
 
 @test "function_wsl2_requirements_systemd_missing" {
     KERNEL="microsoft"
-    WSL_FILE=/tmp/wsl.conf
+    WSL_FILE="$BATS_TEST_TMPDIR/wsl.conf"
     cat <<EOF >"$WSL_FILE"
 [boot]
 commandline=quiet
@@ -123,7 +118,7 @@ EOF
 }
 
 @test "function_is_raspeberrypi_soc_printf_usage" {
-    DT_FILE=/tmp/model
+    DT_FILE="$BATS_TEST_TMPDIR/model"
     echo "Raspberry Pi 4" > "$DT_FILE"
     run is_raspeberrypi_soc
     assert_success
@@ -131,7 +126,7 @@ EOF
 }
 
 @test "function_get_os_information_printf_usage" {
-    OS_RELEASE=/tmp/os-release
+    OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
     cat <<EOF >"$OS_RELEASE"
 ID=ubuntu
 VERSION_ID="20.04"
@@ -273,8 +268,6 @@ EOF
 
     detect_sound
     assert_equal "${SOUND_SERVER}" "PulseAudio"
-
-    rm -f "utils/detect_sound.py"
     unset python3
 }
 
@@ -324,12 +317,6 @@ function teardown() {
     [ -n "$WSL_FILE" ] && [ "$WSL_FILE" != "/etc/wsl.conf" ] && rm -f "$WSL_FILE"
     [ -n "$DT_FILE" ] && [ "$DT_FILE" != "/sys/firmware/devicetree/base/model" ] && rm -f "$DT_FILE"
     [ -n "$OS_RELEASE" ] && [ "$OS_RELEASE" != "/etc/os-release" ] && rm -f "$OS_RELEASE"
-    if [ -n "$DETECT_SOUND_BACKUP" ]; then
-        cp "$DETECT_SOUND_BACKUP" "utils/detect_sound.py"
-        rm -f "$DETECT_SOUND_BACKUP"
-    else
-        rm -f "utils/detect_sound.py"
-    fi
     cleanup_installer_pip_config
     unset PIP_CONFIG_FILE OVOS_INSTALLER_PIP_CONFIG_FILE OVOS_INSTALLER_SYSTEM_PIP_CONFIG_FILE
     unset RUN_AS SOUND_SERVER CPU_IS_CAPABLE

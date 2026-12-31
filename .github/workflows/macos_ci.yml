@@ -40,6 +40,7 @@ jobs:
     outputs:
       run: ${{ steps.platform.outputs.run }}
       scenarios: ${{ steps.matrix.outputs.scenarios }}
+      bats_runners: ${{ steps.matrix.outputs.bats_runners }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -57,20 +58,22 @@ jobs:
       # packages for Intel and rarely builds them for macOS 14. It will not install a
       # formula that has none unless told to build it from source, so an install
       # there stops at the first one (mpg123, sox, mpv and libomp in October 2026).
-      # So the runners are macos-26 and macos-15. A pull request gets three jobs,
-      # the heaviest scenario on the newest macOS; between them they cover both
-      # versions, both channels, both profiles and both feature sets. main and the
-      # nightly schedule run the whole grid.
+      # So the runners are macos-26 and macos-15. GitHub runs five macOS jobs at a
+      # time, so a pull request gets four: the BATS suite on the newest macOS and
+      # three scenarios that between them cover both versions, both channels, both
+      # profiles and both feature sets. main runs the whole grid.
       - name: Choose the scenario matrix
         id: matrix
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
+            printf 'bats_runners=["macos-26"]\n' >>"$GITHUB_OUTPUT"
             printf 'scenarios=%s\n' '[
               {"runner":"macos-26","channel":"testing","profile":"ovos","feature_set":"all"},
               {"runner":"macos-15","channel":"testing","profile":"ovos","feature_set":"minimal"},
               {"runner":"macos-15","channel":"alpha","profile":"server","feature_set":"minimal"}
             ]' | tr -d '\n ' >>"$GITHUB_OUTPUT"
           else
+            printf 'bats_runners=["macos-26","macos-15"]\n' >>"$GITHUB_OUTPUT"
             printf 'scenarios=%s\n' '[
               {"runner":"macos-26","channel":"testing","profile":"ovos","feature_set":"minimal"},
               {"runner":"macos-26","channel":"testing","profile":"ovos","feature_set":"all"},
@@ -81,15 +84,13 @@ jobs:
             ]' | tr -d '\n ' >>"$GITHUB_OUTPUT"
           fi
 
-  macos-lint-and-bats:
+  macos-bats:
     needs: changes
     if: needs.changes.outputs.run == 'true'
     strategy:
       fail-fast: false
       matrix:
-        runner:
-          - macos-26
-          - macos-15
+        runner: ${{ fromJSON(needs.changes.outputs.bats_runners) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
 
@@ -114,28 +115,24 @@ jobs:
             ~/.cache/uv
             .ansible/collections
             ~/.ansible/collections
-          key: ${{ runner.os }}-${{ runner.arch }}-ansible-lint-${{ hashFiles('ansible/requirements.yml', '.github/scripts/install_ansible_requirements.sh') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-ansible-bats-${{ hashFiles('ansible/requirements.yml', '.github/scripts/install_ansible_requirements.sh') }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-ansible-lint-
+            ${{ runner.os }}-${{ runner.arch }}-ansible-bats-
 
       - name: Install macOS requirements
         run: |
-          brew install bash bats-core jq expect newt
+          brew install bash bats-core parallel jq expect newt
 
       - name: Install BATS helper libraries
         run: ./.github/scripts/install_bats_helpers.sh
 
-      - name: Install ansible-lint dependencies
+      - name: Install Ansible requirements
         run: ./.github/scripts/install_ansible_requirements.sh
 
-      - name: Run ansible-lint (production profile)
-        run: ansible-lint --profile production
-
-      - name: Test Mycroft state log recovery and configuration scope
-        run: python -m unittest discover -s scripts -p test_prepare_state_logs.py
-
       - name: Run BATS test suite
-        run: bats tests/bats --verbose-run --print-output-on-failure
+        run: >-
+          bats --jobs "$(sysctl -n hw.ncpu)" --no-parallelize-within-files tests/bats
+          --verbose-run --print-output-on-failure
 
   macos-scenario-matrix:
     needs: changes

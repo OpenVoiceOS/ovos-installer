@@ -10,8 +10,11 @@ concurrency:
 on:
   pull_request:
     paths:
-      - .github/workflows/shell_testing.yml
+      - .github/workflows/**
       - .github/scripts/**
+      - ansible.cfg
+      - ansible/**
+      - installer.sh
       - setup.sh
       - scripts/**
       - translations/**
@@ -22,8 +25,11 @@ on:
     branches:
       - main
     paths:
-      - .github/workflows/shell_testing.yml
+      - .github/workflows/**
       - .github/scripts/**
+      - ansible.cfg
+      - ansible/**
+      - installer.sh
       - setup.sh
       - scripts/**
       - translations/**
@@ -54,7 +60,7 @@ jobs:
           ./.github/scripts/apt_update.sh
           # whiptail so the TUI can be walked through the real binary, not just
           # the stub the rest of the suite uses.
-          sudo apt-get --no-install-recommends install -y bats git ca-certificates whiptail
+          sudo apt-get --no-install-recommends install -y bats parallel git ca-certificates whiptail
 
       - name: Install BATS helper libraries
         run: ./.github/scripts/install_bats_helpers.sh
@@ -69,4 +75,8 @@ jobs:
             websocket-client websockets
 
       - name: Run bats
-        run: bats tests/bats --verbose-run --print-output-on-failure
+        # Test files run side by side, one per CPU; the tests inside a file stay
+        # in order. A file must therefore share no fixed path with another one.
+        run: >-
+          bats --jobs "$(nproc)" --no-parallelize-within-files tests/bats
+          --verbose-run --print-output-on-failure

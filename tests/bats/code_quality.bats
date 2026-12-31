@@ -5,13 +5,8 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-assert/load"
     load ../../utils/constants.sh
     load ../../utils/common.sh
-    LOG_FILE=/tmp/ovos-installer.log
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer.log"
     RASPBERRYPI_MODEL="N/A"
-    DETECT_SOUND_BACKUP=""
-    if [ -f "utils/detect_sound.py" ]; then
-        DETECT_SOUND_BACKUP="$(mktemp)"
-        cp "utils/detect_sound.py" "$DETECT_SOUND_BACKUP"
-    fi
 }
 
 # Test printf migration from echo -e
@@ -130,8 +125,6 @@ function setup() {
     # Call detect_sound directly (not with run) to test variable setting
     detect_sound
     assert_equal "${SOUND_SERVER}" "PulseAudio"
-
-    rm -f "utils/detect_sound.py"
     unset python3
 }
 
@@ -4619,7 +4612,7 @@ function anchors_of() {
     for runner in macos-15 macos-26; do
         run grep -F -q -- "\"runner\":\"${runner}\"" .github/workflows/macos_ci.yml
         assert_success
-        run grep -E -q -- "^          - ${runner}$" .github/workflows/macos_ci.yml
+        run grep -F -q -- "'bats_runners=[\"macos-26\",\"macos-15\"]" .github/workflows/macos_ci.yml
         assert_success
     done
 }
@@ -4699,12 +4692,6 @@ function anchors_of() {
 
 function teardown() {
     rm -f "$LOG_FILE"
-    if [ -n "$DETECT_SOUND_BACKUP" ]; then
-        cp "$DETECT_SOUND_BACKUP" "utils/detect_sound.py"
-        rm -f "$DETECT_SOUND_BACKUP"
-    else
-        rm -f "utils/detect_sound.py"
-    fi
     unset RUN_AS RUN_AS_UID SUDO_USER SUDO_UID USER_ID SOUND_SERVER
 }
 
@@ -5793,4 +5780,32 @@ rules = json.load(open("renovate.json")).get("packageRules", [])
 assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowedVersions") == "<13" for r in rules)
 '
     assert_success
+}
+
+@test "bats_files_share_no_fixed_paths_so_they_can_run_in_parallel" {
+    # CI runs the test files side by side. A fixed path in /tmp that two of them
+    # write, or a tracked file one removes and restores, makes them fail at random.
+    run grep -nE '^[[:space:]]*(export )?[A-Z_]+(FILE|PATH|HOME|RELEASE)="?/tmp/[A-Za-z0-9._-]+"?$' tests/bats/*.bats
+    assert_failure
+
+    run grep -nE '^[[:space:]]*rm .*utils/detect_(sound|display)\.py' tests/bats/*.bats
+    assert_failure
+
+    run grep -F -q -- "--no-parallelize-within-files" .github/workflows/shell_testing.yml
+    assert_success
+    run grep -F -q -- "--no-parallelize-within-files" .github/workflows/macos_ci.yml
+    assert_success
+}
+
+@test "closing_a_pull_request_cancels_the_runs_of_every_pull_request_workflow" {
+    local workflow name
+    for workflow in .github/workflows/*.yml; do
+        grep -q '^  pull_request:' "$workflow" || continue
+        [ "$workflow" = ".github/workflows/cancel_on_close.yml" ] && continue
+        name="$(sed -n 's/^name: //p' "$workflow")"
+        run grep -F -x -- "          - ${name}" .github/workflows/cancel_on_close.yml
+        assert_success
+        run grep -F -q 'group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}' "$workflow"
+        assert_success
+    done
 }
