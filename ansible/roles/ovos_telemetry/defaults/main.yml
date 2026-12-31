@@ -11,7 +11,7 @@ ovos_telemetry_tts_engine: "{{ ovos_config_speech_tts_engine | default('public')
 ovos_telemetry_geoip_url: http://ip-api.com/json
 ovos_telemetry_url: "https://telemetry.smartgic.io/ovos-installer/metrics/"
 ovos_telemetry_user_agent: "OVOS-Installer/1.0 (Ansible)"
-ovos_telemetry_validate_certs: false
+ovos_telemetry_validate_certs: true
 
 # A continuous integration run is indistinguishable from a real install by the time this
 # role sees it: same distribution, same architecture, same everything the payload carries.

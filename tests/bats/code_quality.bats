@@ -5805,6 +5805,11 @@ assert any(r.get("matchPackageNames") == ["community.general"] and r.get("allowe
     assert_success
 }
 
+@test "telemetry_verifies_the_server_certificate" {
+    run grep -x "ovos_telemetry_validate_certs: true" ansible/roles/ovos_telemetry/defaults/main.yml
+    assert_success
+}
+
 @test "bats_files_share_no_fixed_paths_so_they_can_run_in_parallel" {
     # CI runs the test files side by side. A fixed path in /tmp that two of them
     # write, or a tracked file one removes and restores, makes them fail at random.
