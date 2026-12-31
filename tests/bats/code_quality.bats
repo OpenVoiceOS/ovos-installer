@@ -3175,7 +3175,30 @@ YAML
     run grep -q '"solvers": \[' ansible/roles/ovos_config/tasks/install.yml
     assert_success
 
-    run grep -q '"ovos-solver-openai-plugin": {' ansible/roles/ovos_config/tasks/install.yml
+    # Rendered with string numbers, which is what ansible-core 2.17 hands over.
+    run python3 - <<'PY'
+import json
+import jinja2
+import yaml
+
+tasks = yaml.safe_load(open("ansible/roles/ovos_config/tasks/install.yml"))
+block = next(t for t in tasks if t["name"].startswith("Configure ovos-persona LLM settings"))["block"]
+write = next(t for t in block if t["name"] == "Write ovos-persona LLM profile")
+env = jinja2.Environment()
+env.filters["to_nice_json"] = json.dumps
+profile = json.loads(env.from_string(write["ansible.builtin.copy"]["content"]).render(
+    _ovos_llm_persona_name="OVOS Installer LLM", _ovos_llm_model="m1",
+    ovos_installer_llm_api_url="https://x/v1", ovos_installer_llm_api_key="sk-x",
+    ovos_installer_llm_persona="Be short.", _ovos_llm_max_tokens="320",
+    _ovos_llm_temperature="0.2", _ovos_llm_top_p="0.1"))
+engine = {"api_url": "https://x/v1", "key": "sk-x", "model": "m1", "system_prompt": "Be short.",
+          "max_tokens": 320, "temperature": 0.2, "top_p": 0.1}
+assert profile == {
+    "name": "OVOS Installer LLM",
+    "handlers": ["ovos-chat-openai-plugin"], "ovos-chat-openai-plugin": engine,
+    "solvers": ["ovos-solver-openai-plugin"], "ovos-solver-openai-plugin": engine,
+}, profile
+PY
     assert_success
 
     run grep -q "_ovos_llm_model: \"{{ ovos_installer_llm_model | default('') | trim }}\"" ansible/roles/ovos_config/tasks/install.yml
