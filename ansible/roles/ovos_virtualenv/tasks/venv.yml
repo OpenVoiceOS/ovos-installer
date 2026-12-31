@@ -557,6 +557,48 @@
   changed_when: false
   when: ovos_installer_profile == "satellite"
 
+# A wrong address, key or password shows up later as a satellite that stays silent.
+# hivemind-bus-client 0.4.4, which the testing and stable channels resolve, retries a
+# refused sign-in for ever, so the time limit is what reports the failure. subprocess
+# kills the client when it runs out; a task timeout would leave it running.
+- name: Check that the HiveMind listener accepts this satellite
+  become: true
+  become_user: "{{ ovos_installer_user }}"
+  ansible.builtin.command:
+    argv: >-
+      {{
+        [
+          (ovos_virtualenv_path, 'bin/python') | path_join,
+          '-c',
+          'import subprocess, sys; sys.exit(subprocess.run(sys.argv[2:], timeout=float(sys.argv[1])).returncode)',
+          ovos_installer_hivemind_check_seconds | default(30) | string,
+          ovos_virtualenv_path ~ '/bin/hivemind-client',
+        ]
+        + (['--shared'] if '--shared' in (ovos_virtualenv_hivemind_client_help.stdout | default('')) else [])
+        + ['test-identity']
+      }}
+  environment:
+    PATH: "{{ ovos_virtualenv_path }}/bin"
+    VIRTUAL_ENV: "{{ ovos_virtualenv_path }}"
+  register: ovos_virtualenv_hivemind_check
+  changed_when: false
+  failed_when: false
+  # The client's errors can quote the address it dials, which carries the key.
+  no_log: true
+  when:
+    - ovos_installer_profile == "satellite"
+    - not ansible_check_mode
+
+- name: Record whether the HiveMind listener accepted this satellite # noqa: var-naming[no-role-prefix]
+  ansible.builtin.set_fact:
+    # ovos_finalize reads it, so it is named for the installer and not for this role.
+    ovos_installer_hivemind_signed_in: >-
+      {{ ovos_virtualenv_hivemind_check.rc | default(1) == 0
+         and 'successfully connected' in (ovos_virtualenv_hivemind_check.stdout | default('')) }}
+  when:
+    - ovos_installer_profile == "satellite"
+    - not ansible_check_mode
+
 # The homescreen skill registers under a different id depending on its version,
 # and ovos-gui shows nothing when the configured id is not the one that loaded.
 # Ask the skill that is installed rather than guessing from the channel.

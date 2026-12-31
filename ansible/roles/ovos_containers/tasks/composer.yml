@@ -90,6 +90,37 @@
     - not ansible_check_mode
     - ovos_installer_profile == "satellite"
 
+# See ovos_virtualenv/tasks/venv.yml: an old client never gives up by itself, and
+# timeout ends it inside the container.
+- name: Check that the HiveMind listener accepts this satellite
+  become: true
+  become_user: "{{ ovos_installer_user }}"
+  community.docker.docker_container_exec:
+    docker_host: "{{ ovos_containers_docker_host | default(omit, true) }}"
+    container: "{{ ovos_containers_container_hivemind_cli }}"
+    command: >
+      timeout {{ ovos_installer_hivemind_check_seconds | default(30) }}
+      hivemind-client
+      {{ '--shared' if '--shared' in (ovos_containers_hivemind_client_help.stdout | default('')) else '' }}
+      test-identity
+  register: ovos_containers_hivemind_check
+  changed_when: false
+  failed_when: false
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - ovos_installer_profile == "satellite"
+
+- name: Record whether the HiveMind listener accepted this satellite # noqa: var-naming[no-role-prefix]
+  ansible.builtin.set_fact:
+    # ovos_finalize reads it, so it is named for the installer and not for this role.
+    ovos_installer_hivemind_signed_in: >-
+      {{ ovos_containers_hivemind_check.rc | default(1) == 0
+         and 'successfully connected' in (ovos_containers_hivemind_check.stdout | default('')) }}
+  when:
+    - not ansible_check_mode
+    - ovos_installer_profile == "satellite"
+
 # Local speech needs two things from ovos-docker, and both are checked rather than
 # assumed. The compose files of the pinned release have to give the listener room
 # for the recognition model and a volume to keep it in - with less, the model gets

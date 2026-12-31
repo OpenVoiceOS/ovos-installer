@@ -176,6 +176,16 @@ HIVEMIND_SATELLITE_NOTE="
 "
 HIVEMIND_SATELLITE_HINT="${{SHOW_HIVEMIND_SATELLITE_NOTE:+$HIVEMIND_SATELLITE_NOTE}}"
 
+# How the sign-in the installer tried went; at most one of the two is shown.
+HIVEMIND_SIGNED_IN_NOTE="
+{hivemind_signed_in_note}
+"
+HIVEMIND_SIGNED_IN_HINT="${{SHOW_HIVEMIND_SIGNED_IN_NOTE:+$HIVEMIND_SIGNED_IN_NOTE}}"
+HIVEMIND_NOT_SIGNED_IN_NOTE="
+{hivemind_not_signed_in_note}
+"
+HIVEMIND_NOT_SIGNED_IN_HINT="${{SHOW_HIVEMIND_NOT_SIGNED_IN_NOTE:+$HIVEMIND_NOT_SIGNED_IN_NOTE}}"
+
 # Shown only where the text client exists - finish.sh leaves the command empty for a
 # satellite and for a containers server, neither of which has ovos-tui. The command
 # itself is not translated.
@@ -186,7 +196,8 @@ OVOS_TEXT_CLIENT_NOTE="
 "
 OVOS_TEXT_CLIENT_HINT="${{OVOS_TEXT_CLIENT_COMMAND:+$OVOS_TEXT_CLIENT_NOTE}}"
 
-CONTENT="
+# The sign-in result comes first: below the closing words it would be off the screen.
+CONTENT="$HIVEMIND_SIGNED_IN_HINT$HIVEMIND_NOT_SIGNED_IN_HINT
 {content}
 $OVOS_TEXT_CLIENT_HINT
 $HIVEMIND_SATELLITE_HINT
@@ -194,6 +205,7 @@ $HIVEMIND_SATELLITE_HINT
 TITLE="{title}"
 
 export CONTENT TITLE HIVEMIND_SATELLITE_NOTE HIVEMIND_SATELLITE_HINT OVOS_TEXT_CLIENT_NOTE OVOS_TEXT_CLIENT_HINT
+export HIVEMIND_SIGNED_IN_NOTE HIVEMIND_SIGNED_IN_HINT HIVEMIND_NOT_SIGNED_IN_NOTE HIVEMIND_NOT_SIGNED_IN_HINT
 """
 
 TEMPLATES = {
