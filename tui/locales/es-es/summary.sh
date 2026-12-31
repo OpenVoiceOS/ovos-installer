@@ -10,6 +10,7 @@ CONTENT="
 - Home Assistant: ${HOMEASSISTANT_SUMMARY_STATE:-}
 - LLM:            ${LLM_SUMMARY_STATE:-}
 - Voz:            ${SPEECH_SUMMARY_STATE:-}
+- Activación:     ${WAKE_WORD_SUMMARY_STATE:-}
 - Ajustes:        ${TUNING_SUMMARY_STATE:-}
 
 Las decisiones que has tomado durante el proceso de instalación de Open Voice OS han sido cuidadosamente consideradas para adaptar el sistema a tus necesidades y preferencias.

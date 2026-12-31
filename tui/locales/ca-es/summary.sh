@@ -10,6 +10,7 @@ Gairebé heu acabat, aquí teniu un resum de les opcions que heu triat en instal
     - Home Assistant:   ${HOMEASSISTANT_SUMMARY_STATE:-}
     - LLM:              ${LLM_SUMMARY_STATE:-}
     - Veu:              ${SPEECH_SUMMARY_STATE:-}
+    - Paraula d'activació: ${WAKE_WORD_SUMMARY_STATE:-}
     - Afinació:         ${TUNING_SUMMARY_STATE:-}
 
 Les opcions seleccionades durant el procés d'instal·lació de l'Open Voice OS s'han considerat acuradament per a adaptar el nostre sistema a les vostres necessitats i preferències úniques.

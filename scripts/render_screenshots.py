@@ -387,7 +387,7 @@ SCREENSHOTS = [
     ("screenshot_4.png", "tui_harness.sh", ["enter"] * 3),
     ("screenshot_5.png", "tui_harness.sh", ["enter"] * 4),
     ("screenshot_6.png", "tui_harness.sh", ["enter"] * 5),
-    ("screenshot_7.png", "tui_harness.sh", ["enter"] * 6),
+    ("screenshot_7.png", "tui_harness.sh", ["enter"] * 7),
     ("screenshot_8.png", "finish_harness.sh", []),
 ]
 

@@ -69,6 +69,12 @@ function summary_refresh_states() {
   TUNING_SUMMARY_STATE="$(summary_toggle_state "${TUNING:-no}")"
   SPEECH_SUMMARY_STATE="$(summary_speech_state)"
 
+  if [ "${PROFILE:-}" == "server" ]; then
+    WAKE_WORD_SUMMARY_STATE="${SUMMARY_SPEECH_UNUSED:-not used by this profile}"
+  else
+    WAKE_WORD_SUMMARY_STATE="$(wake_word_phrase "${WAKE_WORD:-hey_mycroft}")"
+  fi
+
   local homeassistant_configured="false"
   if [ -n "${HOMEASSISTANT_URL:-}" ]; then
     homeassistant_configured="true"
@@ -98,6 +104,7 @@ export FEATURE_SKILLS_SUMMARY_STATE=""
 export FEATURE_EXTRA_SKILLS_SUMMARY_STATE=""
 export TUNING_SUMMARY_STATE=""
 export SPEECH_SUMMARY_STATE=""
+export WAKE_WORD_SUMMARY_STATE=""
 export HOMEASSISTANT_SUMMARY_STATE=""
 export LLM_SUMMARY_STATE=""
 

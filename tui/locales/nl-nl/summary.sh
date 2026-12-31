@@ -10,6 +10,7 @@ Bijna klaar. Een korte samenvatting:
     - Home Assistant: ${HOMEASSISTANT_SUMMARY_STATE:-}
     - LLM:            ${LLM_SUMMARY_STATE:-}
     - Spraak:         ${SPEECH_SUMMARY_STATE:-}
+    - Wekwoord:       ${WAKE_WORD_SUMMARY_STATE:-}
     - Tuning:         ${TUNING_SUMMARY_STATE:-}
 
 De beslissingen die zijn genomen tijdens het installatieproces van OpenVoice OS zijn zorgvuldig gemaakt om ons systeem aan te passen aan je individuele behoeften en voorkeuren.

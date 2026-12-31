@@ -66,7 +66,7 @@
   },
   "summary.sh": {
     "title": "Open Voice OS Installation - Summary",
-    "content": "You are almost done, here is a summary of choices you made to install Open Voice OS:\n\n    - Method:   ${METHOD:-}\n    - Version:  ${CHANNEL:-}\n    - Profile:  ${PROFILE:-}\n    - Skills:   ${FEATURE_SKILLS_SUMMARY_STATE:-}\n    - Extra:    ${FEATURE_EXTRA_SKILLS_SUMMARY_STATE:-}\n    - HA:       ${HOMEASSISTANT_SUMMARY_STATE:-}\n    - LLM:      ${LLM_SUMMARY_STATE:-}\n    - Speech:   ${SPEECH_SUMMARY_STATE:-}\n    - Tuning:   ${TUNING_SUMMARY_STATE:-}\n\nThe choices made during the Open Voice OS installation process have been carefully considered to tailor our system to your unique needs and preferences.\n\nDoes this summary look correct to you? If not, select ${BACK_BUTTON:-} to go back and make changes.",
+    "content": "You are almost done, here is a summary of choices you made to install Open Voice OS:\n\n    - Method:   ${METHOD:-}\n    - Version:  ${CHANNEL:-}\n    - Profile:  ${PROFILE:-}\n    - Skills:   ${FEATURE_SKILLS_SUMMARY_STATE:-}\n    - Extra:    ${FEATURE_EXTRA_SKILLS_SUMMARY_STATE:-}\n    - HA:       ${HOMEASSISTANT_SUMMARY_STATE:-}\n    - LLM:      ${LLM_SUMMARY_STATE:-}\n    - Speech:   ${SPEECH_SUMMARY_STATE:-}\n    - Wake word: ${WAKE_WORD_SUMMARY_STATE:-}\n    - Tuning:   ${TUNING_SUMMARY_STATE:-}\n\nThe choices made during the Open Voice OS installation process have been carefully considered to tailor our system to your unique needs and preferences.\n\nDoes this summary look correct to you? If not, select ${BACK_BUTTON:-} to go back and make changes.",
     "state_enabled": "enabled",
     "state_disabled": "disabled",
     "state_unsupported_profile": "selected (not supported for this profile)",
@@ -105,5 +105,9 @@
   "welcome.sh": {
     "title": "Open Voice OS Installation - Welcome",
     "content": "Hello and welcome to the Open Voice OS installation!\n\nWe're excited to introduce you to Open Voice OS, the open-source voice assistant that's changing the way we interact with technology.\n\nInstalling Open Voice OS is a breeze, and it opens up a world of possibilities for voice-controlled convenience. Whether you're a tech enthusiast or just looking to simplify your daily tasks, Open Voice OS is here to make your life easier.\n\nGet started with the installation today and let your voice guide you through the future of technology!🌟"
+  },
+  "wake_word.sh": {
+    "title": "Open Voice OS Installation - Wake word",
+    "content": "The wake word is what you say to get the attention of Open Voice OS, before your request.\n\nHey Mycroft is what OVOS has always answered to. The others are community models: try the one you like, and run the installer again to change it.\n\nPlease select a wake word:"
   }
 }

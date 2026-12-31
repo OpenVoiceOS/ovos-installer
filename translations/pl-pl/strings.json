@@ -64,12 +64,12 @@
   },
   "summary.sh": {
     "title": "Instalacja Open Voice OS – Podsumowanie",
-    "content": "Już prawie skończyłeś, oto podsumowanie wyborów dokonanych podczas instalacji Open Voice OS:\n\n- Metoda:                 ${METHOD:-}\n- Wersja:                 ${CHANNEL:-}\n- Profil:                 ${PROFILE:-}\n- Umiejętności:           ${FEATURE_SKILLS_SUMMARY_STATE:-}\n- Dodatkowe umiejętności: ${FEATURE_EXTRA_SKILLS_SUMMARY_STATE:-}\n- Home Assistant:         ${HOMEASSISTANT_SUMMARY_STATE:-}\n- LLM:                    ${LLM_SUMMARY_STATE:-}\n- Mowa:                   ${SPEECH_SUMMARY_STATE:-}\n- Tuning:                 ${TUNING_SUMMARY_STATE:-}\n\nWybory dokonane podczas instalacji Open Voice OS zostały starannie rozważone, aby dostosować nasz system do Twoich unikalnych potrzeb i preferencji.\n\nCzy to podsumowanie wydaje Ci się poprawne? Jeśli nie, wybierz ${BACK_BUTTON:-}, aby wrócić i wprowadzić zmiany.",
+    "content": "Już prawie skończyłeś, oto podsumowanie wyborów dokonanych podczas instalacji Open Voice OS:\n\n- Metoda:                 ${METHOD:-}\n- Wersja:                 ${CHANNEL:-}\n- Profil:                 ${PROFILE:-}\n- Umiejętności:           ${FEATURE_SKILLS_SUMMARY_STATE:-}\n- Dodatkowe umiejętności: ${FEATURE_EXTRA_SKILLS_SUMMARY_STATE:-}\n- Home Assistant:         ${HOMEASSISTANT_SUMMARY_STATE:-}\n- LLM:                    ${LLM_SUMMARY_STATE:-}\n- Mowa:                   ${SPEECH_SUMMARY_STATE:-}\n- Słowo wybudzające:      ${WAKE_WORD_SUMMARY_STATE:-}\n- Tuning:                 ${TUNING_SUMMARY_STATE:-}\n\nWybory dokonane podczas instalacji Open Voice OS zostały starannie rozważone, aby dostosować nasz system do Twoich unikalnych potrzeb i preferencji.\n\nCzy to podsumowanie wydaje Ci się poprawne? Jeśli nie, wybierz ${BACK_BUTTON:-}, aby wrócić i wprowadzić zmiany.",
     "speech_local": "na tym komputerze z serwerami publicznymi w rezerwie",
     "speech_public": "serwery publiczne",
     "speech_public_hardware": "serwery publiczne (lokalnie: Pi 5 z 8 GB lub lepszy)",
     "speech_public_setup": "serwery publiczne (tryb lokalny tu niedostępny)",
-    "speech_unused": "nieużywana w tym profilu"
+    "speech_unused": "nie dotyczy tego profilu"
   },
   "telemetry.sh": {
     "title": "Instalacja Open Voice OS - Telemetria",

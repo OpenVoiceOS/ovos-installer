@@ -84,3 +84,9 @@ The installation itself succeeded. Check that the HiveMind listener is running a
 the address, port, access key and password. `hivemind-client test-identity` on the satellite tries
 again (in a containers install, inside the `hivemind_cli` container); older releases of the client
 keep trying until you stop them.
+
+## How do I change the wake word?
+
+Run the installer again and pick one on the wake word screen: Hey Mycroft (the default), Hey Scout,
+Hey Kit or Sheila. In a scenario file the setting is `wake_word`, and `WAKE_WORD` works as an
+environment variable. The `server` profile has no microphone, so it is not asked.

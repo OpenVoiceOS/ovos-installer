@@ -10,6 +10,7 @@ You are almost done, here is a summary of choices you made to install Open Voice
     - HA:       ${HOMEASSISTANT_SUMMARY_STATE:-}
     - LLM:      ${LLM_SUMMARY_STATE:-}
     - Speech:   ${SPEECH_SUMMARY_STATE:-}
+    - Wake word: ${WAKE_WORD_SUMMARY_STATE:-}
     - Tuning:   ${TUNING_SUMMARY_STATE:-}
 
 The choices made during the Open Voice OS installation process have been carefully considered to tailor our system to your unique needs and preferences.

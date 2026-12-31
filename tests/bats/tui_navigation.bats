@@ -210,7 +210,8 @@ function rendered_titles() {
 
     # features is skipped for a satellite, tuning for a non-Raspberry Pi host.
     assert_equal "${TUI_FLOW[$(tui_flow_next_index "$profiles_index")]}" "satellite"
-    assert_equal "${TUI_FLOW[$(tui_flow_next_index "$((profiles_index + 2))")]}" "summary"
+    assert_equal "${TUI_FLOW[$(tui_flow_next_index "$((profiles_index + 2))")]}" "wake_word"
+    assert_equal "${TUI_FLOW[$(tui_flow_next_index "$((profiles_index + 3))")]}" "summary"
 }
 
 @test "navigation: going back never lands on the hardware confirmation" {
@@ -317,16 +318,16 @@ function rendered_titles() {
 }
 
 @test "tui: back on the summary screen returns to the feature checklist" {
-    # 5 profiles, 6 features, 7 summary.
-    cancel_on_call 7
+    # 5 profiles, 6 features, 7 wake word, 8 summary.
+    cancel_on_call 8
 
     # shellcheck source=tui/main.sh
     source tui/main.sh
 
     run rendered_titles
-    assert_line --index 6 "Open Voice OS Installation - Summary"
-    assert_line --index 7 "Open Voice OS Installation - Features"
-    assert_line --index 8 "Open Voice OS Installation - Summary"
+    assert_line --index 7 "Open Voice OS Installation - Summary"
+    assert_line --index 8 "Open Voice OS Installation - Wake word"
+    assert_line --index 9 "Open Voice OS Installation - Summary"
 }
 
 @test "tui: back on the first satellite question returns to the profiles screen" {
@@ -348,20 +349,20 @@ function rendered_titles() {
 }
 
 @test "tui: the telemetry screens can be stepped back out of" {
-    # 7 summary, 8 telemetry, then 11 usage metrics on the way forward again.
-    cancel_on_call 8
-    cancel_on_call 11
+    # 8 summary, 9 telemetry, then 12 usage metrics on the way forward again.
+    cancel_on_call 9
+    cancel_on_call 12
 
     # shellcheck source=tui/main.sh
     source tui/main.sh
 
     run rendered_titles
-    assert_line --index 6 "Open Voice OS Installation - Summary"
-    assert_line --index 7 "Open Voice OS Installation - Telemetry"
-    assert_line --index 8 "Open Voice OS Installation - Summary"
-    assert_line --index 9 "Open Voice OS Installation - Telemetry"
-    assert_line --index 10 "Open Voice OS Installation - Usage Metrics"
-    assert_line --index 11 "Open Voice OS Installation - Telemetry"
+    assert_line --index 7 "Open Voice OS Installation - Summary"
+    assert_line --index 8 "Open Voice OS Installation - Telemetry"
+    assert_line --index 9 "Open Voice OS Installation - Summary"
+    assert_line --index 10 "Open Voice OS Installation - Telemetry"
+    assert_line --index 11 "Open Voice OS Installation - Usage Metrics"
+    assert_line --index 12 "Open Voice OS Installation - Telemetry"
 }
 
 @test "tui: leaving the language picker on the way back confirms first" {
@@ -737,8 +738,9 @@ function rendered_titles() {
 
     run rendered_titles
     assert_line --index 5 "Open Voice OS Installation - Features"
-    assert_line --index 6 "Open Voice OS Installation - Speech"
-    assert_line --index 7 "Open Voice OS Installation - Summary"
+    assert_line --index 6 "Open Voice OS Installation - Wake word"
+    assert_line --index 7 "Open Voice OS Installation - Speech"
+    assert_line --index 8 "Open Voice OS Installation - Summary"
 
     # Local is what the hardware was checked for, so it is preselected.
     assert_equal "$SPEECH_ENGINE" "local"
@@ -748,16 +750,16 @@ function rendered_titles() {
 @test "tui: back on the summary screen returns to the speech question" {
     export LOCAL_SPEECH_CAPABLE="true"
     WHIPTAIL_PREFERRED_TAGS="alpha"
-    # 6 features, 7 speech, 8 summary.
-    cancel_on_call 8
+    # 6 features, 7 wake word, 8 speech, 9 summary.
+    cancel_on_call 9
 
     # shellcheck source=tui/main.sh
     source tui/main.sh
 
     run rendered_titles
-    assert_line --index 7 "Open Voice OS Installation - Summary"
-    assert_line --index 8 "Open Voice OS Installation - Speech"
-    assert_line --index 9 "Open Voice OS Installation - Summary"
+    assert_line --index 8 "Open Voice OS Installation - Summary"
+    assert_line --index 9 "Open Voice OS Installation - Speech"
+    assert_line --index 10 "Open Voice OS Installation - Summary"
 }
 
 @test "tui: choosing the public servers is kept" {
@@ -820,6 +822,41 @@ function rendered_titles() {
 
     assert_equal "$METHOD" "containers"
     run rendered_titles
-    assert_line --index 6 "Open Voice OS Installation - Speech"
+    assert_line --index 7 "Open Voice OS Installation - Speech"
     assert_equal "$SPEECH_ENGINE" "local"
+}
+
+@test "tui: the wake word is asked, kept and offered again" {
+    WHIPTAIL_PREFERRED_TAGS="hey_scout"
+
+    # shellcheck source=tui/main.sh
+    source tui/main.sh
+
+    run rendered_titles
+    assert_line "Open Voice OS Installation - Wake word"
+    assert_equal "$WAKE_WORD" "hey_scout"
+    assert_equal "$(jq -r '.wake_word' "$INSTALLER_STATE_FILE")" "hey_scout"
+}
+
+@test "navigation: a server is not asked for a wake word" {
+    source tui/navigation.sh
+
+    PROFILE="server"
+    run tui_flow_step_enabled wake_word
+    assert_failure
+
+    PROFILE="satellite"
+    run tui_flow_step_enabled wake_word
+    assert_success
+}
+
+@test "tui: a wake word from the environment wins over the saved one" {
+    printf '%s\n' '{"wake_word": "hey_scout"}' >"$INSTALLER_STATE_FILE"
+    export WAKE_WORD="sheila"
+    WHIPTAIL_PREFERRED_TAGS=""
+
+    # shellcheck source=tui/main.sh
+    source tui/main.sh
+
+    assert_equal "$WAKE_WORD" "sheila"
 }
