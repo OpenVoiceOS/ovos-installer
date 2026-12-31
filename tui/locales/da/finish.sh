@@ -13,6 +13,18 @@ Brug list-clients til at finde det Node ID, hvis adgangsnøgle begynder ${HIVEMI
 "
 HIVEMIND_SATELLITE_HINT="${SHOW_HIVEMIND_SATELLITE_NOTE:+$HIVEMIND_SATELLITE_NOTE}"
 
+# How the sign-in the installer tried went; at most one of the two is shown.
+HIVEMIND_SIGNED_IN_NOTE="
+The HiveMind listener at ${HIVEMIND_HOST-}:${HIVEMIND_PORT:-5678} accepted this satellite's access key and password.
+"
+HIVEMIND_SIGNED_IN_HINT="${SHOW_HIVEMIND_SIGNED_IN_NOTE:+$HIVEMIND_SIGNED_IN_NOTE}"
+HIVEMIND_NOT_SIGNED_IN_NOTE="
+WARNING: this satellite could not sign in to the HiveMind listener at ${HIVEMIND_HOST-}:${HIVEMIND_PORT:-5678}.
+
+Check that the listener is running, and the address, port, access key and password, then run the installer again.
+"
+HIVEMIND_NOT_SIGNED_IN_HINT="${SHOW_HIVEMIND_NOT_SIGNED_IN_NOTE:+$HIVEMIND_NOT_SIGNED_IN_NOTE}"
+
 # Shown only where the text client exists - finish.sh leaves the command empty for a
 # satellite and for a containers server, neither of which has ovos-tui. The command
 # itself is not translated.
@@ -23,7 +35,8 @@ Tal med den fra en terminal, uden mikrofon:
 "
 OVOS_TEXT_CLIENT_HINT="${OVOS_TEXT_CLIENT_COMMAND:+$OVOS_TEXT_CLIENT_NOTE}"
 
-CONTENT="
+# The sign-in result comes first: below the closing words it would be off the screen.
+CONTENT="$HIVEMIND_SIGNED_IN_HINT$HIVEMIND_NOT_SIGNED_IN_HINT
 Installationen er gennemført med succes! 🎉
 
 Din stemmeassistent er klar til at gå. Vi glæder os til, at du skal udforske den brede vifte af funktioner og muligheder, som denne stemmeassistent har at tilbyde.
@@ -45,3 +58,4 @@ $HIVEMIND_SATELLITE_HINT
 TITLE="Open Voice OS Installation - Afslut"
 
 export CONTENT TITLE HIVEMIND_SATELLITE_NOTE HIVEMIND_SATELLITE_HINT OVOS_TEXT_CLIENT_NOTE OVOS_TEXT_CLIENT_HINT
+export HIVEMIND_SIGNED_IN_NOTE HIVEMIND_SIGNED_IN_HINT HIVEMIND_NOT_SIGNED_IN_NOTE HIVEMIND_NOT_SIGNED_IN_HINT

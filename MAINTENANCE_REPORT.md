@@ -16,6 +16,23 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Keep ansible-core patch re
 - **Actions Taken:** acted on a CodeRabbit review note on #730.
 - **Oversight:** requested by the maintainer.
 
+## 2026-12-31 — Satellite sign-in check
+
+- After writing a satellite's identity, the playbook tries `hivemind-client test-identity` for 30
+  seconds (#725), with both methods. The result is on the finish screen and in the log; a failure
+  warns and does not fail the install.
+- hivemind-bus-client 0.4.4 retries a refused sign-in for ever, so the time limit reports it.
+  Checked against a local hivemind-core 4.0.0: right credentials succeed in 1 s; a wrong password, a
+  wrong key and a closed port never return.
+- The two new finish texts are in English in every language until they are translated.
+- Verification: [`hivemind_check.bats`](tests/bats/hivemind_check.bats). **Not verified:** a
+  satellite install against a real listener on another machine, and the containers method.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** tried the client against a local listener, wrote the change and its tests.
+
 ## 2026-12-31 — Wake word choice
 
 - A wake word screen, a `wake_word` scenario setting and a `WAKE_WORD` variable (#724), with a line

@@ -6,6 +6,12 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Keep ansible-core patch re
 
 - **Fixed:** security and bug fixes of the pinned ansible-core series would not have been proposed.
 
+## 2026-12-31 — Satellite sign-in
+
+- **Fixed:** a wrong address, key or password was only noticed as a silent satellite.
+- **Open:** the check does not tell a wrong key from a listener that is off, and it cannot see
+  whether the satellite has been allowed to speak.
+
 ## 2026-12-31 — Wake word settings
 
 - **Open:** `ovos-ww-plugin-precise-onnx` 0.1.0 does not pass `sensitivity` or `trigger_level` to its

@@ -149,6 +149,23 @@ function cleanup_ha_extra_vars_file() {
     fi
 }
 
+# A file the playbook writes "ok" or "failed" into after it tried to sign a
+# satellite in to its HiveMind listener; the finish screen reads it. Without one the
+# screen says nothing about it, so a failure to create it is not a reason to stop.
+function prepare_hivemind_check_file() {
+    HIVEMIND_CHECK_FILE=""
+    if [ "${PROFILE:-}" == "satellite" ]; then
+        HIVEMIND_CHECK_FILE="$(mktemp "${TMPDIR:-/tmp}/ovos-hivemind-check.XXXXXX" 2>>"$LOG_FILE" || true)"
+    fi
+}
+
+function cleanup_hivemind_check_file() {
+    if [ -n "${HIVEMIND_CHECK_FILE:-}" ]; then
+        rm -f "$HIVEMIND_CHECK_FILE" 2>/dev/null || true
+        HIVEMIND_CHECK_FILE=""
+    fi
+}
+
 # Remove the temporary installer-only pip configuration override when present.
 function cleanup_installer_pip_config() {
     local pip_config_file="${OVOS_INSTALLER_PIP_CONFIG_FILE:-}"
@@ -167,6 +184,7 @@ function cleanup_installer_pip_config() {
 # Consolidated runtime cleanup hook used by setup.sh EXIT/INT/TERM handling.
 function cleanup_installer_runtime() {
     cleanup_ha_extra_vars_file
+    cleanup_hivemind_check_file
     cleanup_installer_pip_config
     release_installer_lock
 }
