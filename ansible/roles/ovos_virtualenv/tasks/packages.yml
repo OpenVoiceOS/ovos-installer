@@ -189,6 +189,8 @@
       register: ovos_virtualenv_package_install_result
       environment:
         PATH: "{{ ovos_virtualenv_homebrew_path }}:{{ ansible_env.PATH | default('/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin') }}"
+        HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
   rescue:
     - name: Install the macOS packages again, with all of Homebrew's output
       become: true
