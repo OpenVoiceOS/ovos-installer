@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 CONTENT="
-Open Voice OS yettak-d amaɣnu n yiɣewwaten i yibenkan n wanaw Raspberry Pi, akken ad yettwasmeskel unagraw n wammud s wudem ifazen akk i usebded n Open Voice OS.
+Open Voice OS yettak-d amaɣnu n yiɣewwaren i yibenkan n Raspberry Pi, akken ad yettwaseggem unagraw n wammud s wudem ifazen akk i usbeddi n Open Voice OS.
 
-Iswi n ukala-a n yiɣewwaren ad yesselhu tamellit, ad yesneqes aseqdec n yiɣbula, yerna ad yeḍmen tarmit n useqdac irekden ugar.
+Iswi n yiɣewwaren-a d aselhu n tmellit, asenqes n useqdec n yiɣbula, d uḍman n tarmit n useqdec irekden ugar.
 
-Snes iɣewwaren i Raspberry Pi (yettwasmetren) ?
+Ad nesnes iɣewwaren i Raspberry Pi (yettwasmetren)?
 "
 TITLE="Asbeddi n Open Voice OS - Tamellit"
 

@@ -1,33 +1,33 @@
 #!/usr/bin/env bash
 # Global message
-content="S tuqqna ɣer umseflid n HiveMind, igensaten n HiveMind ad sɛun adduf ɣer uzeṭṭa n tmussniwin d tzemmar yebḍan, yesishel afares n umalal n taɣect."
+content="S tuqqna ɣer umseflid n HiveMind, igensaten n HiveMind ad sɛun adaf ɣer uzeṭṭa n tzemmar yebḍan, ayen ara yessishlen timerna n umalal n taɣect."
 
 # Host
 CONTENT_HOST="
 $content
 
-Ttxil, sekcem-d asenneftaɣ n umseflid HiveMind (DNS neɣ tansa IP):
+Ttxil-k sekcem-d asenneftaɣ n umseflid n HiveMind (DNS neɣ tansa IP):
 "
 
 # Port
 CONTENT_PORT="
 $content
 
-Ttxil, sekcem-d tawwurt n umseflid n HiveMind:
+Ttxil-k sekcem-d tawwurt n umseflid n HiveMind:
 "
 
 # Key
 CONTENT_KEY="
 $content
 
-Ttxil, sekcem-d tsarut n umesseflid n HiveMind yeqqnen ɣer ugensa-nni:
+Ttxil-k sekcem-d tasarut n umseflid n HiveMind yeqqnen ɣer ugensa-a:
 "
 
 # Password
 CONTENT_PASSWORD="
 $content
 
-Ttxil, sekcem-d awal n uɛeddi n umesseflid HiveMind yeqqnen ɣer ugensa-nni:
+Ttxil-k sekcem-d awal n uɛeddi n umseflid n HiveMind yeqqnen ɣer ugensa-a:
 "
 
 TITLE_HOST="Asbeddi n Open Voice OS - Agensa 1/4"

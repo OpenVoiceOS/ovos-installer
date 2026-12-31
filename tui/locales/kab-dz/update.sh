@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 CONTENT="
-Tettwaf-d tumant yellan yakan n Open Voice OS/HiveMind.
+Tettwaf-d tummant yellan yakan n Open Voice OS/HiveMind.
 
-Aleqqem n tumant-ik n Open Voice OS neɣ HiveMind yellan yakan ɣer lqem aneggaru yesseḍmay ad teqqimeḍ deg uqerru s timeẓliyin tinafellaḍin, ileqqman ixataren n tɣellist, aseggem n tuccḍiwin, d useggem n temlilt.
+Aleqqem n tummant-ik n Open Voice OS neɣ HiveMind yellan yakan ɣer lqem aneggaru yeḍḍmen ad teqqimeḍ deg uqerru s tmahilin timaynutin, ileqqman ixataren n tɣellist, aseggem n tuccḍiwin, d useggem n tmellit.
 
-Aya ur yesnerni kan tawuri d tarmit n useqdec s wudem amatu, maca yesseḍmay daɣen amṣada akked yimseddiyen d yifecka ineggura, ad yeǧǧ anagraw-ik arkad, aɣelsan, yerna iheyya i yimal.
+Aya ur yessnernay ara kan tawuri d tarmit n useqdec s wudem amatu, maca yeḍḍmen daɣen amṣada akked yimsedduyen d yifecka ineggura, ad yeǧǧ anagraw-ik d urkid, d aɣelsan, yerna iheyya i yimal.
 
 Tebɣiḍ ad tleqqmeḍ Open Voice OS ɣer lqem aneggaru?
 "
-TITLE="Asbeddi n Open Voice OS - Amucceḍ"
+TITLE="Asbeddi n Open Voice OS - Aleqqem"
 
 export CONTENT TITLE

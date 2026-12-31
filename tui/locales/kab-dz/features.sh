@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 CONTENT="
-Timeẓliyin ssilin amyager s taɣect, ad yili d afessas i lecɣal am usɣiw n uxxam, tiririt n telɣut, d usenqed n tiɣawsiwin timsirin s tiluddna n tutlayt tagmawant.
+Timahilin-a ssishilent amyager s taɣect, akken ad tizmireḍ ad tessefrekeḍ axxam, ad d-tawiḍ talɣut, yerna ad tsenqdeḍ ibenkan imiɣisen s tsunḍiwin n tutlayt tagamant.
 
-Ttxil-k fren timeẓliyin ara tesɣiw:
+Ttxil-k fren timahilin ara tremdeḍ:
 "
 TITLE="Asbeddi n Open Voice OS - Timahilin"
-SKILL_DESCRIPTION="Aɛebbi n tizemmar n OVOS timezwura"
-EXTRA_SKILL_DESCRIPTION="Aɛebbi n tzemmar timernan n OVOS"
+SKILL_DESCRIPTION="Aɛebbi n tzemmar timezwura n OVOS"
+EXTRA_SKILL_DESCRIPTION="Aɛebbi n tzemmar timernanin n OVOS"
 GUI_DESCRIPTION="Rmed OVOS GUI (Mark II/DevKit ɣef Debian Trixie)"
 HOMEASSISTANT_DESCRIPTION="Rmed tuqqna ɣer Home Assistant"
 LLM_DESCRIPTION="Rmed AI (LLM) i OVOS Persona"
