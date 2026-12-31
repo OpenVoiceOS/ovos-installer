@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 OVERCLOCK_CONTENT="
-Asali n tazzla n CPU/GPU yessalay tasnamurt-nsen i tmellit tafellayt, maca yezmer ad yessenqes arkad yerna ad yessali taẓɣelt.
+Asali n tazzla n CPU/GPU yessalay tazzla-nsen i tmellit tafellayt, maca yezmer ad yessenqes arkad yerna ad yessali taẓɣelt.
 
 Ayen yettwasran:
-- Assemmeḍ urmid (aseffaḍ n tẓɣelt/amarway) d tazzla n wuzuf yelhan
+- Assemmeḍ urmid (amessammiḍ/amarway) d tikli n waḍu yelhan
 - Tala n tnezmert irekden iwatan i umudil-ik Pi
-- Sefqed tizesɣal yerna ḥbes ma yella asenqes n tazzla neɣ iɣelluyen
+- Sefqed tiẓɣal yerna ḥbes ma yella usenqes n tazzla neɣ iɣelluyen
 
 Tilufa:
-- Ales asenker s ugacur, tilufa n imesli, tixṣarin n yisefka
+- Allus n usenker s ugacur, uguren n yimesli, tixṣarin n yisefka
 - Aseqdec afellay n tnezmert d usenqes n teɣzi n tmeddurt
 
-Open Voice OS ur yelli ara d amasay ɣef kra n wuguren icudden ɣer usali n tazzla.
+Open Voice OS ur yettili ara d amasay ɣef kra n wuguren icudden ɣer usali n tazzla.
 
 Ad tremdeḍ asali n tazzla?
 "
-OVERCLOCK_TITLE="Asbeddi n Open Voice OS - Nnig n temrilt"
+OVERCLOCK_TITLE="Asbeddi n Open Voice OS - Asali n tazzla (Overclock)"
 
 export OVERCLOCK_CONTENT OVERCLOCK_TITLE

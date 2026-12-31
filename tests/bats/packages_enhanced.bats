@@ -5,8 +5,8 @@ function setup() {
     load "$HOME/shell-testing/test_helper/bats-assert/load"
     load ../../utils/constants.sh
     load ../../utils/common.sh
-    LOG_FILE=/tmp/ovos-installer.log
-    OS_RELEASE=/tmp/os-release
+    LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer.log"
+    OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
     cat <<EOF >"$OS_RELEASE"
 VERSION="39 (Workstation Edition)"
 ID=fedora

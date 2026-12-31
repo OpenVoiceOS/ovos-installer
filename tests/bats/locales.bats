@@ -486,10 +486,10 @@ expected = {
         "l'installer lo segnala", "andare offline in qualsiasi momento",
     ),
     "kab-dz": (
-        "s yiqeddacen izayazen d tallalt", "Ad d-yessader timudmin n taɣect",
+        "s yiqeddacen izayazen i tallalt", "Ad d-yessader timudmin n taɣect",
         "yecceḍ uɛqal adigan neɣ ur d-yerri ara aḍris, asekles-nni ad yettwazen ɣer yiqeddacen izayazen",
         "aɛqal neɣ asuddes adigan, aḥric-nni ad yesseqdec iqeddacen izayazen",
-        "amesbeddi ad d-yefk talɣut ɣef waya", "ad ḥbesen melmi tebɣu tili",
+        "amsebded ad d-yefk talɣut ɣef waya", "ad ḥebsen deg yal akud",
     ),
     "nl-nl": (
         "met openbare servers als reserve", "Downloadt spraakmodellen",

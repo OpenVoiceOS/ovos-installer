@@ -1,6 +1,13 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-17 - Motive: Serve the README telemetry badges from the repository.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make CI faster and cheaper.
 
 # Audit
+
+## 2026-12-31 — CI duration
+
+- **Fixed:** test files wrote the same `/tmp` files and removed `utils/detect_sound.py`, so the
+  suite could only run one file at a time.
+- **Open:** [`mark2_driver.bats`](tests/bats/mark2_driver.bats) takes about 270 seconds by itself and
+  now sets the floor of the BATS job. Splitting it would lower that.
 
 ## 2026-12-17 — README badges
 
