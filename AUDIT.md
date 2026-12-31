@@ -2,6 +2,11 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Combine the approved pull 
 
 # Audit
 
+## 2026-12-31 — PHAL admin uninstall gate
+
+- **Fixed:** no answer from `systemctl` counted as a stopped service, so the root service's files
+  could be deleted while it ran ([`admin-stop.yml`](ansible/roles/ovos_services/tasks/admin-stop.yml)).
+
 ## 2026-12-31 — Combined pull requests
 
 - **Fixed:** the PHAL admin unit still reloaded with `HUP`, which ends the service

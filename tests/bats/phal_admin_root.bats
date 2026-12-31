@@ -28,6 +28,8 @@ function setup() {
     ovos_installer_method: virtualenv
     ovos_installer_locale: pt-pt
     ovos_installer_tuning: false
+    # ansible-core before 2.19 evaluates every launchd definition, the user ones too.
+    ovos_installer_enable_ggwave: false
     ansible_facts:
       system: "{{ system }}"
   tasks:
@@ -228,16 +230,16 @@ PY
   gather_facts: false
   tasks:
     - ansible.builtin.assert:
-        that: (stderr_text is search('(Installed|Uninstalled) [0-9]+ package')) == expected
+        that: (($(cat "$T/changed_when")) | bool) == item.changed
       vars:
-        stderr_text: "{{ item.err }}"
-        expected: "{{ item.changed }}"
+        ovos_services_admin_install:
+          stdout: ""
+          stderr: "{{ item.err }}"
       loop:
         - { err: "Installed 1 package in 1ms", changed: true }
+        - { err: "Uninstalled 1 package in 1ms", changed: true }
         - { err: "Checked 4 packages in 0ms", changed: false }
 YAML
-    run grep -F "is search('(Installed|Uninstalled) [0-9]+ package')" "$T/changed_when"
-    assert_success
     run ansible-playbook -i localhost, -c local "$T/changed.yml"
     assert_success
 }
@@ -249,9 +251,10 @@ YAML
     chmod +x "$T/bin/systemctl"
     python3 - "$R/tasks/admin-stop.yml" "$T/tasks.yml" <<'PY'
 import sys, yaml
-keep = ("Look for a PHAL admin service", "Check that the PHAL admin service no longer runs (systemd)")
+keep = ("Look for a PHAL admin service", "Look for a running systemd",
+        "Check that the PHAL admin service no longer runs (systemd)")
 tasks = [t for t in yaml.safe_load(open(sys.argv[1])) if t["name"] in keep]
-assert len(tasks) == 2, tasks
+assert len(tasks) == 3, tasks
 yaml.safe_dump(tasks, open(sys.argv[2], "w"), sort_keys=False)
 PY
     cat >"$T/stop.yml" <<YAML
@@ -265,12 +268,24 @@ PY
   tasks:
     - ansible.builtin.import_tasks: $T/tasks.yml
 YAML
-    run ansible-playbook -i localhost, -c local "$T/stop.yml" -e state=inactive \
-        -e ovos_services_manager=systemd -e "ovos_services_systemd_system_path=$T/units"
+    # stop <state systemctl answers> <systemd runtime folder>
+    stop() {
+        run ansible-playbook -i localhost, -c local "$T/stop.yml" -e "state=$1" \
+            -e ovos_services_manager=systemd -e "ovos_services_systemd_system_path=$T/units" \
+            -e "ovos_services_systemd_runtime_path=$2"
+    }
+    local state
+    for state in inactive failed; do
+        stop "$state" "$T/units"
+        assert_success
+    done
+    for state in active activating maintenance ""; do
+        stop "$state" "$T/units"
+        assert_failure
+    done
+    # without a running systemd there is nothing to ask, and uninstall goes on
+    stop "" "$T/no-systemd"
     assert_success
-    run ansible-playbook -i localhost, -c local "$T/stop.yml" -e state=active \
-        -e ovos_services_manager=systemd -e "ovos_services_systemd_system_path=$T/units"
-    assert_failure
 }
 
 
