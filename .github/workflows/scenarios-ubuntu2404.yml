@@ -842,8 +842,11 @@ jobs:
         run: |
           python3 -m venv "${GITHUB_WORKSPACE}/.ansible-replay"
           "${GITHUB_WORKSPACE}/.ansible-replay/bin/pip" install --quiet --upgrade pip
+          # The ansible-core the installer would pick for this runner's Python.
+          python_version="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+          core_version="$(bash -c 'source utils/common.sh && ansible_core_version_for "$1"' _ "$python_version")"
           "${GITHUB_WORKSPACE}/.ansible-replay/bin/pip" install --quiet \
-            "ansible-core==2.17.14" "docker==7.2.0" "requests==2.34.2" "uv>=0.12.0"
+            "ansible-core==${core_version}" "docker==7.2.0" "requests==2.34.2" "uv>=0.12.0"
 
       - name: Assert key role idempotency
         shell: bash

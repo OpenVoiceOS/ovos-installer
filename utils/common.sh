@@ -1501,6 +1501,28 @@ function require_python_with_onnxruntime() {
     exit "${EXIT_OS_NOT_SUPPORTED}"
 }
 
+# The newest ansible-core series that runs on a given Python (major.minor). The
+# Pythons below 3.12 have no maintained series left and keep the last one that fits.
+function ansible_core_version_for() {
+    local python_version="$1"
+    local core_version=""
+
+    if [ "$(ver "$python_version")" -ge "$(ver 3.13)" ]; then
+        # renovate: datasource=pypi depName=ansible-core
+        core_version="2.22.1"
+    elif [ "$(ver "$python_version")" -ge "$(ver 3.12)" ]; then
+        # renovate: datasource=pypi depName=ansible-core
+        core_version="2.21.7"
+    elif [ "$(ver "$python_version")" -ge "$(ver 3.10)" ]; then
+        # renovate: datasource=pypi depName=ansible-core
+        core_version="2.17.14"
+    else
+        core_version="2.15.13"
+    fi
+
+    printf '%s\n' "$core_version"
+}
+
 # Install Ansible into the new Python virtual environment and install the
 # collections required by the playbook. Collections are installed into a
 # repository-local path to avoid sudo/HOME collection discovery mismatches.
@@ -1508,8 +1530,6 @@ function require_python_with_onnxruntime() {
 # collections, and the playbook uses those of ansible/requirements.yml.
 function install_ansible() {
     printf '%s' "${STATUS_MARK} Installing Ansible requirements in Python virtualenv... "
-    # renovate: datasource=pypi depName=ansible-core
-    ANSIBLE_CORE_VERSION="2.17.14"
     # renovate: datasource=pypi depName=docker
     local docker_version="7.2.0"
     # renovate: datasource=pypi depName=requests
@@ -1532,10 +1552,8 @@ function install_ansible() {
     # The releases that fit depend on the interpreter that runs Ansible, which is not
     # always the Python asked for the OVOS virtualenv (PYTHON).
     installer_python="$("$VENV_PATH/bin/python3" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>>"$LOG_FILE" || true)"
-    if [ "$(ver "${installer_python:-$PYTHON}")" -lt "$(ver 3.10)" ]; then
-        ANSIBLE_CORE_VERSION="2.15.13"
-        requests_version="2.32.5"
-    fi
+    ANSIBLE_CORE_VERSION="$(ansible_core_version_for "${installer_python:-$PYTHON}")"
+    [ "$(ver "${installer_python:-$PYTHON}")" -lt "$(ver 3.10)" ] && requests_version="2.32.5"
     ansible_packages=(
         "ansible-core==${ANSIBLE_CORE_VERSION}"
         "docker==${docker_version}"

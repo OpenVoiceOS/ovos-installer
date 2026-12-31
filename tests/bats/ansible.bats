@@ -79,6 +79,15 @@ function install_with_interpreter() {
     assert_output --partial "requests==2.32.5"
 }
 
+@test "function_ansible_core_version_for_follows_the_python_that_runs_it" {
+    local pair
+    for pair in 3.9:2.15 3.10:2.17 3.11:2.17 3.12:2.21 3.13:2.22 3.14:2.22 3.15:2.22; do
+        run ansible_core_version_for "${pair%:*}"
+        assert_success
+        assert_output --regexp "^${pair#*:}\.[0-9]+$"
+    done
+}
+
 # onnx_check <method> <profile> <python>
 function onnx_check() {
     METHOD="$1" PROFILE="$2" PYTHON="$3" run require_python_with_onnxruntime

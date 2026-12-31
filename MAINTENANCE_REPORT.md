@@ -1,4 +1,4 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Stop early on Python 3.15 and bump pins.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Choose ansible-core by Python version.
 
 # Maintenance report
 
@@ -62,6 +62,21 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Stop early on Python 3.15 
 
 - **AI Model:** Claude Sonnet 5.6, via Claude Code.
 - **Actions Taken:** ran the old rules over recent pull requests, rewrote the script and its tests.
+
+## 2026-12-31 — ansible-core follows the Python that runs it
+
+- [`utils/common.sh`](utils/common.sh) `ansible_core_version_for`: 2.22.1 on Python 3.13 and newer,
+  2.21.7 on 3.12, 2.17.14 on 3.10 and 3.11, 2.15.13 below. Every install got 2.17, whose support
+  ended in November 2025, by default.
+- The Arch Linux install and the role replay on Ubuntu ask the same function.
+- `community.general` stays on 12: 14 needs ansible-core 2.19.
+- Verification: the playbook tests on 2.21 and 2.22 and the CI installs of the pull request.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** compared the support dates of each series, wrote the change and its tests.
+- **Oversight:** requested by the maintainer; the pull request is for human review.
 
 ## 2026-12-31 — Python 3.15 and the Python pins
 

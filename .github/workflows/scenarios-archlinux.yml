@@ -44,8 +44,6 @@ jobs:
     env:
       OVOS_CI_INSTALL_USER: ovosci
       OVOS_CI_INSTALL_HOME: /home/ovosci
-      # Keep in sync with ANSIBLE_CORE_VERSION in utils/common.sh.
-      OVOS_CI_ANSIBLE_CORE_VERSION: 2.17.14
       # Arch packages uv, so setup.sh finds and checks /usr/bin/uv and puts no uv in
       # the installer venv. The role is handed that path, as setup.sh hands it.
       OVOS_CI_UV_BIN: /usr/bin/uv
@@ -75,7 +73,10 @@ jobs:
       - name: Install Ansible, collections and uv
         run: |
           python3 -m venv /opt/ansible-venv
-          /opt/ansible-venv/bin/pip install --quiet "ansible-core==${OVOS_CI_ANSIBLE_CORE_VERSION}"
+          # The ansible-core the installer would pick for this container's Python.
+          python_version="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+          core_version="$(bash -c 'source utils/common.sh && ansible_core_version_for "$1"' _ "$python_version")"
+          /opt/ansible-venv/bin/pip install --quiet "ansible-core==${core_version}"
           /opt/ansible-venv/bin/ansible-galaxy collection install -r ansible/requirements.yml
       # A uv of the user's own in ~/.local/bin, the next uv on the role's PATH after the
       # installer's. On an EndeavourOS desktop it was a wrapper that refuses to install
