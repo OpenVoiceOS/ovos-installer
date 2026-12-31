@@ -1,6 +1,11 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Make CI faster and cheaper.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Turn off the Renovate dashboard.
 
 # Audit
+
+## 2026-12-31 — Renovate
+
+- **Open:** without the dashboard, an update blocked by a closed pull request (`community.docker` 5
+  today) is no longer listed anywhere ([`renovate.json`](renovate.json)).
 
 ## 2026-12-31 — CI duration
 
