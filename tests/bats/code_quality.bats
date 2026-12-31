@@ -5830,14 +5830,28 @@ PY
 }
 
 @test "tuning_include_carries_the_tag_of_every_role_it_brings_in" {
-    # A dynamic include that lacks a tag is not run under it, and its roles with it.
+    # A dynamic include that lacks a tag is not run under it, and nothing below it.
     run python3 - <<'PY'
-import yaml
-base = "ansible/roles/ovos_installer/tasks"
-include = next(t for t in yaml.safe_load(open(f"{base}/main.yml")) if t["name"] == "Include tuning.yml")
+import pathlib, yaml
+roles = pathlib.Path("ansible/roles")
+def tags_below(path):
+    found, stack = set(), list(yaml.safe_load(path.read_text()) or [])
+    while stack:
+        task = stack.pop()
+        value = task.get("tags", [])
+        found.update([value] if isinstance(value, str) else value)
+        for key, item in task.items():
+            if key in ("block", "rescue", "always"):
+                stack.extend(item)
+            elif key.endswith(("include_tasks", "import_tasks")):
+                found |= tags_below(path.parent / (item if isinstance(item, str) else item["file"]))
+            elif key.endswith(("include_role", "import_role")):
+                found |= tags_below(roles / item["name"] / "tasks" / item.get("tasks_from", "main.yml"))
+    return found
+base = roles / "ovos_installer/tasks"
+include = next(t for t in yaml.safe_load((base / "main.yml").read_text()) if t["name"] == "Include tuning.yml")
 assert include["ansible.builtin.include_tasks"] == "tuning.yml", include
-inner = {tag for task in yaml.safe_load(open(f"{base}/tuning.yml")) for tag in task["tags"]}
-missing = (inner | {"uninstall"}) - set(include["tags"])
+missing = (tags_below(base / "tuning.yml") | {"uninstall"}) - set(include["tags"]) - {"always", "never"}
 assert not missing, missing
 PY
     assert_success
