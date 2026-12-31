@@ -19,7 +19,6 @@ on:
       - ansible/**
       - scenarios/**
       - tui/**
-      - tests/bats/**
   push:
     branches:
       - main
@@ -33,7 +32,6 @@ on:
       - ansible/**
       - scenarios/**
       - tui/**
-      - tests/bats/**
   schedule:
     - cron: "25 3 * * *"
   workflow_dispatch:

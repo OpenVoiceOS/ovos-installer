@@ -19,6 +19,19 @@ Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Install ansible-core only.
   the output format of a newer ansible-core and fail when run with the shipped 2.17, although
   the role behaves as intended.
 
+## 2026-12-31 — Playbook duration
+
+- **Fixed:** an unanswered geo lookup added three minutes to an install; pipelining had no effect.
+- **Open:** pipelining with `become` needs a sudo without `requiretty`. None of the supported
+  distributions sets it by default; a host that does would fail at the first task.
+
+## 2026-12-31 — CI duration
+
+- **Fixed:** test files wrote the same `/tmp` files and removed `utils/detect_sound.py`, so the
+  suite could only run one file at a time.
+- **Open:** [`mark2_driver.bats`](tests/bats/mark2_driver.bats) takes about 270 seconds by itself and
+  now sets the floor of the BATS job. Splitting it would lower that.
+
 ## 2026-12-17 — README badges
 
 - **Fixed:** the telemetry badges depended on a live fetch through shields.io and showed
