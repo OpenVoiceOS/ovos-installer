@@ -14,7 +14,6 @@ Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{{ ovos_installer_uid }
 EnvironmentFile=-{{ ovos_installer_user_home }}/.config/environment.d/99-ovos-tuning.conf
 {% endif %}
 ExecStart={{ ovos_services_messagebus_command }}
-ExecReload=/usr/bin/kill -s HUP $MAINPID
 Restart=on-failure
 RestartSec={{ '1s' if ovos_installer_tuning | bool else '5s' }}
 
