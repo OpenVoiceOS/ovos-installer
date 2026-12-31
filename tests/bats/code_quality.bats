@@ -5846,6 +5846,31 @@ PY
 
     run grep -F -q "OVOS_CI_ANSIBLE_CORE_VERSION: ${version}" .github/workflows/scenarios-archlinux.yml
     assert_success
-    run grep -F -q "\"ansible-core==${version}\"" .github/workflows/scenarios-ubuntu2404.yml
+    local docker requests
+    docker="$(awk -F'"' '/^[[:space:]]*local docker_version="/ { print $2; exit }' utils/common.sh)"
+    requests="$(awk -F'"' '/^[[:space:]]*local requests_version="/ { print $2; exit }' utils/common.sh)"
+    run grep -F -q "\"ansible-core==${version}\" \"docker==${docker}\" \"requests==${requests}\"" .github/workflows/scenarios-ubuntu2404.yml
     assert_success
+}
+
+@test "renovate_reads_every_pin_the_installer_and_its_ci_make" {
+    run python3 - <<'PY'
+import json, pathlib, re
+config = json.load(open("renovate.json"))
+found = {}
+for manager in config["customManagers"]:
+    files = [p for p in [pathlib.Path("utils/common.sh"), *pathlib.Path(".github/workflows").glob("*.yml")]
+             if any(re.search(pattern.strip("/"), p.as_posix()) for pattern in manager["managerFilePatterns"])]
+    for path in files:
+        for expression in manager["matchStrings"]:
+            for match in re.finditer(expression.replace("(?<", "(?P<"), path.read_text()):
+                name = manager.get("depNameTemplate") or match["depName"]
+                found.setdefault(path.name, set()).add(name)
+for name in sorted(found):
+    print(name, " ".join(sorted(found[name])))
+PY
+    assert_success
+    assert_line "common.sh ansible-core docker requests"
+    assert_line "scenarios-archlinux.yml ansible-core"
+    assert_line "scenarios-ubuntu2404.yml ansible-core docker requests"
 }
