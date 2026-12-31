@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 CONTENT="
-Akken ad tesbeddeḍ Open Voice OS, ɣur-k snat n tarrayin timezwura.
+Akken ad tesbeddeḍ Open Voice OS, ɣur-k snat n tarrayin tigejdanin:
 
-    - Amsedday n imagbaren am Docker
-    - Naɣ asbeddi deg twennaḍt tuhlist n Python
+    - Amsedday n yimagbaren am Docker
+    - Neɣ asbeddi deg twennaḍt tuhlist n Python
 
-Imagbaren ttaken-d aɛzal d usenfali afessas, ma d tawennaḍt tuhlist n Python tettak-d ugar n tiflellit d usenqed n usbeddi.
+Imagbaren ttaken-d aɛzal d usebded afessas, ma d tawennaḍt tuhlist n Python tettak-d ugar n tlelli d usenqed ɣef usbeddi.
 
 Ma tettwafren tarrayt n yimagbaren, Docker ad yettwasbedd s wudem awurman ma ulac-it deg unagraw.
 
-Ttxil fren tarrayt n usebded:
+Ttxil-k fren tarrayt n usbeddi:
 "
 LOCKED_CONTENT="
 An existing installation of Open Voice OS was detected, so only the method it already uses is available:

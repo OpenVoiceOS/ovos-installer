@@ -2,7 +2,7 @@
 CONTENT="
 Tettwaf-d tummant yellan yakan n Open Voice OS.
 
-Acku Docker d PipeWire zemren llan ttwasbedden deg unagraw neɣ s ufus, amsebdad ur itekkes ara ikemmusen-a.
+Acku Docker d PipeWire zemren ad ilin ttwasbedden deg unagraw neɣ s ufus, amsebded ur ittekkes ara ikemmusen-a:
 
   - docker-ce
   - docker-compose-plugin
