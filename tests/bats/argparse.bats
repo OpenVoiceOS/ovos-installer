@@ -12,7 +12,7 @@ setup() {
     load ../../utils/argparse.sh
 
     # Set up test environment
-    export LOG_FILE="/tmp/ovos-installer-test.log"
+    export LOG_FILE="$BATS_TEST_TMPDIR/ovos-installer-test.log"
 
     # Clean up any existing test artifacts
     rm -f "$LOG_FILE"

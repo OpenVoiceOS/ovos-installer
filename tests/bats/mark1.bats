@@ -6,7 +6,7 @@ function setup() {
     load ../../utils/constants.sh
     load ../../utils/common.sh
     LOG_FILE="$(mktemp)"
-    AVRDUDE_BINARY_PATH="$BATS_TMPDIR/avrdude"
+    AVRDUDE_BINARY_PATH="$BATS_TEST_TMPDIR/avrdude"
     printf 'binary\n' >"$AVRDUDE_BINARY_PATH"
 }
 
@@ -69,7 +69,7 @@ function teardown() {
 function packages_for() {
     DISTRO_NAME="$1"
     RASPBERRYPI_MODEL="Raspberry Pi 3 Model B Rev 1.2"
-    local recorder="$BATS_TMPDIR/packages.$$"
+    local recorder="$BATS_TEST_TMPDIR/packages.$$"
     : >"$recorder"
     eval "
         function install_debian_packages() { printf '%s\n' \"\$@\" >'$recorder'; }
@@ -113,7 +113,7 @@ function packages_for() {
 @test "mark1_avrdude_dependencies_are_skipped_without_a_board" {
     DISTRO_NAME="debian"
     RASPBERRYPI_MODEL="N/A"
-    local recorder="$BATS_TMPDIR/packages.none"
+    local recorder="$BATS_TEST_TMPDIR/packages.none"
     : >"$recorder"
     eval "function install_debian_packages() { printf '%s\n' \"\$@\" >'$recorder'; }"
     required_packages >/dev/null 2>&1

@@ -244,22 +244,27 @@
         owner: "{{ ovos_config_mycroft_conf_owner }}"
         group: "{{ ovos_config_mycroft_conf_group }}"
         mode: "0600"
+        # ovos-persona 0.8 and later reads "handlers", older versions read only
+        # "solvers". ovos-openai-plugin 2.0.8a1 and later registers
+        # ovos-chat-openai-plugin in place of ovos-solver-openai-plugin. With
+        # both pairs the file works on every channel.
         content: >-
+          {%- set engine = {
+                "api_url": ovos_installer_llm_api_url,
+                "key": ovos_installer_llm_api_key,
+                "model": _ovos_llm_model,
+                "system_prompt": ovos_installer_llm_persona,
+                "max_tokens": _ovos_llm_max_tokens | int,
+                "temperature": _ovos_llm_temperature | float,
+                "top_p": _ovos_llm_top_p | float
+              } -%}
           {{
             {
               "name": _ovos_llm_persona_name,
-              "solvers": [
-                "ovos-solver-openai-plugin"
-              ],
-                "ovos-solver-openai-plugin": {
-                  "api_url": ovos_installer_llm_api_url,
-                  "key": ovos_installer_llm_api_key,
-                  "model": _ovos_llm_model,
-                  "system_prompt": ovos_installer_llm_persona,
-                  "max_tokens": _ovos_llm_max_tokens,
-                  "temperature": _ovos_llm_temperature,
-                  "top_p": _ovos_llm_top_p
-                }
-              } | to_nice_json
+              "handlers": ["ovos-chat-openai-plugin"],
+              "ovos-chat-openai-plugin": engine,
+              "solvers": ["ovos-solver-openai-plugin"],
+              "ovos-solver-openai-plugin": engine
+            } | to_nice_json
           }}
       no_log: true
