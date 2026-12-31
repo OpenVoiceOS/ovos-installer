@@ -4,7 +4,35 @@
     "config:recommended"
   ],
   "dependencyDashboard": false,
+  "customManagers": [
+    {
+      "description": "Python packages the installer pins by hand. A line without the comment is a pin for old Pythons and stays.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^utils/common\\.sh$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*(?:local )?[A-Za-z_]+=\"(?<currentValue>[^\"]+)\""]
+    },
+    {
+      "description": "The same packages where CI installs them",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/scenarios-[a-z0-9]+\\.yml$/"],
+      "matchStrings": ["\"(?<depName>ansible-core|docker|requests)==(?<currentValue>[0-9.]+)\""],
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/scenarios-archlinux\\.yml$/"],
+      "matchStrings": ["OVOS_CI_ANSIBLE_CORE_VERSION: (?<currentValue>[0-9.]+)"],
+      "depNameTemplate": "ansible-core",
+      "datasourceTemplate": "pypi"
+    }
+  ],
   "packageRules": [
+    {
+      "description": "Each ansible-core series is tied to a range of Python versions in utils/common.sh, so only patch releases come by themselves.",
+      "matchPackageNames": ["ansible-core"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
     {
       "description": "community.general 14 requires ansible-core 2.19; the installer ships ansible-core 2.17. Lift this together with the move to ansible-core 2.19.",
       "matchPackageNames": ["community.general"],
