@@ -1311,7 +1311,7 @@ print('constraint=' + cfg['global']['constraint'])
     run bash -c "grep -A40 -F -- \"- name: Remove tracked ovos-gui package requirements (Debian Trixie Mark II/DevKit)\" \"$file\" | grep -q -- \"autoremove: false\""
     assert_success
 
-    run grep -F -q "regex_search(ovos_installer_raspberry_pi_4_regex)" "$file"
+    run grep -F -q "is search(ovos_installer_raspberry_pi_4_regex)" "$file"
     assert_success
 
     run bash -c "grep -A50 -F -- \"- name: Remove tracked ovos-gui package requirements (Debian Trixie Mark II/DevKit)\" \"$file\" | grep -F -q -- \"'tas5806' in (ovos_installer_i2c_devices | default([]))\""
@@ -2385,7 +2385,7 @@ YAML
     run grep -q "Manage touchscreen, DevKit vs Mark II" "$file"
     assert_success
 
-    run grep -F -q "regex_search(ovos_installer_raspberry_pi_4_regex)" "$file"
+    run grep -F -q "is search(ovos_installer_raspberry_pi_4_regex)" "$file"
     assert_success
 
     run bash -c "grep -A10 -F -- \"- name: Manage touchscreen, DevKit vs Mark II\" \"$file\" | grep -F -q -- \"'tas5806' in (ovos_installer_i2c_devices | default([]))\""

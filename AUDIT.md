@@ -1,6 +1,13 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Choose ansible-core by Python version.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Fix conditions newer ansible-core refuses.
 
 # Audit
+
+## 2026-12-31 — Raspberry Pi conditions
+
+- **Fixed:** installs on a Pi with Python 3.12 or newer would have stopped at a condition
+  ansible-core 2.19+ refuses, and Mark II devices at the firmware step.
+- **Open:** no CI job runs the Raspberry Pi tasks, so such a condition is only caught by
+  [`conditionals.bats`](tests/bats/conditionals.bats) and review.
 
 ## 2026-12-31 — PHAL admin uninstall gate
 

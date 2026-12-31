@@ -74,7 +74,7 @@
       when:
         - ansible_facts.distribution == "Debian"
         - ansible_facts.distribution_major_version is version('11', '>=')
-        - (ovos_installer_raspberrypi | default('')) | regex_search(ovos_installer_raspberry_pi_4_regex)
+        - (ovos_installer_raspberrypi | default('')) is search(ovos_installer_raspberry_pi_4_regex)
         - "'tas5806' in ovos_installer_i2c_devices"
         - ansible_facts.architecture == "aarch64"
 

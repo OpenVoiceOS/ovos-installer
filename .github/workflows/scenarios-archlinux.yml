@@ -12,6 +12,7 @@ on:
     paths:
       - .github/workflows/scenarios-archlinux.yml
       - .github/scripts/run_virtualenv_role.sh
+      - utils/common.sh
       - ansible.cfg
       - ansible/**
   push:
@@ -20,6 +21,7 @@ on:
     paths:
       - .github/workflows/scenarios-archlinux.yml
       - .github/scripts/run_virtualenv_role.sh
+      - utils/common.sh
       - ansible.cfg
       - ansible/**
   schedule:

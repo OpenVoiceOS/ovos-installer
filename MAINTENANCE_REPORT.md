@@ -1,6 +1,24 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Choose ansible-core by Python version.
+Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Fix conditions newer ansible-core refuses.
 
 # Maintenance report
+
+## 2026-12-31 — Conditions under newer ansible-core
+
+- Python 3.12 and newer now get ansible-core 2.21 or 2.22, which refuse a condition that is not true
+  or false. Four Raspberry Pi 4 checks used the text `regex_search` returns; they use the `search`
+  test now.
+- The Mark II firmware step kept `None` when no reboot was needed, then measured its length.
+- The Bluetooth source test was true for every source, on old and new ansible-core alike.
+- The Arch Linux CI scenario runs when [`common.sh`](utils/common.sh) changes, which picks its
+  ansible-core.
+- Verification: [`conditionals.bats`](tests/bats/conditionals.bats), with the three failures
+  reproduced on ansible-core 2.22.1 before the change. **Not verified:** an install on a Raspberry Pi.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6, via Claude Code.
+- **Actions Taken:** acted on the CodeRabbit review, audited the other conditions, wrote the tests.
+- **Oversight:** requested by the maintainer.
 
 ## 2026-12-31 — Review of the combined pull requests
 

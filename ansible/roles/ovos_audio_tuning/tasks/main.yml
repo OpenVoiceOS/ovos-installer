@@ -78,7 +78,7 @@
     - name: Detect Bluetooth default source
       ansible.builtin.set_fact:
         ovos_audio_tuning_pipewire_default_source_is_bluetooth: >-
-          {{ (ovos_audio_tuning_pipewire_default_source | default('') | regex_search('^bluez_input')) | default('') != '' }}
+          {{ (ovos_audio_tuning_pipewire_default_source | default('') | regex_search('^bluez_input')) | default('', true) != '' }}
       when:
         - ovos_audio_tuning_pipewire_default_source is defined
 
