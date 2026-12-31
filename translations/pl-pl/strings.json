@@ -69,7 +69,7 @@
     "speech_public": "serwery publiczne",
     "speech_public_hardware": "serwery publiczne (lokalnie: Pi 5 z 8 GB lub lepszy)",
     "speech_public_setup": "serwery publiczne (tryb lokalny tu niedostępny)",
-    "speech_unused": "nieużywana w tym profilu"
+    "speech_unused": "nie dotyczy tego profilu"
   },
   "telemetry.sh": {
     "title": "Instalacja Open Voice OS - Telemetria",

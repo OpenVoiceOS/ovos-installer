@@ -4,15 +4,19 @@ source tui/navigation.sh
 # shellcheck source=tui/locales/en-us/wake_word.sh
 source "tui/locales/$LOCALE/wake_word.sh"
 
-active_wake_word="${WAKE_WORD:-hey_mycroft}"
+# A word given in the environment wins over the one saved from an earlier run.
+active_wake_word="hey_mycroft"
+saved_wake_word=""
 if [ -f "$INSTALLER_STATE_FILE" ]; then
   saved_wake_word="$(jq -r '.wake_word // ""' "$INSTALLER_STATE_FILE" 2>>"$LOG_FILE")"
-  case "$saved_wake_word" in
+fi
+for candidate in "$saved_wake_word" "${WAKE_WORD:-}"; do
+  case "$candidate" in
     hey_mycroft|hey_scout|hey_kit|sheila)
-      active_wake_word="$saved_wake_word"
+      active_wake_word="$candidate"
       ;;
   esac
-fi
+done
 
 whiptail_args=(
   --title "$TITLE"

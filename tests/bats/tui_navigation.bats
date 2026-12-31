@@ -849,3 +849,14 @@ function rendered_titles() {
     run tui_flow_step_enabled wake_word
     assert_success
 }
+
+@test "tui: a wake word from the environment wins over the saved one" {
+    printf '%s\n' '{"wake_word": "hey_scout"}' >"$INSTALLER_STATE_FILE"
+    export WAKE_WORD="sheila"
+    WHIPTAIL_PREFERRED_TAGS=""
+
+    # shellcheck source=tui/main.sh
+    source tui/main.sh
+
+    assert_equal "$WAKE_WORD" "sheila"
+}
