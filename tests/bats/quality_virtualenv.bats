@@ -1095,3 +1095,8 @@ YAML
     run grep -q "failed_when: false" "$constraints"
     assert_success
 }
+
+@test "virtualenv_installs_never_turn_off_certificate_checks" {
+    run grep -rnE -- '--trusted-host|--allow-insecure-host|UV_INSECURE_HOST|PIP_TRUSTED_HOST' ansible utils scripts setup.sh installer.sh
+    assert_failure
+}

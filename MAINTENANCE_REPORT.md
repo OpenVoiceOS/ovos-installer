@@ -1,6 +1,26 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Split code_quality.bats by topic.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Check downloaded files and drop the unverified wheel server.
 
 # Maintenance report
+
+## 2027-01-01 — Downloaded files are checked
+
+- [`setup_avrdude()`](utils/common.sh) downloads from the `avrdude-v8.1` pre-release of this
+  repository and removes any file that does not match its pinned SHA-256. The four files are the
+  ones served before, byte for byte, with the AVRDUDE source attached for its licence.
+- The official AVRDUDE ARM64 builds have no GPIO support and Debian ships 7.1 without `libgpiod`,
+  so a separate build is still needed.
+- The ggwave task installs from PyPI like every other package; no install turns certificate
+  checks off.
+- Verified: both builds downloaded from the release and matched; tests in
+  [`hardware_detection.bats`](tests/bats/hardware_detection.bats) cover a mismatch.
+  Not tested on a Mark 1.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6.
+- **Actions Taken:** checked both download servers' use, published the release, changed the
+  download code and the ggwave task, wrote tests and these entries.
+- **Oversight:** requested by a maintainer; the change awaits their review.
 
 ## 2026-12-31 — Test files by topic
 

@@ -1,4 +1,4 @@
-Last Edit: Claude (Sonnet 5.5) - 2026-12-16 - Motive: Explain the serial container creation on podman.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Check downloaded files and drop the unverified wheel server.
 
 # Frequently asked questions
 
@@ -90,3 +90,9 @@ keep trying until you stop them.
 Run the installer again and pick one on the wake word screen: Hey Mycroft (the default), Hey Scout,
 Hey Kit or Sheila. In a scenario file the setting is `wake_word`, and `WAKE_WORD` works as an
 environment variable. The `server` profile has no microphone, so it is not asked.
+
+## Where does the Mark 1 `avrdude` come from?
+
+From the `avrdude-v8.1` release of this repository: a build with `linuxgpio` support through
+`libgpiod`, which the official ARM64 builds lack. The installer removes a download that does not
+match its pinned SHA-256 and skips the Mark 1 probe.

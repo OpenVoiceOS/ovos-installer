@@ -1,4 +1,4 @@
-Last Edit: Codex (GPT-6) - 2026-10-09 - Motive: Address PR 666 reporting review and retain upstream terminal fixes.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Check downloaded files and drop the unverified wheel server.
 
 # Quick facts
 
@@ -20,6 +20,7 @@ Last Edit: Codex (GPT-6) - 2026-10-09 - Motive: Address PR 666 reporting review 
 | Rejected STT downloads | New caches are removed after timeout, unsuccessful probe or excessive measured memory; existing caches are preserved |
 | Terminal status | `→`/`⚠`/drinks where the terminal draws them; `>`/`WARNING:` on the Linux console, dumb terminals, non-UTF-8 locales; `OVOS_INSTALLER_ASCII=1` or `0` overrides |
 | Test command | `pytest -q scripts/test_speech_setup.py scripts/test_local_speech_bus.py` |
+| Downloaded `avrdude` | `avrdude-v8.1` release of this repository; SHA-256 pinned in `utils/constants.sh` |
 
 Source: [`first_working()`, `forget_model()` and `with_public_fallback()`](ansible/roles/ovos_config/files/speech_setup.py),
 [`SpeechSetupTest`](scripts/test_speech_setup.py), [documentation](docs/index.md).
