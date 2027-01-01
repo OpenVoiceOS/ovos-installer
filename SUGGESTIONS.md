@@ -1,4 +1,4 @@
-Last Edit: Codex (GPT-6) - 2026-10-09 - Motive: Address PR 666 reporting review and retain upstream terminal fixes.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Check downloaded files and drop the unverified wheel server.
 
 # Suggestions
 
@@ -14,6 +14,7 @@ the plain-text marks lose nothing. See [`set_status_marks()`](utils/common.sh).
 | Container end-to-end validation was interrupted by skill-ID errors | Resolve the image/package mismatch and rerun the exhaustive matrix, including ARM64 local speech | Confirms the installed services actually answer |
 | CI runners do not establish Pi 5 latency | Install on a Pi 5 with 8 GB and time several real utterances, including an update | Confirms the advertised hardware floor and user experience |
 | Localized fallback wording needs human review | Ask native speakers to review the 14 speech screens, especially Kabyle, Basque and Hindi | Makes recording uploads and public fallback understandable |
+| The Mark 1 `avrdude` binaries were built by hand | Build them in a workflow from the pinned upstream source, on libgpiod 2 and 3 systems, and test one on a Mark 1 | Anyone can trace a downloaded binary to its source |
 
 Relevant evidence: [audit](AUDIT.md),
 [`SpeechSetupTest`](scripts/test_speech_setup.py) and

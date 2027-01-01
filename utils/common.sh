@@ -2243,9 +2243,13 @@ function resolve_avrdude_artifact_urls() {
     case "$(detect_libgpiod_abi || true)" in
     3)
         bundle="libgpiod3"
+        export AVRDUDE_BINARY_SHA256="$AVRDUDE_SHA256_LIBGPIOD3"
+        export AVRDUDE_CONFIG_SHA256="$AVRDUDE_CONFIG_SHA256_LIBGPIOD3"
         ;;
     2)
         bundle="libgpiod2"
+        export AVRDUDE_BINARY_SHA256="$AVRDUDE_SHA256_LIBGPIOD2"
+        export AVRDUDE_CONFIG_SHA256="$AVRDUDE_CONFIG_SHA256_LIBGPIOD2"
         ;;
     *)
         printf '%s\n' "[warn] Unable to determine libgpiod ABI for Mark 1 detection." >>"$LOG_FILE"
@@ -2253,8 +2257,8 @@ function resolve_avrdude_artifact_urls() {
         ;;
     esac
 
-    export AVRDUDE_BINARY_URL="${AVRDUDE_ARTIFACT_BASE_URL}/${AVRDUDE_ARTIFACT_VERSION}/${AVRDUDE_ARTIFACT_ARCH}/${bundle}/avrdude"
-    export AVRDUDE_CONFIG_URL="${AVRDUDE_ARTIFACT_BASE_URL}/${AVRDUDE_ARTIFACT_VERSION}/${AVRDUDE_ARTIFACT_ARCH}/${bundle}/avrdude.conf"
+    export AVRDUDE_BINARY_URL="${AVRDUDE_ARTIFACT_BASE_URL}/avrdude-${AVRDUDE_ARTIFACT_VERSION}/avrdude-${AVRDUDE_ARTIFACT_ARCH}-${bundle}"
+    export AVRDUDE_CONFIG_URL="${AVRDUDE_ARTIFACT_BASE_URL}/avrdude-${AVRDUDE_ARTIFACT_VERSION}/avrdude-${AVRDUDE_ARTIFACT_ARCH}-${bundle}.conf"
     printf '%s\n' "[info] Selected avrdude ${bundle} artifact for Mark 1 detection." >>"$LOG_FILE"
     return 0
 }
@@ -2298,8 +2302,24 @@ function avrdude_shared_libraries_present() {
     return 1
 }
 
-# Downloads avrdude binary with libgpiod support from
-# https://artifacts.smartgic.io. Once downloaded, a custom avrduderc will
+# Succeeds when the file has the expected SHA-256. A file that does not is removed,
+# so that nothing later runs or reads it.
+function verify_download_checksum() {
+    local file="$1"
+    local expected="$2"
+
+    if printf '%s  %s\n' "$expected" "$file" | sha256sum -c - &>>"$LOG_FILE"; then
+        return 0
+    fi
+
+    rm -f "$file"
+    log_warn "${WARNING_MARK} ${file##*/} does not match its pinned checksum and was removed."
+    printf '%s\n' "[warn] Checksum mismatch, removed: ${file}" >>"$LOG_FILE"
+    return 1
+}
+
+# Downloads avrdude binary with libgpiod support from the avrdude release of
+# ovos-installer and checks it against the pinned checksum. Once downloaded, a custom avrduderc will
 # be created with the Mark 1 required pinout. This binary will only be
 # downloaded when I2C 1a address (UU reserved address) and Raspberry Pi
 # board are detected.
@@ -2321,6 +2341,10 @@ function setup_avrdude() {
 
     if ! download_with_retry "$avrdude_binary_url" "$AVRDUDE_BINARY_PATH"; then
         printf '%s\n' "[warn] Failed to download avrdude binary for Mark 1 detection." >>"$LOG_FILE"
+        return 1
+    fi
+
+    if ! verify_download_checksum "$AVRDUDE_BINARY_PATH" "$AVRDUDE_BINARY_SHA256"; then
         return 1
     fi
 
@@ -2360,6 +2384,10 @@ EOF
 
     if ! download_with_retry "$avrdude_config_url" "$AVRDUDE_CONFIG_PATH"; then
         printf '%s\n' "[warn] Failed to download avrdude configuration for Mark 1 detection." >>"$LOG_FILE"
+        return 1
+    fi
+
+    if ! verify_download_checksum "$AVRDUDE_CONFIG_PATH" "$AVRDUDE_CONFIG_SHA256"; then
         return 1
     fi
 }

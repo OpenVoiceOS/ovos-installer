@@ -29,11 +29,21 @@ function mock_curl_touch_output() {
     return 0
 }
 
+# The stand-in curl creates empty files, so tests that reach the checksum pin that one.
+function pin_empty_checksums() {
+    local empty="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    AVRDUDE_SHA256_LIBGPIOD2="$empty"
+    AVRDUDE_CONFIG_SHA256_LIBGPIOD2="$empty"
+    AVRDUDE_SHA256_LIBGPIOD3="$empty"
+    AVRDUDE_CONFIG_SHA256_LIBGPIOD3="$empty"
+}
+
 # Test avrdude setup function
 @test "function_setup_avrdude_file_creation" {
     AVRDUDE_BINARY_PATH="$BATS_TEST_TMPDIR/test_avrdude"
     AVRDUDE_CONFIG_PATH="$BATS_TEST_TMPDIR/test_avrdude.conf"
     RUN_AS_HOME="$(mktemp -d /tmp/ovos-installer-bats.XXXXXX)"
+    pin_empty_checksums
 
     function detect_libgpiod_abi() {
         printf '%s\n' "3"
@@ -65,6 +75,7 @@ function mock_curl_touch_output() {
     AVRDUDE_BINARY_PATH="$BATS_TEST_TMPDIR/test_avrdude"
     AVRDUDE_CONFIG_PATH="$BATS_TEST_TMPDIR/test_avrdude.conf"
     RUN_AS_HOME="$(mktemp -d /tmp/ovos-installer-bats.XXXXXX)"
+    pin_empty_checksums
 
     # Create existing file
     touch "$AVRDUDE_BINARY_PATH"
@@ -133,6 +144,12 @@ EOF
     }
     export -f curl detect_libgpiod_abi chown avrdude
 
+    local broken='#!/usr/bin/env bash
+echo "avrdude: error while loading shared libraries: libgpiod.so.2: cannot open shared object file: No such file or directory" >&2
+exit 127'
+    pin_empty_checksums
+    AVRDUDE_SHA256_LIBGPIOD3="$(printf '%s\n' "$broken" | sha256sum | cut -d' ' -f1)"
+
     run detect_mark1_device
     assert_success
 
@@ -174,7 +191,7 @@ EOF
 }
 
 @test "function_resolve_avrdude_artifact_urls_uses_gpiod3_bundle" {
-    AVRDUDE_ARTIFACT_BASE_URL="https://artifacts.smartgic.io/avrdude"
+    AVRDUDE_ARTIFACT_BASE_URL="https://github.com/OpenVoiceOS/ovos-installer/releases/download"
     AVRDUDE_ARTIFACT_VERSION="v8.1"
     AVRDUDE_ARTIFACT_ARCH="aarch64"
 
@@ -190,10 +207,43 @@ EOF
 
     run resolve_avrdude_artifact_urls_and_print
     assert_success
-    assert_line --index 0 "https://artifacts.smartgic.io/avrdude/v8.1/aarch64/libgpiod3/avrdude"
-    assert_line --index 1 "https://artifacts.smartgic.io/avrdude/v8.1/aarch64/libgpiod3/avrdude.conf"
+    assert_line --index 0 "https://github.com/OpenVoiceOS/ovos-installer/releases/download/avrdude-v8.1/avrdude-aarch64-libgpiod3"
+    assert_line --index 1 "https://github.com/OpenVoiceOS/ovos-installer/releases/download/avrdude-v8.1/avrdude-aarch64-libgpiod3.conf"
 
     unset -f detect_libgpiod_abi resolve_avrdude_artifact_urls_and_print
+}
+
+@test "function_setup_avrdude_rejects_a_file_that_does_not_match_its_checksum" {
+    AVRDUDE_BINARY_PATH="$BATS_TEST_TMPDIR/test_avrdude"
+    AVRDUDE_CONFIG_PATH="$BATS_TEST_TMPDIR/test_avrdude.conf"
+    RUN_AS_HOME="$BATS_TEST_TMPDIR"
+    : >"$LOG_FILE"
+
+    function detect_libgpiod_abi() {
+        printf '%s\n' "3"
+    }
+    function curl() {
+        mock_curl_touch_output "$@"
+    }
+    function chown() {
+        return 0
+    }
+    export -f detect_libgpiod_abi curl chown
+
+    # the real pins: an empty file matches none of them
+    run setup_avrdude
+    assert_failure
+    assert_output --partial "does not match its pinned checksum"
+    [ ! -e "$AVRDUDE_BINARY_PATH" ]
+
+    # a matching binary with a configuration that does not
+    pin_empty_checksums
+    AVRDUDE_CONFIG_SHA256_LIBGPIOD3="0000000000000000000000000000000000000000000000000000000000000000"
+    run setup_avrdude
+    assert_failure
+    [ ! -e "$AVRDUDE_CONFIG_PATH" ]
+
+    unset -f detect_libgpiod_abi curl chown
 }
 
 @test "function_setup_avrdude_fails_without_supported_artifact" {
@@ -224,6 +274,7 @@ EOF
     AVRDUDE_BINARY_PATH="$BATS_TEST_TMPDIR/test_avrdude"
     AVRDUDE_CONFIG_PATH="$BATS_TEST_TMPDIR/test_avrdude.conf"
     RUN_AS_HOME="$(mktemp -d /tmp/ovos-installer-bats.XXXXXX)"
+    pin_empty_checksums
     : >"$LOG_FILE"
 
     function detect_libgpiod_abi() {
@@ -239,7 +290,7 @@ EOF
             shift
         done
 
-        if [[ "$url" != *"/libgpiod3/avrdude" && "$url" != *"/libgpiod3/avrdude.conf" ]]; then
+        if [[ "$url" != *"/avrdude-aarch64-libgpiod3" && "$url" != *"/avrdude-aarch64-libgpiod3.conf" ]]; then
             return 22
         fi
 
@@ -253,8 +304,8 @@ EOF
 
     setup_avrdude
     assert_equal "$?" "0"
-    assert_equal "$AVRDUDE_BINARY_URL" "https://artifacts.smartgic.io/avrdude/v8.1/aarch64/libgpiod3/avrdude"
-    assert_equal "$AVRDUDE_CONFIG_URL" "https://artifacts.smartgic.io/avrdude/v8.1/aarch64/libgpiod3/avrdude.conf"
+    assert_equal "$AVRDUDE_BINARY_URL" "https://github.com/OpenVoiceOS/ovos-installer/releases/download/avrdude-v8.1/avrdude-aarch64-libgpiod3"
+    assert_equal "$AVRDUDE_CONFIG_URL" "https://github.com/OpenVoiceOS/ovos-installer/releases/download/avrdude-v8.1/avrdude-aarch64-libgpiod3.conf"
 
     rm -f "$AVRDUDE_BINARY_PATH" "$AVRDUDE_CONFIG_PATH" "$RUN_AS_HOME/.avrduderc"
     rm -rf "$RUN_AS_HOME"

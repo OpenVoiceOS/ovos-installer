@@ -1,6 +1,17 @@
-Last Edit: Claude (Sonnet 5.6) - 2026-12-31 - Motive: Split code_quality.bats by topic.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Check downloaded files and drop the unverified wheel server.
 
 # Audit
+
+## 2027-01-01 — Downloads without an integrity check
+
+- **Fixed:** `avrdude` and its configuration were downloaded from `artifacts.smartgic.io` and used
+  as root without any check. They come from the `avrdude-v8.1` release of this repository now and
+  must match a SHA-256 pinned in [`constants.sh`](utils/constants.sh).
+- **Fixed:** the ggwave step ran `uv` with `--trusted-host whl.smartgic.io`, which turns
+  certificate checking off for that host. Its wheels (0.4.2) had not been selected since PyPI
+  published 0.4.3 in March 2026, so the server is no longer used.
+- **Open:** nothing independent can confirm how the `avrdude` binaries were built. A workflow that
+  builds them from the upstream source would give them a traceable origin.
 
 ## 2026-12-31 — Size of the quality tests
 

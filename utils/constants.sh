@@ -4,8 +4,13 @@ set -euo pipefail
 export ANSIBLE_LOG_FILE=/var/log/ovos-ansible.log
 export ATMEGA328P_SIGNATURE=":030000001E950F3B"
 export AVRDUDE_ARTIFACT_ARCH="aarch64"
-export AVRDUDE_ARTIFACT_BASE_URL="https://artifacts.smartgic.io/avrdude"
+export AVRDUDE_ARTIFACT_BASE_URL="https://github.com/OpenVoiceOS/ovos-installer/releases/download"
 export AVRDUDE_ARTIFACT_VERSION="v8.1"
+# SHA-256 of the files in the avrdude-v8.1 release. Change them with the version.
+export AVRDUDE_SHA256_LIBGPIOD2="2297a0c2d8fcb8d25d40b858a2e5d119542ce374bc704f9efb1d386b3546e221"
+export AVRDUDE_CONFIG_SHA256_LIBGPIOD2="9e68f685f391c1fa925767729cf9241d29e2f53a6e2ae2d5a5bc68aedf092c19"
+export AVRDUDE_SHA256_LIBGPIOD3="5082ec5fb1cfd6ea2b7e02e46dc7a62f1cb6d117045083fdbf1e520cd599d543"
+export AVRDUDE_CONFIG_SHA256_LIBGPIOD3="c0a5eab26841d7868a23a37b57ffc617fb0bf76c933f0387f2a4c39034df2372"
 export AVRDUDE_BINARY_PATH=/usr/local/bin/avrdude
 export AVRDUDE_CONFIG_PATH=/usr/local/etc/avrdude.conf
 declare -a DETECTED_DEVICES

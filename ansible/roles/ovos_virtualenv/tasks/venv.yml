@@ -256,7 +256,6 @@
   moreati.uv.pip:
     name: ggwave
     virtualenv: "{{ ovos_virtualenv_path }}"
-    extra_args: "--trusted-host whl.smartgic.io -f 'https://whl.smartgic.io'"
   environment: "{{ ovos_virtualenv_uv_environment }}"
   when:
     - not (ovos_virtualenv_is_cleaning | bool)
