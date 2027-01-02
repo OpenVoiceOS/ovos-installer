@@ -10,6 +10,8 @@ Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Check the Raspberry Pi pac
 - Runs when the package lists or download code change, and weekly.
   [`platform_changes.sh`](.github/scripts/platform_changes.sh) treats both files as run by no
   install job.
+- The first run failed on both releases for `libelf.so.1`:
+  [`raspberrypi_packages()`](utils/raspberrypi_packages.sh) now adds `libelf1` on the Debian family.
 
 ### Transparency Report
 

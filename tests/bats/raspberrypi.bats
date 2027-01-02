@@ -62,6 +62,7 @@ function packages_for() {
     assert_line "libhidapi-libusb0"
     assert_line "libftdi1-2"
     assert_line "gpiod"
+    assert_line "libelf1"
     assert_line "i2c-tools"
 }
 

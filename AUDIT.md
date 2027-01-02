@@ -7,6 +7,7 @@ Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Check the Raspberry Pi pac
 - **Fixed:** no job installed the Raspberry Pi packages, so two libraries `avrdude` needs were found
   by hand. [`raspberrypi_packages.yml`](.github/workflows/raspberrypi_packages.yml) installs them on
   Debian ARM and starts `avrdude`.
+- **Fixed:** its first run found a third one, `libelf1`, missing from the list.
 - **Open:** no job runs the Raspberry Pi tasks or touches hardware, and Raspberry Pi OS itself is not
   tested.
 
