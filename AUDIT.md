@@ -1,6 +1,13 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Install libftdi for Mark 1 detection.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Keep Raspberry Pi package changes off the macOS runners.
 
 # Audit
+
+## 2027-01-01 — Raspberry Pi packages have their own file
+
+- **Fixed:** changing the Raspberry Pi package list edited `utils/common.sh`, which every platform
+  loads, so CI ran the macOS jobs for a change a Mac never executes.
+- **Limit:** `utils/common.sh` still loads the new file on macOS. A mistake that only breaks there
+  would show on the push to `main`, not on the pull request.
 
 ## 2027-01-01 — A library missing for Mark 1 detection
 

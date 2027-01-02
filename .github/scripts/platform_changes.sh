@@ -57,6 +57,7 @@ linux_only='^ansible/roles/ovos_containers/
 ^ansible/roles/ovos_installer/tasks/package_tracking_prepare_linux\.yml$
 ^\.github/scripts/(apt_update|container_diagnostics|run_virtualenv_role)\.sh$
 ^\.github/scripts/assert_local_speech(_bus)?\.(sh|py)$
+^utils/raspberrypi_packages\.sh$
 ^\.github/workflows/scenarios-
 ^tests/bats/(i2c|raspberrypi)\.bats$'
 

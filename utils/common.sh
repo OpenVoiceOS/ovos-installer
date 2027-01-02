@@ -4,6 +4,10 @@ set -euo pipefail
 # Functions in this file are mostly called by setup.sh but most of
 # the exported variables are consumed within the Ansible playbook.
 
+# shellcheck source=utils/raspberrypi_packages.sh
+# No external command here: this file has to load with an empty PATH.
+source "${BASH_SOURCE[0]%common.sh}raspberrypi_packages.sh"
+
 # $'...' so these hold the actual escape bytes: printf '%s' and echo both
 # render them, and no consumer has to interpret backslashes to get colour.
 done_format=$'\e[32mdone\e[0m'
@@ -1135,36 +1139,10 @@ function required_packages() {
     # Add extra packages if a Raspberry Pi board is detected
     local extra_packages=()
     if [ "${RASPBERRYPI_MODEL:-N/A}" != "N/A" ]; then
-        extra_packages+=("i2c-tools")
-        extra_packages+=("iw")
-        # The avrdude bundle used for Mark 1 detection links against hidapi,
-        # libftdi and, in the libgpiod3 flavour, libusb-0.1. None of them can be
-        # counted on, and they are named differently on every family.
-        case "${DISTRO_NAME}" in
-        debian | ubuntu | raspbian | linuxmint | zorin | neon | pop | elementary)
-            extra_packages+=("libhidapi-libusb0")
-            extra_packages+=("libusb-0.1-4")
-            extra_packages+=("libftdi1-2")
-            ;;
-        fedora | almalinux | rocky | centos)
-            extra_packages+=("hidapi")
-            extra_packages+=("libusb-compat-0.1")
-            # only EPEL has libftdi on Enterprise Linux, and it is not enabled yet
-            if [ "$DISTRO_NAME" == "fedora" ]; then
-                extra_packages+=("libftdi")
-            fi
-            ;;
-        opensuse-tumbleweed | opensuse-leap | opensuse-slowroll)
-            extra_packages+=("libhidapi-libusb0")
-            extra_packages+=("libusb-0_1-4")
-            extra_packages+=("libftdi1-2")
-            ;;
-        arch | manjaro | endeavouros | cachyos)
-            extra_packages+=("hidapi")
-            extra_packages+=("libusb-compat")
-            extra_packages+=("libftdi")
-            ;;
-        esac
+        local package
+        while IFS= read -r package; do
+            extra_packages+=("$package")
+        done < <(raspberrypi_packages "${DISTRO_NAME}")
     fi
     local install_status=0
 

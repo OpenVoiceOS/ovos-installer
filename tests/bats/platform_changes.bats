@@ -56,6 +56,14 @@ function decide() {
     assert_line "run=false"
 }
 
+@test "platform_changes_skips_macos_for_a_raspberry_pi_package_change" {
+    run decide macos utils/raspberrypi_packages.sh tests/bats/raspberrypi.bats AUDIT.md
+    assert_line "run=false"
+    assert_line "bats=false"
+    run decide linux utils/raspberrypi_packages.sh
+    assert_output "run=true"
+}
+
 @test "platform_changes_runs_both_for_shared_code" {
     run decide macos utils/common.sh
     assert_line "run=true"
