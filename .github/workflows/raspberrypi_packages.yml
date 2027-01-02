@@ -1,0 +1,60 @@
+---
+name: Raspberry Pi package check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/raspberrypi_packages.yml
+      - .github/scripts/assert_pi_packages.sh
+      - utils/common.sh
+      - utils/constants.sh
+      - utils/raspberrypi_packages.sh
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/raspberrypi_packages.yml
+      - .github/scripts/assert_pi_packages.sh
+      - utils/common.sh
+      - utils/constants.sh
+      - utils/raspberrypi_packages.sh
+  # the distributions change under us without a commit here
+  schedule:
+    - cron: "20 4 * * 1"
+  workflow_dispatch:
+
+jobs:
+  # GitHub has no Raspberry Pi, and nothing here needs one: plain Debian on ARM
+  # is stricter than Raspberry Pi OS, which already ships some of these libraries.
+  # The two releases get different avrdude builds (libgpiod 2 and 3).
+  pi-packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        release: [bookworm, trixie]
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: debian:${{ matrix.release }}-slim
+    timeout-minutes: 15
+
+    steps:
+      - name: Install what the installer expects to find
+        run: |
+          apt-get update
+          apt-get install --no-install-recommends -y ca-certificates curl
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install the Raspberry Pi packages and start avrdude
+        shell: bash
+        run: ./.github/scripts/assert_pi_packages.sh

@@ -1,6 +1,14 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Install libgpiod for Mark 1 detection.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Check the Raspberry Pi packages in CI.
 
 # Audit
+
+## 2027-01-02 — Raspberry Pi packages are checked in CI
+
+- **Fixed:** no job installed the Raspberry Pi packages, so two libraries `avrdude` needs were found
+  by hand. [`raspberrypi_packages.yml`](.github/workflows/raspberrypi_packages.yml) installs them on
+  Debian ARM and starts `avrdude`.
+- **Open:** no job runs the Raspberry Pi tasks or touches hardware, and Raspberry Pi OS itself is not
+  tested.
 
 ## 2027-01-02 — libgpiod for Mark 1 detection
 

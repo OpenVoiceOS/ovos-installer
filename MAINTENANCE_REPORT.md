@@ -1,6 +1,21 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Install libgpiod for Mark 1 detection.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Check the Raspberry Pi packages in CI.
 
 # Maintenance report
+
+## 2027-01-02 — CI check for the Raspberry Pi packages
+
+- New [`raspberrypi_packages.yml`](.github/workflows/raspberrypi_packages.yml) runs
+  [`assert_pi_packages.sh`](.github/scripts/assert_pi_packages.sh) on Debian bookworm and trixie
+  (arm64): `required_packages()` with a Pi model set, then `setup_avrdude()` and one `avrdude` call.
+- Runs when the package lists or download code change, and weekly.
+  [`platform_changes.sh`](.github/scripts/platform_changes.sh) treats both files as run by no
+  install job.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6.
+- **Actions Taken:** wrote the workflow, script, test and these entries.
+- **Oversight:** requested by a maintainer; the change awaits their review.
 
 ## 2027-01-02 — libgpiod for Mark 1 detection
 
