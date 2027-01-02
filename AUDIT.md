@@ -1,6 +1,15 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Take fewer macOS runners after a merge.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Check the Raspberry Pi packages in CI.
 
 # Audit
+
+## 2027-01-02 — Raspberry Pi packages are checked in CI
+
+- **Fixed:** no job installed the Raspberry Pi packages, so two libraries `avrdude` needs were found
+  by hand. [`raspberrypi_packages.yml`](.github/workflows/raspberrypi_packages.yml) installs them on
+  Debian ARM and starts `avrdude`.
+- **Fixed:** its first run found a third one, `libelf1`, missing from the list.
+- **Open:** no job runs the Raspberry Pi tasks or touches hardware, and Raspberry Pi OS itself is not
+  tested.
 
 ## 2027-01-02 — Fewer macOS jobs after a merge
 

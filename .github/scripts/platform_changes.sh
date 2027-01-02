@@ -44,8 +44,8 @@ no_install='^tests/
 ^\.gitignore$
 ^renovate\.json$
 ^\.github/actionlint\.yaml$
-^\.github/scripts/install_bats_helpers\.sh$
-^\.github/workflows/(linting|shell_testing|cancel_on_close|contracts|sync_tx|telemetry_charts)\.yml$'
+^\.github/scripts/(install_bats_helpers|assert_pi_packages)\.sh$
+^\.github/workflows/(linting|shell_testing|cancel_on_close|contracts|sync_tx|telemetry_charts|raspberrypi_packages)\.yml$'
 
 # Files that only a Linux job uses. Containers are Linux only here: the macOS
 # matrix installs virtualenv.

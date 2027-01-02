@@ -64,6 +64,15 @@ function decide() {
     assert_output "run=true"
 }
 
+@test "platform_changes_installs_nowhere_for_the_raspberry_pi_package_check" {
+    # It has a workflow of its own; no install job executes either file.
+    local files=(.github/workflows/raspberrypi_packages.yml .github/scripts/assert_pi_packages.sh)
+    run decide macos "${files[@]}"
+    assert_line "run=false"
+    run decide linux "${files[@]}"
+    assert_output "run=false"
+}
+
 @test "platform_changes_runs_both_for_shared_code" {
     run decide macos utils/common.sh
     assert_line "run=true"

@@ -18,6 +18,7 @@ jobs:
           - Arch Linux installer CI
           - Check code style and quality
           - Linux installer matrix CI
+          - Raspberry Pi package check
           - macOS installer CI
           - Testing shell components with BATS
     runs-on: ubuntu-latest
