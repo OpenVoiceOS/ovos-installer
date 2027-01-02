@@ -2384,6 +2384,12 @@ EOF
 function detect_mark1_device() {
     local atmega328p=""
 
+    # The bound kernel driver holds the reset line of the chip, so avrdude cannot probe it.
+    if compgen -G "${MARK1_DRIVER_PATH}/serial*-0" >/dev/null; then
+        add_detected_device_once "atmega328p"
+        return 0
+    fi
+
     if ! setup_avrdude; then
         printf '%s\n' "[warn] Skipping Mark 1 AVR probe because avrdude could not be prepared." >>"$LOG_FILE"
         return 0

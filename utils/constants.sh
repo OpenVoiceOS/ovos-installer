@@ -27,6 +27,7 @@ export I2C_BUS="1"
 export INSTALLER_VENV_NAME="ovos-installer"
 export LOCAL_SPEECH_MIN_MEMORY_MB=7680
 export LOG_FILE=/var/log/ovos-installer.log
+export MARK1_DRIVER_PATH=/sys/bus/serial/drivers/mark1-faceplate
 export NEWT_COLORS="
     root=white,black
     border=black,lightgray

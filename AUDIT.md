@@ -1,6 +1,17 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Check the Raspberry Pi packages in CI.
+Last Edit: Claude (Opus 5.6) - 2027-01-02 - Motive: Install the Mark 1 kernel driver.
 
 # Audit
+
+## 2027-01-02 — Mark 1 kernel driver
+
+- **Fixed:** the serial console stayed on the port of the Mark 1 faceplate. The expression in
+  [`defaults/main.yml`](ansible/roles/ovos_hardware_mark1/defaults/main.yml) had its backslashes
+  escaped twice and matched nothing.
+- **Fixed:** `setup.sh --uninstall` left the Mark 1 setup behind, because `ovos_hardware_mark1` had
+  no `uninstall` tag in [`site.yml`](ansible/site.yml) and no uninstall tasks.
+- **Open:** the driver install was not run on a Mark 1 through the installer.
+- **Open:** [`ovos_hardware_mark2`](ansible/roles/ovos_hardware_mark2/tasks/driver.yml) has its own
+  copy of the steps in [`ovos_dkms`](ansible/roles/ovos_dkms/README.md).
 
 ## 2027-01-02 — Raspberry Pi packages are checked in CI
 

@@ -1,0 +1,24 @@
+---
+- name: Check for the mark1 systemd unit
+  ansible.builtin.stat:
+    path: "{{ ovos_hardware_mark1_unit_path }}"
+  register: ovos_hardware_mark1_unit
+
+- name: Stop and disable the mark1 systemd unit
+  become: true
+  become_user: "{{ ovos_installer_user }}"
+  ansible.builtin.systemd_service:
+    name: "{{ ovos_hardware_mark1_unit_name }}"
+    enabled: false
+    state: stopped
+    scope: user
+  environment: "{{ ovos_hardware_mark1_user_bus_environment }}"
+  failed_when: false
+  when: ovos_hardware_mark1_unit.stat.exists
+
+- name: Remove the user space setup of the Mark 1
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ ovos_hardware_mark1_userspace_paths }}"
+  notify: Reload Systemd User

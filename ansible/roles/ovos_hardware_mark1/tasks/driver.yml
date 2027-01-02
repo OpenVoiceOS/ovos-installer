@@ -1,0 +1,29 @@
+---
+# The install script of the driver stops without the miniuart-bt overlay. It removes
+# proto-codec, turns the on-board audio off and adds its own overlay.
+- name: Give the PL011 UART to the faceplate
+  ansible.builtin.lineinfile:
+    path: "{{ ovos_hardware_mark1_boot_config_path }}"
+    regexp: "^{{ item | regex_escape }}$"
+    line: "{{ item }}"
+  loop:
+    - "{{ ovos_hardware_mark1_enable_uart_line }}"
+    - dtoverlay=miniuart-bt
+  notify: Set Reboot
+
+- name: Include console.yml
+  ansible.builtin.import_tasks: console.yml
+
+- name: Install the Mark 1 kernel driver
+  ansible.builtin.include_tasks: dkms.yml
+  vars:
+    ovos_hardware_mark1_dkms_tasks: install
+
+- name: Add the OVOS user to the groups of the faceplate
+  ansible.builtin.user:
+    name: "{{ ovos_installer_user }}"
+    groups: "{{ ovos_hardware_mark1_driver_groups }}"
+    append: true
+
+- name: Include userspace-remove.yml
+  ansible.builtin.import_tasks: userspace-remove.yml

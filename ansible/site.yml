@@ -60,6 +60,7 @@
       tags:
         - ovos_hardware_mark1
         - hardware
+        - uninstall
       when:
         - ansible_facts.distribution == "Debian"
         - ansible_facts.distribution_major_version is version('11', '>=')

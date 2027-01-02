@@ -1,18 +1,4 @@
 ---
-- name: Check for /boot/firmware directory
-  ansible.builtin.stat:
-    path: "{{ ovos_installer_boot_firmware_path | default('/boot/firmware') }}"
-  register: ovos_hardware_mark1_boot_config_status
-  when: ovos_hardware_mark1_boot_directory is not defined
-
-- name: Set boot directory fact
-  ansible.builtin.set_fact:
-    ovos_hardware_mark1_boot_directory: >-
-      {{ (ovos_installer_boot_firmware_path | default('/boot/firmware'))
-         if ovos_hardware_mark1_boot_config_status.stat.exists | bool
-         else (ovos_installer_boot_default_path | default('/boot')) }}
-  when: ovos_hardware_mark1_boot_directory is not defined
-
 - name: Check required Mark 1 paths
   ansible.builtin.stat:
     path: "{{ item.path }}"
@@ -48,12 +34,8 @@
   notify: Set Reboot
   loop: "{{ ovos_hardware_mark1_audio_params }}"
 
-- name: Redirect console to tty1 only
-  ansible.builtin.replace:
-    path: "{{ ovos_hardware_mark1_cmdline_path }}"
-    regexp: "{{ ovos_hardware_mark1_cmdline_console_regex }}"
-    replace: ""
-  notify: Set Reboot
+- name: Include console.yml
+  ansible.builtin.import_tasks: console.yml
 
 - name: Check the Mark 1 serial device
   ansible.builtin.stat:

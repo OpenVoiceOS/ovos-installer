@@ -1,0 +1,7 @@
+---
+- name: Redirect console to tty1 only
+  ansible.builtin.replace:
+    path: "{{ ovos_hardware_mark1_cmdline_path }}"
+    regexp: "{{ ovos_hardware_mark1_cmdline_console_regex }}"
+    replace: ""
+  notify: Set Reboot

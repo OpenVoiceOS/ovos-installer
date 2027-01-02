@@ -1,0 +1,24 @@
+---
+galaxy_info:
+  author: OpenVoiceOS
+  description: Open Voice OS installer DKMS drivers
+  company: OpenVoiceOS
+  standalone: true
+
+  issue_tracker_url: https://github.com/openvoiceos/ovos-installer/issues
+
+  license: Apache-2.0
+
+  min_ansible_version: "2.12"
+
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+  galaxy_tags:
+    - openvoiceos
+    - ovos
+    - dkms
+
+dependencies: []

@@ -1,0 +1,91 @@
+---
+- name: Clone the driver repository
+  ansible.builtin.git:
+    repo: "{{ ovos_dkms_repo_url }}"
+    dest: "{{ ovos_dkms_src_path }}"
+    version: "{{ ovos_dkms_version }}"
+
+# The install script creates the source directory long before it is done, so only the
+# marker written after it succeeded says that this commit is installed. An uninstall that
+# stopped midway can leave the marker without the DKMS module.
+- name: Check for a completely installed driver
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ ovos_dkms_marker_path }}"
+    - "{{ ovos_dkms_tree_path }}"
+  register: ovos_dkms_installed
+
+# DKMS builds for each kernel that comes later. A newer kernel that waits for the reboot
+# is already there.
+- name: Find the installed kernels of this flavour
+  ansible.builtin.find:
+    paths: "{{ ovos_dkms_modules_dir }}"
+    patterns: "*-{{ ovos_dkms_kernel_flavour }}"
+    file_type: directory
+  register: ovos_dkms_kernels
+
+- name: Set the kernels that are newer than the running one
+  ansible.builtin.set_fact:
+    ovos_dkms_waiting_kernels: >-
+      {{ ovos_dkms_kernels.files | map(attribute='path') | map('basename')
+         | select('version', ansible_facts.kernel, '>') | list }}
+
+- name: Check for the headers of the newer kernels
+  ansible.builtin.stat:
+    path: "{{ ovos_dkms_modules_dir }}/{{ item }}/build/Makefile"
+  loop: "{{ ovos_dkms_waiting_kernels }}"
+  register: ovos_dkms_waiting_headers
+
+- name: Set the kernels that get the driver
+  ansible.builtin.set_fact:
+    ovos_dkms_target_kernels: >-
+      {{ [ansible_facts.kernel]
+         + (ovos_dkms_waiting_headers.results | selectattr('stat.exists') | map(attribute='item') | list) }}
+
+- name: Name the newer kernels that get no driver
+  ansible.builtin.debug:
+    msg: >-
+      Kernel {{ item }} has no headers, so it gets no {{ ovos_dkms_board }} driver. If the
+      device boots it, run the installer again.
+  loop: "{{ ovos_dkms_waiting_kernels | difference(ovos_dkms_target_kernels) }}"
+
+# The install script removes the installed version before it builds. The builds come first,
+# so a driver that does not build changes nothing.
+- name: Build and install the driver
+  when: not (ovos_dkms_installed.results | map(attribute='stat.exists') is all)
+  block:
+    - name: Build the modules for the running kernel and the newer ones
+      ansible.builtin.command:
+        cmd: make KDIR={{ ovos_dkms_modules_dir }}/{{ item }}/build clean modules
+        chdir: "{{ ovos_dkms_src_path }}/driver"
+      loop: "{{ ovos_dkms_target_kernels }}"
+      changed_when: true
+
+    - name: Build the device tree overlays
+      ansible.builtin.command:
+        cmd: make {{ ovos_dkms_overlays_target }}
+        chdir: "{{ ovos_dkms_src_path }}/driver"
+      changed_when: true
+
+    - name: Run the install script of the driver
+      ansible.builtin.command:
+        cmd: sh {{ ovos_dkms_install_cmd }}
+        chdir: "{{ ovos_dkms_src_path }}"
+      changed_when: true
+      notify: Set Reboot
+
+    - name: Record that the driver is installed
+      ansible.builtin.copy:
+        dest: "{{ ovos_dkms_marker_path }}"
+        content: ""
+        mode: "0644"
+
+# On each run, because DKMS can have built a module that it did not install.
+- name: Install the modules for the running kernel and the newer ones
+  ansible.builtin.command:
+    cmd: dkms install {{ ovos_dkms_module }} -k {{ item }}
+  loop: "{{ ovos_dkms_target_kernels }}"
+  register: ovos_dkms_install_result
+  changed_when: "'already installed' not in (ovos_dkms_install_result.stdout ~ ovos_dkms_install_result.stderr)"
+  notify: Set Reboot
