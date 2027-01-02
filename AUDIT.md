@@ -1,6 +1,13 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Check downloaded files and drop the unverified wheel server.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Install libftdi for Mark 1 detection.
 
 # Audit
+
+## 2027-01-01 — A library missing for Mark 1 detection
+
+- **Fixed:** `avrdude` needs `libftdi`, which the installer did not install. Raspberry Pi OS has it
+  through `rpi-eeprom`; a system without it could not detect a Mark 1 on the first run.
+- **Open, not tested:** on AlmaLinux and Rocky, `hidapi` is installed before EPEL is enabled, and
+  the base repositories do not carry it. `libgpiod` is not installed by this step on any family.
 
 ## 2027-01-01 — Downloads without an integrity check
 

@@ -88,6 +88,7 @@ function packages_for() {
     run packages_for debian
     assert_line "libusb-0.1-4"
     assert_line "libhidapi-libusb0"
+    assert_line "libftdi1-2"
     assert_line "i2c-tools"
 }
 
@@ -95,18 +96,28 @@ function packages_for() {
     run packages_for fedora
     assert_line "libusb-compat-0.1"
     assert_line "hidapi"
+    assert_line "libftdi"
     refute_line "libusb-0.1-4"
+}
+
+@test "mark1_avrdude_dependencies_leave_libftdi_out_on_enterprise_linux" {
+    # It is only in EPEL there, and one unknown name fails the whole transaction.
+    run packages_for almalinux
+    assert_line "hidapi"
+    refute_line "libftdi"
 }
 
 @test "mark1_avrdude_dependencies_use_opensuse_names" {
     run packages_for opensuse-tumbleweed
     assert_line "libusb-0_1-4"
+    assert_line "libftdi1-2"
     refute_line "libusb-0.1-4"
 }
 
 @test "mark1_avrdude_dependencies_use_arch_names" {
     run packages_for arch
     assert_line "libusb-compat"
+    assert_line "libftdi"
     refute_line "libusb-0.1-4"
 }
 

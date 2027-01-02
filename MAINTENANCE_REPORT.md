@@ -1,6 +1,19 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Check downloaded files and drop the unverified wheel server.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Install libftdi for Mark 1 detection.
 
 # Maintenance report
+
+## 2027-01-01 — libftdi for Mark 1 detection
+
+- [`required_packages()`](utils/common.sh) adds `libftdi1-2` (Debian family, openSUSE) or `libftdi`
+  (Fedora, Arch) on a Raspberry Pi. Enterprise Linux is unchanged: only EPEL has it there.
+- Package names checked against the distribution indexes. Covered by
+  [`mark1.bats`](tests/bats/mark1.bats), run in CI.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6.
+- **Actions Taken:** ran the detection on a Mark 1, changed the package list, tests and these entries.
+- **Oversight:** requested by a maintainer; the change awaits their review.
 
 ## 2027-01-01 — Downloaded files are checked
 
