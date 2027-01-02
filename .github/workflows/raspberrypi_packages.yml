@@ -39,7 +39,7 @@ jobs:
       fail-fast: false
       matrix:
         release: [bookworm, trixie]
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     container:
       image: debian:${{ matrix.release }}-slim
     timeout-minutes: 15
