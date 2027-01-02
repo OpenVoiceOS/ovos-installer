@@ -1,6 +1,18 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Check the Raspberry Pi packages in CI.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Let the linter know the Ubuntu 26.04 arm64 runner.
 
 # Maintenance report
+
+## 2027-01-02 — The Pi package check moves to Ubuntu 26.04
+
+- Renovate moved [`raspberrypi_packages.yml`](.github/workflows/raspberrypi_packages.yml) to
+  `ubuntu-26.04-arm`, which actionlint does not list:
+  [`actionlint.yaml`](.github/actionlint.yaml) declares it. Both Debian jobs passed on that runner.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6.
+- **Actions Taken:** added the runner label and this entry.
+- **Oversight:** requested by a maintainer; the change awaits their review.
 
 ## 2027-01-02 — CI check for the Raspberry Pi packages
 
