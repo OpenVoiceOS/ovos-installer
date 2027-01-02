@@ -66,14 +66,21 @@ jobs:
       # formula that has none unless told to build it from source, so an install
       # there stops at the first one (mpg123, sox, mpv and libomp in October 2026).
       # So the runners are macos-26 and macos-15. GitHub runs five macOS jobs at a
-      # time, so a pull request and a push to main get four: the BATS suite on the
-      # newest macOS and three scenarios that between them cover both versions, both
-      # channels, both profiles and both feature sets. One of them also uninstalls,
-      # the one that installed the most. The nightly run takes the whole grid.
+      # time, so a pull request gets four: the BATS suite on the newest macOS and
+      # three scenarios that between them cover both versions, both channels, both
+      # profiles and both feature sets. One of them also uninstalls, the one that
+      # installed the most. A push to main repeats what its pull request ran, so it
+      # gets two: the suite and that one scenario. The nightly run takes the whole
+      # grid.
       - name: Choose the scenario matrix
         id: matrix
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.event_name }}" = "push" ]; then
+          if [ "${{ github.event_name }}" = "push" ]; then
+            printf 'bats_runners=["macos-26"]\n' >>"$GITHUB_OUTPUT"
+            printf 'scenarios=%s\n' '[
+              {"runner":"macos-26","channel":"testing","profile":"ovos","feature_set":"all","uninstall":true}
+            ]' | tr -d '\n ' >>"$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
             printf 'bats_runners=["macos-26"]\n' >>"$GITHUB_OUTPUT"
             printf 'scenarios=%s\n' '[
               {"runner":"macos-26","channel":"testing","profile":"ovos","feature_set":"all","uninstall":true},
