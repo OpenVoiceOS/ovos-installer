@@ -1,0 +1,16 @@
+---
+# A change from the alpha channel to another one leaves the driver behind. Its overlay owns
+# the serial port that this setup writes to.
+- name: Remove the Mark 1 kernel driver
+  ansible.builtin.include_tasks: dkms.yml
+  vars:
+    ovos_hardware_mark1_dkms_tasks: uninstall
+
+- name: Include prepare.yml
+  ansible.builtin.import_tasks: prepare.yml
+
+- name: Include config.yml
+  ansible.builtin.import_tasks: config.yml
+
+- name: Include service.yml
+  ansible.builtin.import_tasks: service.yml

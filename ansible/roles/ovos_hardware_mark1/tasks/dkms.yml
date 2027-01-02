@@ -1,0 +1,16 @@
+---
+# ovos_hardware_mark1_dkms_tasks is install or uninstall.
+- name: Run the DKMS driver tasks for the Mark 1
+  ansible.builtin.include_role:
+    name: ovos_dkms
+    tasks_from: "{{ ovos_hardware_mark1_dkms_tasks }}.yml"
+  vars:
+    ovos_dkms_board: Mark 1
+    ovos_dkms_repo_url: "{{ ovos_hardware_mark1_driver_repo_url }}"
+    ovos_dkms_version: "{{ ovos_hardware_mark1_driver_version }}"
+    ovos_dkms_src_path: "{{ ovos_hardware_mark1_working_directory }}/mycroft-mark1-dkms"
+    ovos_dkms_module: "{{ ovos_hardware_mark1_driver_module }}"
+    ovos_dkms_overlays_target: mark1-faceplate.dtbo
+    ovos_dkms_install_cmd: driver/install.sh
+    ovos_dkms_uninstall_cmd: driver/uninstall.sh
+    ovos_dkms_package_marker_path: "{{ ovos_hardware_mark1_package_marker_path }}"

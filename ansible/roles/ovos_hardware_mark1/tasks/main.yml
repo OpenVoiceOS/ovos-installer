@@ -4,11 +4,21 @@
   tags:
     - always
 
-- name: Include prepare.yml
-  ansible.builtin.import_tasks: prepare.yml
+- name: Include boot.yml
+  ansible.builtin.import_tasks: boot.yml
 
-- name: Include config.yml
-  ansible.builtin.import_tasks: config.yml
+- name: Include the kernel driver setup
+  ansible.builtin.include_tasks: driver.yml
+  when:
+    - not (ovos_hardware_mark1_is_cleaning | bool)
+    - ovos_hardware_mark1_use_driver | bool
 
-- name: Include service.yml
-  ansible.builtin.import_tasks: service.yml
+- name: Include the user space setup
+  ansible.builtin.include_tasks: userspace.yml
+  when:
+    - not (ovos_hardware_mark1_is_cleaning | bool)
+    - not (ovos_hardware_mark1_use_driver | bool)
+
+- name: Include uninstall.yml
+  ansible.builtin.include_tasks: uninstall.yml
+  when: ovos_hardware_mark1_is_cleaning | bool

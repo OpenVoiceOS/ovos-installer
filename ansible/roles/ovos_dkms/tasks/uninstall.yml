@@ -1,0 +1,57 @@
+---
+- name: Check for the driver source and the DKMS module
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ ovos_dkms_src_path }}/{{ ovos_dkms_uninstall_cmd }}"
+    - "{{ ovos_dkms_tree_path }}"
+    - "{{ ovos_dkms_source_path }}"
+  register: ovos_dkms_present
+
+# The clone can be gone while the driver is still installed.
+- name: Clone the driver repository for its uninstall script
+  ansible.builtin.git:
+    repo: "{{ ovos_dkms_repo_url }}"
+    dest: "{{ ovos_dkms_src_path }}"
+    version: "{{ ovos_dkms_version }}"
+  when:
+    - not ovos_dkms_present.results[0].stat.exists
+    - ovos_dkms_present.results[1].stat.exists or ovos_dkms_present.results[2].stat.exists
+
+# Before the packages: dkms is one of them.
+- name: Run the uninstall script of the driver
+  ansible.builtin.command:
+    cmd: sh {{ ovos_dkms_uninstall_cmd }}
+    chdir: "{{ ovos_dkms_src_path }}"
+  changed_when: true
+  when: ovos_dkms_present.results[1].stat.exists or ovos_dkms_present.results[2].stat.exists
+  notify: Set Reboot
+
+- name: Load tracked driver package ownership
+  ansible.builtin.include_role:
+    name: ovos_installer
+    tasks_from: package_tracking_load.yml
+  vars:
+    ovos_installer_package_tracking_marker_path: "{{ ovos_dkms_package_marker_path }}"
+  when: ovos_installer_uninstall_remove_packages | default(false) | bool
+
+- name: Remove tracked driver packages
+  ansible.builtin.apt:
+    name: "{{ ovos_installer_package_tracking_tracked_packages_to_remove }}"
+    state: absent
+    purge: true
+    # ovos_installer runs the final autoremove.
+    autoremove: false
+  register: ovos_dkms_packages_removed
+  ignore_errors: true
+  when:
+    - ovos_installer_uninstall_remove_packages | default(false) | bool
+    - ovos_installer_package_tracking_tracked_packages_to_remove | default([]) | length > 0
+
+- name: Remove the driver package ownership marker
+  ansible.builtin.file:
+    path: "{{ ovos_dkms_package_marker_path }}"
+    state: absent
+  when:
+    - ovos_installer_uninstall_remove_packages | default(false) | bool
+    - ovos_dkms_packages_removed is not ansible.builtin.failed

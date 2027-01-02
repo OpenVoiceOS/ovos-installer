@@ -1,6 +1,24 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Let the linter know the Ubuntu 26.04 arm64 runner.
+Last Edit: Claude (Opus 5.6) - 2027-01-02 - Motive: Install the Mark 1 kernel driver.
 
 # Maintenance report
+
+## 2027-01-02 — Mark 1 kernel driver
+
+- On the alpha channel, [`ovos_hardware_mark1`](ansible/roles/ovos_hardware_mark1/README.md) installs
+  `mycroft-mark1-dkms`. The other channels keep the user space setup, because their
+  `ovos-PHAL-plugin-mk1` does not know the driver.
+- New role [`ovos_dkms`](ansible/roles/ovos_dkms/README.md) holds the steps that are the same for
+  each DKMS driver.
+- [`detect_mark1_device()`](utils/common.sh) takes a bound driver as a Mark 1. The driver holds the
+  reset line that the `avrdude` probe needs.
+- Covered by [`dkms_driver.bats`](tests/bats/dkms_driver.bats) and
+  [`mark1_driver.bats`](tests/bats/mark1_driver.bats). Not run on a Mark 1.
+
+### Transparency Report
+
+- **AI Model:** Claude Opus 5.6.
+- **Actions Taken:** wrote the role, the tasks, the detection, the tests and these entries.
+- **Oversight:** requested by a maintainer; the change awaits their review.
 
 ## 2027-01-02 — The Pi package check moves to Ubuntu 26.04
 

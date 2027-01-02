@@ -1,0 +1,25 @@
+---
+- name: Prepare driver package tracking
+  ansible.builtin.include_role:
+    name: ovos_installer
+    tasks_from: package_tracking_prepare_linux.yml
+  vars:
+    ovos_installer_package_tracking_marker_path: "{{ ovos_dkms_package_marker_path }}"
+    ovos_installer_package_tracking_requested_packages: "{{ ovos_dkms_packages }}"
+
+- name: Install the kernel headers and the build tools
+  ansible.builtin.apt:
+    name: "{{ ovos_dkms_packages }}"
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: "{{ ovos_dkms_apt_cache_valid_time }}"
+
+- name: Persist tracked driver package ownership
+  ansible.builtin.include_role:
+    name: ovos_installer
+    tasks_from: package_tracking_persist.yml
+  vars:
+    ovos_installer_package_tracking_marker_path: "{{ ovos_dkms_package_marker_path }}"
+
+- name: Include driver.yml
+  ansible.builtin.include_tasks: driver.yml

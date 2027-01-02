@@ -1,0 +1,17 @@
+---
+- name: Remove the Mark 1 kernel driver
+  ansible.builtin.include_tasks: dkms.yml
+  vars:
+    ovos_hardware_mark1_dkms_tasks: uninstall
+
+- name: Include userspace-remove.yml
+  ansible.builtin.import_tasks: userspace-remove.yml
+
+# dtparam=audio=off and enable_uart=1 stay: what was there before is not recorded.
+- name: Remove the Mark 1 overlays from the boot configuration
+  ansible.builtin.lineinfile:
+    path: "{{ ovos_hardware_mark1_boot_config_path }}"
+    regexp: "^{{ item | regex_escape }}$"
+    state: absent
+  loop: "{{ ovos_hardware_mark1_overlays }}"
+  notify: Set Reboot
