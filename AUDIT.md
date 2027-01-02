@@ -11,6 +11,13 @@ Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Check the Raspberry Pi pac
 - **Open:** no job runs the Raspberry Pi tasks or touches hardware, and Raspberry Pi OS itself is not
   tested.
 
+## 2027-01-02 — Fewer macOS jobs after a merge
+
+- **Fixed:** a push to `main` asked GitHub for four macOS runners again, and a job that never gets
+  one fails the run. A push now asks for two.
+- **Open:** the minimal and server scenarios no longer run on `main` until the nightly run. A change
+  that only breaks when two merged pull requests meet shows there later.
+
 ## 2027-01-02 — libgpiod for Mark 1 detection
 
 - **Fixed:** the installer did not install `libgpiod`, which picks the `avrdude` build and is loaded
