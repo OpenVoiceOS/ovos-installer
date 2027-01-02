@@ -1,6 +1,11 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Keep Raspberry Pi package changes off the macOS runners.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Install libgpiod for Mark 1 detection.
 
 # Audit
+
+## 2027-01-02 — libgpiod for Mark 1 detection
+
+- **Fixed:** the installer did not install `libgpiod`, which picks the `avrdude` build and is loaded
+  by it. A Debian system without it skipped Mark 1 detection. Raspberry Pi OS Lite ships it.
 
 ## 2027-01-01 — Raspberry Pi packages have their own file
 
@@ -14,7 +19,8 @@ Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Keep Raspberry Pi package 
 - **Fixed:** `avrdude` needs `libftdi`, which the installer did not install. Raspberry Pi OS has it
   through `rpi-eeprom`; a system without it could not detect a Mark 1 on the first run.
 - **Open, not tested:** on AlmaLinux and Rocky, `hidapi` is installed before EPEL is enabled, and
-  the base repositories do not carry it. `libgpiod` is not installed by this step on any family.
+  the base repositories do not carry it. `libgpiod` is installed by this step on the Debian family
+  only, the one Mark 1 is supported on.
 
 ## 2027-01-01 — Downloads without an integrity check
 

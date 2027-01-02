@@ -12,12 +12,13 @@ function raspberrypi_packages() {
 
     printf '%s\n' i2c-tools iw
 
-    # The avrdude bundle used for Mark 1 detection links against hidapi, libftdi
-    # and, in the libgpiod3 flavour, libusb-0.1. None of them can be counted on,
-    # and they are named differently on every family.
+    # The avrdude bundle used for Mark 1 detection links against libgpiod, hidapi,
+    # libftdi and, in the libgpiod3 flavour, libusb-0.1. None of them can be
+    # counted on, and they are named differently on every family.
     case "$distro" in
     debian | ubuntu | raspbian | linuxmint | zorin | neon | pop | elementary)
-        printf '%s\n' libhidapi-libusb0 libusb-0.1-4 libftdi1-2
+        # gpiod brings the libgpiod of the release, whose name changes between releases
+        printf '%s\n' gpiod libhidapi-libusb0 libusb-0.1-4 libftdi1-2
         ;;
     fedora)
         printf '%s\n' hidapi libusb-compat-0.1 libftdi

@@ -1,6 +1,19 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Keep Raspberry Pi package changes off the macOS runners.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Install libgpiod for Mark 1 detection.
 
 # Maintenance report
+
+## 2027-01-02 — libgpiod for Mark 1 detection
+
+- [`raspberrypi_packages()`](utils/raspberrypi_packages.sh) adds `gpiod` on the Debian family. It
+  depends on the `libgpiod` of each release, so one name covers them all.
+- Covered by [`raspberrypi.bats`](tests/bats/raspberrypi.bats), run in CI. No install was run on a
+  system lacking the library.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6.
+- **Actions Taken:** checked the Raspberry Pi OS package list, changed the list, test and these entries.
+- **Oversight:** requested by a maintainer; the change awaits their review.
 
 ## 2027-01-01 — Raspberry Pi packages in their own file
 
