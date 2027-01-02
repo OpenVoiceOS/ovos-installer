@@ -1,6 +1,19 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Install libftdi for Mark 1 detection.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Keep Raspberry Pi package changes off the macOS runners.
 
 # Maintenance report
+
+## 2027-01-01 — Raspberry Pi packages in their own file
+
+- The list moved from `required_packages()` to
+  [`raspberrypi_packages()`](utils/raspberrypi_packages.sh). The packages installed are unchanged.
+- [`platform_changes.sh`](.github/scripts/platform_changes.sh) treats the file as Linux only, and its
+  tests moved to [`raspberrypi.bats`](tests/bats/raspberrypi.bats). The Arch scenario watches it too.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6.
+- **Actions Taken:** moved the list and its tests, updated CI detection and these entries.
+- **Oversight:** requested by a maintainer; the change awaits their review.
 
 ## 2027-01-01 — libftdi for Mark 1 detection
 
