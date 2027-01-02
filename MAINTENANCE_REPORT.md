@@ -8,6 +8,8 @@ Last Edit: Claude (Sonnet 5.6) - 2027-01-01 - Motive: Keep Raspberry Pi package 
   [`raspberrypi_packages()`](utils/raspberrypi_packages.sh). The packages installed are unchanged.
 - [`platform_changes.sh`](.github/scripts/platform_changes.sh) treats the file as Linux only, and its
   tests moved to [`raspberrypi.bats`](tests/bats/raspberrypi.bats). The Arch scenario watches it too.
+- Review fix: [`common.sh`](utils/common.sh) loads the file without `dirname`, so it still loads with
+  an empty `PATH`, as a test in [`mark1.bats`](tests/bats/mark1.bats) requires.
 
 ### Transparency Report
 

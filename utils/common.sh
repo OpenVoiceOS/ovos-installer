@@ -5,7 +5,8 @@ set -euo pipefail
 # the exported variables are consumed within the Ansible playbook.
 
 # shellcheck source=utils/raspberrypi_packages.sh
-source "$(dirname "${BASH_SOURCE[0]}")/raspberrypi_packages.sh"
+# No external command here: this file has to load with an empty PATH.
+source "${BASH_SOURCE[0]%common.sh}raspberrypi_packages.sh"
 
 # $'...' so these hold the actual escape bytes: printf '%s' and echo both
 # render them, and no consumer has to interpret backslashes to get colour.
