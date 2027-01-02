@@ -1,6 +1,18 @@
-Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Install libgpiod for Mark 1 detection.
+Last Edit: Claude (Sonnet 5.6) - 2027-01-02 - Motive: Take fewer macOS runners after a merge.
 
 # Maintenance report
+
+## 2027-01-02 — Two macOS jobs on a push to main
+
+- [`macos_ci.yml`](.github/workflows/macos_ci.yml): a push runs the BATS suite and the full scenario
+  with its uninstall. Pull requests keep three scenarios and the nightly run keeps the grid.
+- [`ci_macos.bats`](tests/bats/ci_macos.bats) states each matrix.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.6.
+- **Actions Taken:** changed the matrix choice, its test and these entries.
+- **Oversight:** requested by a maintainer; the change awaits their review.
 
 ## 2027-01-02 — libgpiod for Mark 1 detection
 

@@ -27,12 +27,14 @@ for s in json.load(sys.stdin):
     run matrix schedule
     assert_success
     assert_equal "${#lines[@]}" 6
-    local event
-    for event in push pull_request; do
-        run matrix "$event"
-        assert_success
-        assert_equal "${#lines[@]}" 3
-    done
+    run matrix pull_request
+    assert_success
+    assert_equal "${#lines[@]}" 3
+
+    # the pull request already ran the others on the same code
+    run matrix push
+    assert_success
+    assert_output "macos-26 ovos all true"
 }
 
 @test "macos_ci_uninstalls_in_one_scenario_of_a_pull_request_and_all_of_them_nightly" {
