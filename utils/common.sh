@@ -1137,25 +1137,32 @@ function required_packages() {
     if [ "${RASPBERRYPI_MODEL:-N/A}" != "N/A" ]; then
         extra_packages+=("i2c-tools")
         extra_packages+=("iw")
-        # The avrdude bundle used for Mark 1 detection links against hidapi
-        # and, in the libgpiod3 flavour, against libusb-0.1. Neither ships by
-        # default, and the two are named differently on every family.
+        # The avrdude bundle used for Mark 1 detection links against hidapi,
+        # libftdi and, in the libgpiod3 flavour, libusb-0.1. None of them can be
+        # counted on, and they are named differently on every family.
         case "${DISTRO_NAME}" in
         debian | ubuntu | raspbian | linuxmint | zorin | neon | pop | elementary)
             extra_packages+=("libhidapi-libusb0")
             extra_packages+=("libusb-0.1-4")
+            extra_packages+=("libftdi1-2")
             ;;
         fedora | almalinux | rocky | centos)
             extra_packages+=("hidapi")
             extra_packages+=("libusb-compat-0.1")
+            # only EPEL has libftdi on Enterprise Linux, and it is not enabled yet
+            if [ "$DISTRO_NAME" == "fedora" ]; then
+                extra_packages+=("libftdi")
+            fi
             ;;
         opensuse-tumbleweed | opensuse-leap | opensuse-slowroll)
             extra_packages+=("libhidapi-libusb0")
             extra_packages+=("libusb-0_1-4")
+            extra_packages+=("libftdi1-2")
             ;;
         arch | manjaro | endeavouros | cachyos)
             extra_packages+=("hidapi")
             extra_packages+=("libusb-compat")
+            extra_packages+=("libftdi")
             ;;
         esac
     fi
